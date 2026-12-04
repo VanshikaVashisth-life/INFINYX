@@ -1,0 +1,898 @@
+/* MAD — Mak A Dent · Unfinished By Design · seed data (v2) */
+const DATA = {
+  tagline: "Unfinished By Design",
+  sheet: { name: "Striver A2Z (old sheet)", url: "https://bugaddr.github.io/a2z_old_sheet/" },
+
+  rules: [
+    "Consistency > Intensity: daily 2-3 hrs. 1 week gap = 2 week loss.",
+    "DSA daily — kam se kam 1 problem. Contests Feb 2027 se skip mat karo.",
+    "CGPA 8.0+ (aim 8.5), zero backlogs.",
+    "Referral > portal apply. Har application ke saath 15 min networking.",
+    "Apply EARLY — Microsoft/Google Aug-Sep mein hi khul jaati hain.",
+    "4 strong projects > 10 todo apps.",
+    "Open source = tier-1 tag.",
+    "100 apps -> 10 tests -> 3 interviews -> 1 offer is NORMAL.",
+    "Roz 1 problem khud ko explain karo (voice-out-loud).",
+    "Neend 7 hrs + exercise. Burnout se placement nahi hoti."
+  ],
+
+  edge: [
+    "LEARN IN PUBLIC — mahine mein 2 posts.",
+    "2-3 serious peers ka group — Sunday mocks.",
+    "Explain-to-learn — daily 60 sec voice note.",
+    "Hafte mein 30 min REAL open-source code padho.",
+    "Metrics dashboard — problems/week, apps, PRs, posts.",
+    "Codeforces Div-3/4 monthly — OA speed insurance.",
+    "OA format ki alag practice — timed sets + aptitude.",
+    "English fluency daily 15 min.",
+    "Juniors ko teach karo.",
+    "Placement se pehli freelance earning.",
+    "Rejection journal — 1 rejection = 1 lesson.",
+    "Health = career strategy.",
+    "Hard cheezein accept karo — leads, presentations.",
+    "Private journey log — monthly 5 lines.",
+    "Depth > breadth — ek domain mein go-to person."
+  ],
+
+  resume: [
+    "1 page only, PDF, clean filename",
+    "No spelling/grammar mistakes",
+    "Contact info current + links working",
+    "CGPA likha hai",
+    "Skills mein sirf wahi jo aata hai",
+    "Har project ka live link",
+    "Har project ke bullets mein 1 number",
+    "Most impressive project pehle",
+    "Action verbs diverse",
+    "Kahin 'I'/'me' nahi",
+    "Dates consistent (MM/YYYY)",
+    "Fonts 10-11pt, margins >= 0.5 inch",
+    "ATS-safe (no graphics in text layer)",
+    "Job description keywords mirror",
+    "GitHub resume se consistent",
+    "No filler sections",
+    "Senior/recruiter se review liya",
+    "Har bullet 1-2 lines",
+    "OSS/internships section populated",
+    "Resume + LinkedIn + GitHub ek story"
+  ],
+
+  /* old-sheet counts (bugaddr mirror) + sub-problems per step */
+  dsaSteps: [
+    { step: 1, name: "Learn the basics", probs: 31, target: "Done",
+      topics: "I/O, data types, loops, functions, arrays/strings, STL, patterns, basic maths, hashing",
+      subs: [
+        "Basics: I/O, data types, if-else, switch, arrays & strings intro, for/while loops, functions (pass by ref), time complexity",
+        "Logic: pattern problems (puraana fav — star patterns se pyramid tak)",
+        "STL: vector, map, set, unordered_map, sort (C++ STL complete)",
+        "Maths: count digits, reverse number, palindrome check, GCD/LCM, Armstrong, divisors, prime check",
+        "Hashing: frequency count, highest/lowest frequency, map vs unordered_map theory",
+        "Recursion: print 1-N / N-1, sum of N, factorial, reverse array, palindrome, fibonacci"
+      ] },
+    { step: 2, name: "Sorting techniques", probs: 7, target: "NOW",
+      topics: "Selection, bubble, insertion, merge, quick",
+      subs: [
+        "Selection sort, Bubble sort (with optimization), Insertion sort",
+        "Merge sort — + inversion count variation",
+        "Quick sort — + recursive sorting basics"
+      ] },
+    { step: 3, name: "Arrays (E->M->H)", probs: 40, target: "Jan-Feb 2027",
+      topics: "Kadane, Dutch flag, next permutation, 3sum, 4sum",
+      subs: [
+        "Easy: largest/second largest, sorted check, remove duplicates, left rotate by 1/D, move zeros to end, linear search",
+        "Medium: 2-sum, sort 0s-1s-2s (Dutch flag), majority element, Kadane + print subarray, stock buy-sell, leaders, longest consecutive sequence, set matrix zero, rotate matrix, spiral matrix",
+        "Hard: Pascal triangle, majority n/3, 3-sum, 4-sum, largest subarray with sum 0, count subarrays with XOR k, longest substring w/o repeat, trapping rain water, count inversions"
+      ] },
+    { step: 4, name: "Binary search", probs: 32, target: "Feb 2027",
+      topics: "1D, 2D, search space (aggressive cows, book allocation)",
+      subs: [
+        "1D: first/last occurrence, floor & ceil, square root, search in rotated sorted array",
+        "2D: row with maximum 1s, search in row-wise + column-wise sorted matrix",
+        "Search space: Koko bananas, aggressive cows, book allocation, minimise max distance, median of two sorted arrays"
+      ] },
+    { step: 5, name: "Strings", probs: 15, target: "Mar 2027",
+      topics: "Anagrams, palindromes, compression",
+      subs: [
+        "Basic: reverse words, largest odd number, longest common prefix, valid palindrome, atoi, roman to integer",
+        "Medium: sort chars by frequency, rotate string, count palindromic substrings, longest palindromic substring, string compression"
+      ] },
+    { step: 6, name: "Linked lists", probs: 31, target: "Mar 2027",
+      topics: "Singly, doubly, cycle detection, K-group reverse, LRU",
+      subs: [
+        "Singly LL: intro, insert/delete at pos, length, search + Doubly LL intro",
+        "Medium: reverse LL (iterative+recursive), middle element, detect loop (Floyd), length of loop, check palindrome",
+        "Hard: reverse in K-groups, starting point of loop, flatten LL, clone LL with random pointer, LRU cache"
+      ] },
+    { step: 7, name: "Recursion + backtracking", probs: 24, target: "Apr 2027",
+      topics: "Subsets, N-queens, sudoku, partitioning",
+      subs: [
+        "Pattern-wise: subsequences, subsets, combination sum, all permutations",
+        "Backtracking: N-queens, Sudoku solver, word search, rat in maze, palindrome partitioning"
+      ] },
+    { step: 8, name: "Bit manipulation", probs: 15, target: "May 2027",
+      topics: "XOR tricks, power set, single number",
+      subs: [
+        "Concepts: bits basics, check/set/clear ith bit, count set bits, power of 2, odd/even check, divide without * /",
+        "Problems: single number I/II/III, XOR arithmetic tricks, power set via bits, subset generation"
+      ] },
+    { step: 9, name: "Stacks & queues", probs: 30, target: "May 2027",
+      topics: "Monotonic stack, NGE, histogram, sliding window max",
+      subs: [
+        "Learning: stack/queue using arrays, stack using queue, queue using stack, implement min stack",
+        "Prefix/Infix/Postfix: conversions + postfix evaluation",
+        "Monotonic: next greater element, previous smaller, largest rectangle in histogram, sliding window maximum, sum of subarray ranges"
+      ] },
+    { step: 10, name: "Sliding window & 2 ptr", probs: 14, target: "Jun 2027",
+      topics: "Combined window problems",
+      subs: [
+        "Two pointers: pair sum, 3-sum closest, container with most water",
+        "Sliding window: longest substring w/o repeat, max consecutive ones III, fruit into baskets, minimum window substring, count anagrams"
+      ] },
+    { step: 11, name: "Heaps", probs: 16, target: "Jun 2027",
+      topics: "Kth largest, merge K lists, median stream, task scheduler",
+      subs: [
+        "Learning: heap basics, min/max heap, priority queue operations",
+        "Medium: kth largest, sort K-sorted array, merge K sorted lists, task scheduler, hands of straights",
+        "Hard: median from data stream, smallest range covering K lists"
+      ] },
+    { step: 12, name: "Greedy", probs: 15, target: "Jul 2027",
+      topics: "Activity selection, knapsack, jump game, candy",
+      subs: [
+        "Easy: N meetings in one room, fractional knapsack, lemonade change, valid parentheses greedy",
+        "Medium/Hard: jump game I/II, minimum platforms, job sequencing, candy, gas station"
+      ] },
+    { step: 13, name: "Binary trees", probs: 37, target: "Aug-Sep 2027",
+      topics: "Traversals, views, diameter, LCA, max path sum",
+      subs: [
+        "Traversals: inorder/preorder/postorder (recursive + iterative), level order, all three in one pass",
+        "Medium: height, diameter, balanced tree, max path sum, top/bottom view, left/right view, vertical order",
+        "Hard: LCA, serialize/deserialize, construct from traversals, burn a tree, count complete nodes"
+      ] },
+    { step: 14, name: "BST", probs: 16, target: "Sep 2027",
+      topics: "Insert/delete, validate, iterator, construct",
+      subs: [
+        "Concept + problems: BST intro, search, insert, delete, floor/ceil, Kth smallest/largest",
+        "Advanced: validate BST, LCA in BST, recover BST, BST iterator, construct from preorder"
+      ] },
+    { step: 15, name: "Graphs", probs: 54, target: "Oct-Nov 2027",
+      topics: "BFS/DFS, topo sort, dijkstra, bellman-ford, DSU",
+      subs: [
+        "Learning: BFS, DFS, connected components, cycle detection (undirected + directed), bipartite check",
+        "Topo sort: Kahn's algo, topo DFS, course schedule, alien dictionary",
+        "Shortest paths: Dijkstra, Bellman-Ford, Floyd-Warshall, network delay time",
+        "MST + DSU: Prim's, Kruskal's, disjoint set union, accounts merge, number of provinces",
+        "Advanced: bridges, articulation points, SCC (Kosaraju)"
+      ] },
+    { step: 16, name: "Dynamic programming", probs: 56, target: "Dec 2027-Jan 2028",
+      topics: "1D, grid, subsets, strings, stocks, LIS, partition",
+      subs: [
+        "1D: climbing stairs, frog jump, house robber I/II",
+        "Grids: unique paths, min path sum, triangle, falling path sum",
+        "Subsequences: subset sum, partition equal subset, coin change, rod cutting, unbounded knapsack",
+        "Strings: LCS, edit distance, wildcard matching, distinct subsequences",
+        "Stocks: buy & sell I-VI",
+        "LIS: longest increasing subsequence, printing LIS, largest divisible subset",
+        "Partition: matrix chain multiplication, burst balloons, palindrome partitioning II"
+      ] },
+    { step: 17, name: "Tries", probs: 7, target: "Feb 2028",
+      topics: "Insert/search/prefix, max XOR, distinct substrings",
+      subs: [
+        "Implement Trie I & II, count distinct substrings",
+        "Maximum XOR of two numbers, max XOR with element queries"
+      ] },
+    { step: 18, name: "Advanced strings", probs: 6, target: "Feb 2028",
+      topics: "KMP, Z algorithm, Rabin-Karp",
+      subs: [
+        "KMP pattern matching, Z algorithm, Rabin-Karp, shortest palindrome"
+      ] }
+  ],
+
+  milestones: [
+    { when: "31 Dec 2026", dsa: 100, other: "Resume v0 + GitHub + LinkedIn ready" },
+    { when: "31 Mar 2027", dsa: 250, other: "Project 1 deployed + GSoC submitted" },
+    { when: "30 Jun 2027", dsa: 400, other: "2 projects + ML started" },
+    { when: "31 Dec 2027", dsa: 650, other: "Internship 2028 interviews/OAs" },
+    { when: "31 May 2028", dsa: 850, other: "Internship/GSoC 2028 in hand" },
+    { when: "Placements", dsa: 950, other: "Offer in hand" }
+  ],
+
+  /* PROJECT QUALITY BAR — flagship banane ka formula */
+  bar: [
+    "REAL USERS (50+) ya real production pain — 'todo app' nahi.",
+    "1 HARD engineering core: scale / ML / real-time / safety.",
+    "RELIABILITY: tests + CI/CD + monitoring + uptime story.",
+    "METRICS: users, latency, accuracy, uptime — resume pe numbers.",
+    "15 min architecture defend kar sako (interview ammo).",
+    "Demo video + README with architecture diagram.",
+    "STARTUP TEST: kya koi ise paise dekar kharidega?"
+  ],
+
+  /* CAREER CALENDAR — dashboard inhe apne month mein khud inject karta hai */
+  reminders: [
+    { id: "step27", from: "2026-11", to: "2026-12", type: "APPLY", task: "Google STEP/ASDI 2027 — APPLY (mid-Dec deadline!)", link: "https://careers.google.com" },
+    { id: "resumev0", from: "2026-12", to: "2026-12", type: "RESUME", task: "Resume v0 banao — ghatiya chalega, bas shuru karo" },
+    { id: "gsocorgs", from: "2026-12", to: "2027-01", type: "OPEN", task: "GSoC 2027 ki purani org list padho, 5-8 orgs shortlist", link: "https://summerofcode.withgoogle.com" },
+    { id: "lfxspring", from: "2027-01", to: "2027-01", type: "APPLY", task: "LFX spring listings check (mid-Jan) — PRs ke saath apply", link: "https://mentorship.lfx.linuxfoundation.org" },
+    { id: "iitsrfp", from: "2027-01", to: "2027-02", type: "APPLY", task: "IIT summer research (SRFP/SFP/SURGE) + JNCASR forms bharo", link: "https://www.iitb.ac.in/en/education/summer-research-fellowship" },
+    { id: "icts", from: "2026-12", to: "2026-12", type: "APPLY", task: "★ ICTS-TIFR research fellowship — 15 Dec deadline! (CS area)", link: "https://www.icts.res.in" },
+    { id: "nqt", from: "2026-12", to: "2026-12", type: "APPLY", task: "★ TCS iON NQT — registration 14 Dec, test 25 Dec (score 2 saal valid)", link: "https://learn.tcsion.in/NQT/register" },
+    { id: "infyse", from: "2026-12", to: "2027-03", type: "APPLY", task: "★ Infosys SE 2027 batch form LIVE — bhar do + TPO ko batao", link: "https://surveys.infosysapps.com/r/a/SEcampusregistration2027batch" },
+    { id: "ggscholar", from: "2027-04", to: "2027-05", type: "APPLY", task: "Generation Google Scholarship (women, APAC) — applications ~Apr-May", link: "https://buildyourfuture.withgoogle.com" },
+    { id: "codehers", from: "2027-06", to: "2027-07", type: "HACKATHON", task: "Walmart CodeHers + Google Girl Hackathon registrations (women-only)", link: "https://unstop.com" },
+    { id: "codevita", from: "2026-12", to: "2026-12", type: "HACKATHON", task: "TCS CodeVita S14 pre-qualifier (Dec) + ICPC Amritapuri (1-2 Jan)", link: "https://codevita.tcsapps.com" },
+    { id: "jncasr", from: "2027-01", to: "2027-01", type: "APPLY", task: "★ JNCASR SRFP — 15 Jan deadline (₹12.5k/month) + CMU RISS (~21 Jan)", link: "https://www.jncasr.ac.in/academic/fandeprogrammes/srfp/" },
+    { id: "imaginecup", from: "2027-02", to: "2027-02", type: "HACKATHON", task: "Imagine Cup 2027 — applications CLOSE 28 Feb (startup-style)", link: "https://imaginecup.microsoft.com" },
+    { id: "hackwithinfy", from: "2027-02", to: "2027-02", type: "HACKATHON", task: "HackWithInfy registration opens (~6 Feb) — TPO se link mangwao", link: "https://www.hackwithinfy.com" },
+    { id: "gsolution", from: "2027-03", to: "2027-04", type: "HACKATHON", task: "Google Solution Challenge — registration + prototype (spring window)", link: "https://developers.google.com/community/solution-challenge" },
+    { id: "gsocchats", from: "2027-02", to: "2027-02", type: "OPEN", task: "GSoC orgs announced (~19 Feb) — chats join + intro + good-first-issue" },
+    { id: "portfolio", from: "2027-02", to: "2027-02", type: "BUILD", task: "Portfolio site LIVE karo (Vercel)" },
+    { id: "firstpr", from: "2027-02", to: "2027-02", type: "OPEN", task: "FIRST open-source PR land karo (docs/bug se start)" },
+    { id: "gsoc27prop", from: "2027-03", to: "2027-03", type: "APPLY", task: "GSoC 2027 proposal SUBMIT (16-31 Mar) — 3 din pehle!", link: "https://summerofcode.withgoogle.com" },
+    { id: "engage27", from: "2027-04", to: "2027-04", type: "APPLY", task: "Microsoft Engage 2027 registration (~April) — sirf 2nd yr ke liye!", link: "https://careers.microsoft.com" },
+    { id: "lfxsummer", from: "2027-04", to: "2027-04", type: "APPLY", task: "LFX summer listings (mid-Apr) — apply with PRs" },
+    { id: "interviewos", from: "2027-04", to: "2027-05", type: "BUILD", task: "InterviewOS pre-work: spec + wireframes + LLM API basics" },
+    { id: "gridon", from: "2027-06", to: "2027-07", type: "HACKATHON", task: "Flipkart GRiD + Amazon HackOn registrations", link: "https://devfolio.co" },
+    { id: "resumev1", from: "2027-06", to: "2027-06", type: "RESUME", task: "Resume v1 — projects + GSoC/OSS add karo (30 June)" },
+    { id: "resumev2", from: "2027-08", to: "2027-08", type: "RESUME", task: "Resume v2 — application-ready banao (isise internships apply!)" },
+    { id: "intern28", from: "2027-08", to: "2027-10", type: "APPLY", task: "INTERNSHIP 2028 APPLICATIONS — Google/Microsoft/Amazon week-1 + referrals", link: "https://www.linkedin.com/jobs" },
+    { id: "sih27", from: "2027-08", to: "2027-09", type: "HACKATHON", task: "SIH registration + team banao", link: "https://sih.gov.in" },
+    { id: "oaseason", from: "2027-10", to: "2027-11", type: "LEARN", task: "OA practice: timed sets + aptitude + CS MCQs" },
+    { id: "mocks", from: "2027-11", to: "2027-12", type: "LEARN", task: "Mock interviews biweekly + starred problems revision" },
+    { id: "gsoc28orgs", from: "2028-02", to: "2028-02", type: "OPEN", task: "GSoC 2028 orgs — contribute + proposal plan" },
+    { id: "gsoc28prop", from: "2028-03", to: "2028-03", type: "APPLY", task: "GSoC 2028 proposal submit" },
+    { id: "placement", from: "2028-07", to: "2028-10", type: "APPLY", task: "PLACEMENT SEASON — 15-20 apps/week + referrals + mocks" },
+    { id: "resumevf", from: "2028-07", to: "2028-07", type: "RESUME", task: "Resume v-final (placement version) + portfolio polish" },
+    { id: "sk-web", from: "2027-01", to: "2027-02", type: "LEARN", task: "Web dev basics complete (HTML/CSS/JS) — Project 1 ki base" },
+    { id: "sk-backend", from: "2027-03", to: "2027-05", type: "LEARN", task: "Backend (Node/FastAPI) + SQL + deploy seekho" },
+    { id: "sk-python", from: "2027-05", to: "2027-07", type: "LEARN", task: "Python + NumPy/Pandas — AIML track shuru", link: "https://cs50.harvard.edu/python/" },
+    { id: "sk-oopdbms", from: "2027-06", to: "2027-09", type: "LEARN", task: "OOP + DBMS/SQL (CS core) — interviews ka 30%", link: "https://leetcode.com/studyplan/top-sql-50/" },
+    { id: "sk-ml", from: "2027-07", to: "2027-11", type: "LEARN", task: "ML basics (Andrew Ng) + DL intro", link: "https://www.coursera.org/specializations/machine-learning-introduction" },
+    { id: "sk-oscN", from: "2027-09", to: "2027-12", type: "LEARN", task: "OS + Computer Networks — interview topics finish" },
+    { id: "sk-lld", from: "2028-01", to: "2028-02", type: "LEARN", task: "LLD: SOLID + design patterns" },
+    { id: "sk-sysdesign", from: "2028-03", to: "2028-04", type: "LEARN", task: "System design basics (Gaurav Sen)", link: "https://www.youtube.com/c/GauravSensei" },
+    { id: "sk-posta2z", from: "2028-04", to: "2028-06", type: "LEARN", task: "Post-A2Z: Striver 79 + company-tagged + weekly mocks", link: "https://takeuforward.org/interview-experience/strivers-79-last-moment-dsa-sheet/" }
+  ],
+
+  /* STARTUP-GRADE FLAGSHIP BLUEPRINTS */
+  flagship: [
+    {
+      name: "InterviewOS — AI mock interviews",
+      pitch: "AI interviewer jo DSA + HR + LLD leta hai, structured feedback aur readiness score deta hai.",
+      problem: "90% students akela practice karte hain — honest, structured feedback kahin nahi.",
+      hard: "Adaptive follow-ups + evaluation rubric + honest scoring (LLM evals) + voice round.",
+      tech: "Next.js + LLM API + Web Speech + Postgres",
+      why: "Product thinking + ML evals + full-stack. Startup-ready (interviewing.io ka AI-first India version).",
+      win: "Summer 2027 MVP",
+      hot: true,
+      chosen: true
+    },
+    {
+      name: "CodePrint — code integrity engine",
+      pitch: "Assignments ka plagiarism detector: AST + embeddings, part-wise explanation ke saath.",
+      problem: "Colleges mein copying common — MOSS purana hai, explainable nahi, India-priced nahi.",
+      hard: "10k submissions scale + false-positive control + explainable similarity.",
+      tech: "Python, tree-sitter, vector search, FastAPI",
+      why: "B2B SaaS for universities. ML + systems depth dono. Interview gold.",
+      win: "Sem 5",
+      hot: true
+    },
+    {
+      name: "PlacementOS — campus career OS",
+      pitch: "College placement ka OS: drives calendar, AI resume-vs-JD scoring, analytics, peer experiences.",
+      problem: "Placement info WhatsApp mein scattered — TPO ka manual kaam, students ko signals nahi.",
+      hard: "AI gap-analysis scoring + multi-tenant + real scale + scraping maintenance.",
+      tech: "Next.js + Postgres + LLM scoring",
+      why: "Day-1 REAL users (apna college). B2B startup-able. Full product ownership.",
+      win: "Sem 5",
+      hot: true
+    },
+    {
+      name: "HealthTriage — voice-first health assistant",
+      pitch: "Rural ke liye offline-first, regional-language symptom triage + referral guidance.",
+      problem: "Villages mein basic symptom guidance nahi — language + literacy barrier.",
+      hard: "Medical safety guardrails + on-device ML + low-literacy UX.",
+      tech: "On-device models + voice + offline PWA",
+      why: "Impact story = Google/Microsoft impact roles + serious AI engineering.",
+      win: "Sem 6-8"
+    },
+    {
+      name: "FlakyGuard — CI reliability devtool",
+      pitch: "GitHub Action jo flaky tests detect + quarantine karta hai. OSS-first devtool.",
+      problem: "Big tech ka universal pain: flaky tests waste infra + break trust in CI.",
+      hard: "Statistical confidence + scale + plugin architecture.",
+      tech: "TypeScript, GitHub Actions, stats, dashboards",
+      why: "Devtool market proven (Trunk, BuildPulse). OSS -> stars -> GSoC/org relationships.",
+      win: "Sem 4-6"
+    },
+    {
+      name: "AgriVoice — farmer advisory",
+      pitch: "Photo se crop disease detection + mandi price forecast + regional-language voice advisory.",
+      problem: "Farmers ko price/disease info language barrier se door — decisions delayed.",
+      hard: "Edge vision model + forecast accuracy + multilingual voice pipelines.",
+      tech: "Python, on-device vision, voice, data pipelines",
+      why: "Impact + ML engineering depth. Capstone-grade story.",
+      win: "Sem 6-8"
+    }
+  ],
+
+  weeks: [
+    { w: "W1", dates: "7-13 Dec 26", dsa: "Step 2: sorting finish (merge, quick)", probs: 10, dev: "GitHub repo 'A2Z-Progress' — weekly push (Sunday batch)", career: "Google STEP/ASDI check + resume v0", done: false },
+    { w: "W2", dates: "14-20 Dec", dsa: "Step 3: arrays easy (prefix, kadane)", probs: 12, dev: "C++ STL revision", career: "LinkedIn overhaul. 5 connects", done: false },
+    { w: "W3", dates: "21-27 Dec", dsa: "Step 3: arrays easy-medium", probs: 12, dev: "Git basics + weekly push (Sunday)", career: "STEP deadline week. Winter internships", done: false },
+    { w: "W4", dates: "28 Dec-3 Jan", dsa: "Step 3: arrays medium", probs: 12, dev: "HTML/CSS basics", career: "GSoC 2026 org list -> 5-8 shortlist", done: false },
+    { w: "W5", dates: "4-10 Jan 27", dsa: "Step 3: arrays medium-hard", probs: 14, dev: "HTML/CSS pages", career: "Cold DM week: 5 connects", done: false },
+    { w: "W6", dates: "11-17 Jan", dsa: "Step 3 finish", probs: 14, dev: "JavaScript basics", career: "LFX spring listings (~mid-Jan)", done: false },
+    { w: "W7", dates: "18-24 Jan", dsa: "Step 4: binary search 1D", probs: 12, dev: "JS DOM mini-projects", career: "First LeetCode contest!", done: false },
+    { w: "W8", dates: "25-31 Jan", dsa: "Step 4: BS on answers", probs: 12, dev: "Portfolio skeleton", career: "GSoC contributor guides padho", done: false },
+    { w: "W9", dates: "1-7 Feb", dsa: "Step 4 finish", probs: 12, dev: "Portfolio hero+projects", career: "GSoC orgs announced! Chats join", done: false },
+    { w: "W10", dates: "8-14 Feb", dsa: "Step 5: strings", probs: 10, dev: "Portfolio deploy (Vercel)", career: "Org intro + good-first-issue", done: false },
+    { w: "W11", dates: "15-21 Feb", dsa: "Step 6: LL basics", probs: 12, dev: "React basics", career: "FIRST open-source PR. IIT SRFP", done: false },
+    { w: "W12", dates: "22-28 Feb", dsa: "Step 6: LL medium", probs: 12, dev: "Project 1 spec", career: "GSoC idea w/ mentor. 2nd PR", done: false },
+    { w: "W13", dates: "1-7 Mar", dsa: "Step 6: LL hard", probs: 12, dev: "Project 1: auth + CRUD", career: "Proposal outline", done: false },
+    { w: "W14", dates: "8-14 Mar", dsa: "Step 7: recursion", probs: 12, dev: "Project 1: features", career: "Proposal -> mentor feedback", done: false },
+    { w: "W15", dates: "15-21 Mar", dsa: "Step 7: backtracking", probs: 12, dev: "Project 1: deploy", career: "GSoC APPLICATIONS OPEN — submit!", done: false },
+    { w: "W16", dates: "22-28 Mar", dsa: "Step 7 finish", probs: 12, dev: "README + demo video", career: "Summer startup internships", done: false },
+    { w: "W17", dates: "29 Mar-4 Apr", dsa: "Step 8: bit manipulation", probs: 10, dev: "Python basics", career: "PRs continue", done: false },
+    { w: "W18", dates: "5-11 Apr", dsa: "Step 9: stacks start", probs: 12, dev: "Python data structures", career: "Microsoft Engage check (~April)", done: false },
+    { w: "W19", dates: "12-18 Apr", dsa: "Step 9: monotonic stack", probs: 12, dev: "NumPy basics", career: "LFX summer listings (~mid-Apr)", done: false },
+    { w: "W20", dates: "19-25 Apr", dsa: "Step 9 finish", probs: 12, dev: "NumPy + pandas", career: "GSoC results (~late Apr). Plan B", done: false },
+    { w: "W21", dates: "26 Apr-2 May", dsa: "Step 10: SW + 2 ptr", probs: 10, dev: "Pandas EDA mini-project", career: "SIH registration/team", done: false },
+    { w: "W22", dates: "3-9 May", dsa: "Step 11: heaps", probs: 12, dev: "ML course start", career: "GSoC community bonding", done: false },
+    { w: "W23", dates: "10-16 May", dsa: "Step 12: greedy", probs: 12, dev: "Scikit-learn models", career: "Internship/LFX term starts", done: false },
+    { w: "W24", dates: "17-23 May", dsa: "Revision: starred problems", probs: 10, dev: "Flagship project spec", career: "Hackathon apps ready", done: false },
+    { w: "W25", dates: "24-30 May", dsa: "Step 13: trees begin", probs: 12, dev: "Flagship: prototype", career: "GRiD / HackOn apply", done: false },
+    { w: "W26", dates: "31 May-6 Jun", dsa: "Step 13: trees", probs: 12, dev: "Flagship: core build", career: "Resume v1 review", done: false },
+    { w: "W27", dates: "3-9 Jul 27", dsa: "Step 12: greedy", probs: 12, dev: "InterviewOS: spec freeze + wireframes", career: "Companies ki list (20) + referral list banao", done: false },
+    { w: "W28", dates: "10-16 Jul", dsa: "Step 12: greedy", probs: 12, dev: "InterviewOS: repo + CI + landing", career: "Resume v2 draft (projects + skills add)", done: false },
+    { w: "W29", dates: "17-23 Jul", dsa: "Step 13: trees begin", probs: 12, dev: "InterviewOS: LLM API basics + prompts", career: "Resume v2 review (senior se) + LinkedIn", done: false },
+    { w: "W30", dates: "24-30 Jul", dsa: "Step 13: trees", probs: 12, dev: "InterviewOS: question bank schema", career: "★ Application pack READY — resume + 20 companies + tracker", done: false },
+    { w: "W31", dates: "31 Jul-6 Aug", dsa: "Step 13: trees", probs: 12, dev: "InterviewOS: engine v1", career: "★★ INTERNSHIP APPLICATIONS — Google/Microsoft/Amazon week 1!", done: false },
+    { w: "W32", dates: "7-13 Aug", dsa: "Step 13-14: trees + BST", probs: 12, dev: "InterviewOS: evaluation pipeline", career: "10-15 apps + referral DMs daily", done: false },
+    { w: "W33", dates: "14-20 Aug", dsa: "Step 14: BST", probs: 12, dev: "InterviewOS: report UI", career: "SIH registration + team; apps continue", done: false },
+    { w: "W34", dates: "21-27 Aug", dsa: "Step 15: graphs begin", probs: 12, dev: "InterviewOS: MVP polish", career: "OA practice start (timed sets)", done: false },
+    { w: "W35", dates: "28 Aug-3 Sep", dsa: "Step 15: BFS/DFS", probs: 12, dev: "InterviewOS: adaptive follow-ups", career: "SIH round prep; apps continue", done: false },
+    { w: "W36", dates: "4-10 Sep", dsa: "Step 15: topo sort", probs: 12, dev: "InterviewOS: voice v1", career: "OA tests + Adobe/Uber hackathons", done: false },
+    { w: "W37", dates: "11-17 Sep", dsa: "Step 15: shortest paths", probs: 12, dev: "InterviewOS: readiness dashboard", career: "Interview prep; company-wise DSA", done: false },
+    { w: "W38", dates: "18-24 Sep", dsa: "Step 15: DSU + MST", probs: 12, dev: "InterviewOS: reliability week (tests+CI)", career: "Mock interviews start (biweekly)", done: false },
+    { w: "W39", dates: "25 Sep-1 Oct", dsa: "Step 15: graphs finish", probs: 12, dev: "InterviewOS: beta prep (30 juniors)", career: "★ Interviews aa rahe hain toh hard revision", done: false },
+    { w: "W40", dates: "2-8 Oct", dsa: "Step 16: DP 1D", probs: 12, dev: "InterviewOS: beta launch + MAD posts", career: "OA season peak — timed practice daily", done: false },
+    { w: "W41", dates: "9-15 Oct", dsa: "Step 16: DP grids", probs: 12, dev: "Feedback iteration", career: "Interviews + mocks", done: false },
+    { w: "W42", dates: "16-22 Oct", dsa: "Step 16: DP subsequences", probs: 12, dev: "Flagship v2 backlog", career: "Rolling companies mein apps + interviews", done: false },
+    { w: "W43", dates: "23-29 Oct", dsa: "Step 16: DP strings", probs: 12, dev: "Revision + notes", career: "Interviews + offer tracking", done: false },
+    { w: "W44", dates: "30 Oct-5 Nov", dsa: "Step 16: stocks + LIS", probs: 12, dev: "Company-wise practice", career: "★ Offer decisions window — negotiate!", done: false },
+    { w: "W45", dates: "6-12 Nov", dsa: "Step 16: partition DP", probs: 12, dev: "LLD basics start", career: "Interviews continue", done: false },
+    { w: "W46", dates: "13-19 Nov", dsa: "Step 16 finish", probs: 12, dev: "LLD: 2 designs (parking, splitwise)", career: "GSoC 2028 planning + mocks", done: false },
+    { w: "W47", dates: "20-26 Nov", dsa: "Step 17: tries", probs: 12, dev: "LLD: 2 more designs", career: "Interview backlog clear", done: false },
+    { w: "W48", dates: "27 Nov-3 Dec", dsa: "Step 17 finish", probs: 12, dev: "System design basics start", career: "★ Target: offer in hand by Jan", done: false },
+    { w: "W49", dates: "4-10 Dec", dsa: "Step 18: adv strings", probs: 10, dev: "SD: Gaurav Sen 1-5", career: "Winter internship option (1 month)", done: false },
+    { w: "W50", dates: "11-17 Dec", dsa: "Step 18 finish", probs: 10, dev: "SD: case studies", career: "GSoC 2028 org research", done: false },
+    { w: "W51", dates: "18-24 Dec", dsa: "Striver 79 revision start", probs: 10, dev: "Project 4 idea (capstone)", career: "Year review draft", done: false },
+    { w: "W52", dates: "25-31 Dec", dsa: "Striver 79", probs: 10, dev: "Notes consolidation", career: "★ YEAR REVIEW — offer status + 2028 plan", done: false },
+    { w: "W53", dates: "1-7 Jan 28", dsa: "Striver 79 + company-tagged", probs: 10, dev: "LLD: SOLID deep", career: "LFX spring listings; offer finalize", done: false },
+    { w: "W54", dates: "8-14 Jan", dsa: "Company-tagged (Google list)", probs: 10, dev: "LLD: design patterns", career: "Rolling interviews", done: false },
+    { w: "W55", dates: "15-21 Jan", dsa: "Company-tagged (Microsoft list)", probs: 10, dev: "Capstone spec", career: "Mocks weekly", done: false },
+    { w: "W56", dates: "22-28 Jan", dsa: "Weak topics revision", probs: 10, dev: "Capstone build", career: "Interviews", done: false },
+    { w: "W57", dates: "29 Jan-4 Feb", dsa: "DP + graphs revision", probs: 10, dev: "Capstone", career: "★ GSoC 2028 orgs (mid-late Feb) — chats join", done: false },
+    { w: "W58", dates: "5-11 Feb", dsa: "Trees + LL revision", probs: 10, dev: "Capstone", career: "GSoC PRs land karo", done: false },
+    { w: "W59", dates: "12-18 Feb", dsa: "Arrays + BS revision", probs: 10, dev: "Capstone deploy", career: "GSoC idea + mentor discussion", done: false },
+    { w: "W60", dates: "19-25 Feb", dsa: "Mock contest (virtual)", probs: 10, dev: "Capstone metrics", career: "Proposal outline", done: false },
+    { w: "W61", dates: "26 Feb-3 Mar", dsa: "Company-tagged", probs: 10, dev: "LLD: 2 designs", career: "★ GSoC proposal draft -> mentor feedback", done: false },
+    { w: "W62", dates: "4-10 Mar", dsa: "Company-tagged", probs: 10, dev: "SD: 2 case studies", career: "Proposal polish", done: false },
+    { w: "W63", dates: "11-17 Mar", dsa: "Revision", probs: 10, dev: "SD: scalability", career: "★ GSoC SUBMIT (16-31 Mar) — 3 din pehle!", done: false },
+    { w: "W64", dates: "18-24 Mar", dsa: "Mock interviews 2x", probs: 10, dev: "Capstone final", career: "Interviews", done: false },
+    { w: "W65", dates: "25-31 Mar", dsa: "Weak areas", probs: 10, dev: "Pre-internship prep", career: "GSoC results wait (~late Apr)", done: false },
+    { w: "W66", dates: "1-7 Apr", dsa: "Revision + mocks", probs: 10, dev: "Company stack pre-learn", career: "Internship onboarding prep", done: false },
+    { w: "W67", dates: "8-14 Apr", dsa: "Company-specific prep", probs: 8, dev: "Team docs/stack padho", career: "GSoC results", done: false },
+    { w: "W68", dates: "15-21 Apr", dsa: "Light: 1-2 problems/day", probs: 8, dev: "Dev env setup", career: "PPO goals draft (30-60-90)", done: false },
+    { w: "W69", dates: "22-28 Apr", dsa: "Light practice", probs: 8, dev: "Internship pre-work", career: "Week-1 plan ready", done: false },
+    { w: "W70", dates: "29 Apr-5 May", dsa: "★ Internship/GSoC BEGINS", probs: 6, dev: "First PR / first task ship", career: "PPO playbook: first week", done: false },
+    { w: "W71", dates: "6-12 May", dsa: "1-2/day maintenance", probs: 8, dev: "Own small task", career: "Har week impact document", done: false },
+    { w: "W72", dates: "13-19 May", dsa: "1/day", probs: 7, dev: "Deliverable 1", career: "Feedback maango (explicitly)", done: false },
+    { w: "W73", dates: "20-26 May", dsa: "1/day", probs: 7, dev: "Deliverable 2", career: "Mentor 1:1", done: false },
+    { w: "W74", dates: "27 May-2 Jun", dsa: "1/day", probs: 7, dev: "Own feature end-to-end", career: "Impact doc + visible demo", done: false },
+    { w: "W75", dates: "3-9 Jun", dsa: "1/day", probs: 7, dev: "Feature continue", career: "GSoC midterm prep (agar GSoC)", done: false },
+    { w: "W76", dates: "10-16 Jun", dsa: "1/day", probs: 7, dev: "Deliverable 3", career: "Feedback round 2", done: false },
+    { w: "W77", dates: "17-23 Jun", dsa: "1/day", probs: 7, dev: "Feature wrap + docs", career: "PPO discussion start", done: false },
+    { w: "W78", dates: "24-30 Jun", dsa: "Interview revision", probs: 7, dev: "Final demo prep", career: "★ Internship wrap -> PPO decision", done: false },
+    { w: "P1", dates: "Jul-Aug 2028", dsa: "Company-wise + weekly mocks", probs: 12, dev: "Resume v-final + portfolio polish", career: "★★ PLACEMENT SEASON: 15-20 apps/week + referrals + on-campus (if any)", done: false },
+    { w: "P2", dates: "Sep-Oct 2028", dsa: "Daily interview practice", probs: 10, dev: "System design + LLD revision", career: "Interviews + offers + negotiation", done: false },
+    { w: "P3", dates: "Nov-Dec 2028", dsa: "Weak areas + revision", probs: 8, dev: "Capstone project", career: "Remaining drives + best offer decide", done: false },
+    { w: "P4", dates: "Jan-May 2029", dsa: "Light revision", probs: 5, dev: "Capstone + freelancing explore", career: "Pre-joining skills + GRADUATION!", done: false }
+  ],
+
+  months: [
+    { m: "Dec 2026", dsa: "Sorting + arrays start. 100 total.", career: "STEP/ASDI apply (mid-Dec!). Resume v0.", win: "Google STEP India: Nov-mid Dec" },
+    { m: "Jan 2027", dsa: "Arrays + binary search.", career: "LinkedIn + GSoC org shortlist.", win: "LFX spring: mid-Jan" },
+    { m: "Feb 2027", dsa: "BS finish + strings + LL.", career: "GSoC chats + first PR. IIT SRFP.", win: "GSoC orgs: ~mid-late Feb" },
+    { m: "Mar 2027", dsa: "LL finish + recursion.", career: "GSoC proposal + SUBMIT.", win: "GSoC apps: ~16-31 Mar" },
+    { m: "Apr 2027", dsa: "Recursion + bits + stacks.", career: "Microsoft Engage. LFX summer.", win: "GSoC results: ~late Apr" },
+    { m: "May 2027", dsa: "Stacks + SW + heaps.", career: "Summer internship / build sprint.", win: "GSoC coding: ~late May" },
+    { m: "Jun 2027", dsa: "Heaps + greedy.", career: "GRiD/HackOn registrations.", win: "GRiD/HackOn: Jun-Jul" },
+    { m: "Jul 2027", dsa: "Greedy + trees. 450+.", career: "Resume v2. Flagship project spec.", win: "Kuch companies jaldi kholti hain" },
+    { m: "Aug 2027", dsa: "Trees.", career: "INTERNSHIP APPLICATIONS OPEN — week 1 apply!", win: "Big-tech apps: Aug-Oct" },
+    { m: "Sep 2027", dsa: "Trees + BST.", career: "10-15 apps/week. SIH, Adobe.", win: "SIH rounds" },
+    { m: "Oct 2027", dsa: "Graphs.", career: "OA season. Company-wise DSA.", win: "OA peak" },
+    { m: "Nov 2027", dsa: "Graphs finish.", career: "Interviews + mocks.", win: "Interview season" },
+    { m: "Dec 2027", dsa: "DP. 650+.", career: "Negotiation + GSoC 2028 research.", win: "Target: offer by Jan" },
+    { m: "Jan 2028", dsa: "DP continue.", career: "Offer in hand. LFX spring.", win: "LFX: mid-Jan" },
+    { m: "Feb 2028", dsa: "Tries + adv strings.", career: "GSoC 2028 contribute.", win: "GSoC orgs: mid-late Feb" },
+    { m: "Mar 2028", dsa: "Revision + company-tagged.", career: "GSoC 2028 proposal.", win: "GSoC apps: ~16-31 Mar" },
+    { m: "Apr 2028", dsa: "Mocks 2x/week.", career: "Internship onboarding prep.", win: "End-sem exams" },
+    { m: "May 2028", dsa: "1/day maintenance.", career: "PPO playbook: first week.", win: "Summer internship" },
+    { m: "Jun 2028", dsa: "Light revision.", career: "Weekly impact doc. Feedback.", win: "GSoC midterm: early Jul" },
+    { m: "Jul 2028", dsa: "Company-wise restart.", career: "PPO decision. PLACEMENTS BEGIN.", win: "Off-campus drives" },
+    { m: "Aug 2028", dsa: "Company-tagged + mocks.", career: "15-20 apps/week + referrals.", win: "Peak season" },
+    { m: "Sep 2028", dsa: "Daily interview practice.", career: "Interviews. Offers.", win: "" },
+    { m: "Oct 2028", dsa: "Weak areas.", career: "Remaining drives + negotiate.", win: "Most offers by Nov" },
+    { m: "Nov 2028", dsa: "Maintenance.", career: "Niche + AIML roles.", win: "" },
+    { m: "Dec 2028", dsa: "Maintenance.", career: "Wrap. Best offer decide.", win: "" },
+    { m: "Jan 2029", dsa: "Light CP.", career: "Pre-joining skills.", win: "" },
+    { m: "Feb 2029", dsa: "Revision.", career: "System design depth.", win: "" },
+    { m: "Mar 2029", dsa: "Optional.", career: "First 90 days network.", win: "" },
+    { m: "Apr 2029", dsa: "-", career: "Graduation + joining.", win: "End sem" },
+    { m: "May 2029", dsa: "DONE", career: "Graduate + join. Learn forever.", win: "Graduation" }
+  ],
+
+  apply: [
+    { name: "Google STEP / ASDI (India)", what: "2nd-yr summer internship, Google brand", window: "India: Nov - mid Dec", by: "DEC 2026 — abhi!", strategy: "Google Careers + university forms. Resume + transcript ready.", link: "https://careers.google.com", hot: true },
+    { name: "Microsoft Engage", what: "Mentorship + project -> SWE intern interview. Sirf 2nd yr!", window: "Registration ~April", by: "Apr 2027", strategy: "Resume shortlist -> 2 tests (DSA MCQ + puzzle).", link: "https://careers.microsoft.com", hot: true },
+    { name: "GSoC 2027", what: "Google-branded open source + stipend", window: "Proposals: 2nd half Mar", by: "Mar 2027", strategy: "Dec-Jan se org engagement + PRs. Proposal khud likho.", link: "https://summerofcode.withgoogle.com", hot: true },
+    { name: "LFX Mentorship", what: "Mentored open source. GSoC warm-up", window: "Listings: mid-Jan/Apr/Jul", by: "Jan 2027", strategy: "1-2 PRs karke apply.", link: "https://mentorship.lfx.linuxfoundation.org", hot: true },
+    { name: "IIT/IISc research internships", what: "Research + stipend + LOR", window: "Dec-Feb", by: "Jan-Feb 2027", strategy: "Official portals + professor cold email.", link: "https://www.iitb.ac.in/en/education/summer-research-fellowship" },
+    { name: "Startup internships", what: "Real work, PPO chance", window: "Rolling Jan-Apr", by: "Feb-Apr 2027", strategy: "LinkedIn DMs to founders, Wellfound.", link: "https://wellfound.com" },
+    { name: "Outreachy", what: "Paid OSS internship", window: "~Feb-Mar, ~Sep-Oct", by: "Feb 2027", strategy: "Strong first contributions.", link: "https://www.outreachy.org" },
+    { name: "Google SWE Intern 2028", what: "Dream internship. PPO possible", window: "Aug-Oct 2027 (rolling!)", by: "SEP 2027", strategy: "Opening week apply + alumni referral.", link: "https://careers.google.com", hot: true },
+    { name: "Microsoft SWE Intern 2028", what: "PPO-friendly", window: "Aug-Oct 2027", by: "SEP 2027", strategy: "Career page + on-campus + referral.", link: "https://careers.microsoft.com", hot: true },
+    { name: "Amazon SDE Intern 2028", what: "Volume zyada. LP matter", window: "Jul-Nov 2027", by: "AUG 2027", strategy: "amazon.jobs + referral. STAR stories.", link: "https://www.amazon.jobs" },
+    { name: "Adobe/Uber/Atlassian/Goldman/JPMC + more", what: "Top product + fintech", window: "Aug-Dec 2027", by: "Sep-Dec 2027", strategy: "Career pages + referrals + hackathon routes.", link: "https://www.linkedin.com/jobs" },
+    { name: "★ ICTS-TIFR Fellowship (Bengaluru)", what: "Research internship — CS is a listed area! Stipend + accommodation.", window: "Deadline 15 Dec 2026!", by: "DEC 2026 — abhi!", strategy: "3rd-yr+ (exceptional 2nd-yr bhi try kar sakte ho). Referees by 31 Dec.", link: "https://www.icts.res.in", hot: true },
+    { name: "★ JNCASR SRFP (Bengaluru)", what: "2-month research fellowship — ₹12,500/month + travel.", window: "Deadline 15 Jan 2027", by: "JAN 2027", strategy: "65% X/XII core + 60% sems. Referee ko PEHLE batao (auto-email jaati hai).", link: "https://www.jncasr.ac.in/academic/fandeprogrammes/srfp/", hot: true },
+    { name: "IIT summer research (SRFP/SFP/SURGE/UGRIA)", what: "₹6-15k/month research internships at IITs + strong LOR.", window: "Dec-Feb (har IIT alag)", by: "FEB 2027", strategy: "IIT Bombay SRFP, IIT Madras SFP (opens Feb, ₹15k), Kanpur SURGE, Delhi UGRIA. Cold email professors bhi.", link: "https://www.iitb.ac.in/en/education/summer-research-fellowship" },
+    { name: "CMU RISS / Charpak / Viterbi", what: "International research internships (US/France).", window: "Nov-Jan deadlines", by: "JAN 2027", strategy: "CMU RISS (~21 Jan), Charpak France (~Jan), Viterbi (~Dec). Resume + LOR strong rakho.", link: "https://riss.ri.cmu.edu/apply" },
+    { name: "Mitacs Globalink (Canada)", what: "Funded research summer — AICTE route RENEWED (2028 cohort ke liye).", window: "Next call ~mid-2027 (for 2028)", by: "SEP 2027", strategy: "2027 call closed. 70% CGPA. Watch mitacs.ca in summer 2027.", link: "https://www.mitacs.ca" },
+    { name: "DAAD WISE (Germany)", what: "Abhi DORMANT — koi current call nahi (Dec 2026).", window: "Not available", by: "Watch DAAD India", strategy: "DAAD India ki official site check karte raho — aggregator blogs ki deadlines fake hain.", link: "https://www.daad.de" }
+  ],
+
+  hackathons: [
+    { name: "TCS CodeVita S14", when: "Pre-qualifier Dec 2026", from: "2026-11", to: "2026-12", why: "CP contest + TCS hiring pipeline. Season 14 LIVE hai.", link: "https://codevita.tcsapps.com" },
+    { name: "ICPC India Regionals", when: "Dec-Jan (Amritapuri 1-2 Jan 2027)", from: "2026-12", to: "2027-01", why: "Team CP contest — resume gold + maza bhi.", link: "https://indiaicpc.in" },
+    { name: "Microsoft Imagine Cup 2027", when: "Applications close 28 Feb 2027!", from: "2027-02", to: "2027-02", why: "Ab startup-style (Student Startup category). $250k + $1M credits.", hot: true, link: "https://imaginecup.microsoft.com" },
+    { name: "HackWithInfy (Infosys)", when: "Registration ~6 Feb 2027 (2028 batch!)", from: "2027-02", to: "2027-02", why: "Pre-final year ke liye — Power Programmer pipeline. TPO se link mangwao.", hot: true, link: "https://www.hackwithinfy.com" },
+    { name: "Google Solution Challenge", when: "Registration Mar-Apr (GDG India edition)", from: "2027-03", to: "2027-04", why: "Google brand + ₹10L India prize pool. 2027 AUR 2028 dono!", hot: true, link: "https://developers.google.com/community/solution-challenge" },
+    { name: "TechGig Code Gladiators", when: "Mar-May", from: "2027-03", to: "2027-05", why: "India ki sabse badi coding series.", link: "https://www.techgig.com/codegladiators" },
+    { name: "HackOn with Amazon S7", when: "Registration closes ~late May; hackathon Jun", from: "2027-05", to: "2027-06", why: "PPI at Amazon. CGPA 6.5+; 2028 grads eligible!", hot: true, link: "https://unstop.com" },
+    { name: "Flipkart GRiD 9.0", when: "Opens mid-Jun (19 Jun-12 Jul pattern)", from: "2027-06", to: "2027-07", why: "Internship + SDE pipeline. Individual registration.", hot: true, link: "https://unstop.com" },
+    { name: "Walmart Sparkathon / CodeHers", when: "Jun-Aug", from: "2027-06", to: "2027-08", why: "Retail tech innovation + women-only CodeHers.", link: "https://careers.walmart.com" },
+    { name: "Amazon ML Challenge", when: "~Sep (real Amazon dataset)", from: "2027-09", to: "2027-09", why: "ML track + Amazon pipeline.", link: "https://unstop.com" },
+    { name: "Smart India Hackathon 2027", when: "Problems Aug; nominations Sep-Oct", from: "2027-08", to: "2027-10", why: "Team of 6 (1 woman mandatory) + college SPOC route.", hot: true, link: "https://sih.gov.in" },
+    { name: "Hacktoberfest", when: "October yearly", from: "2027-10", to: "2027-10", why: "OSS sprint. GSoC warm-up.", link: "https://hacktoberfest.com" },
+    { name: "MLH season + Devfolio weekends", when: "Nov-Mar season + year-round", rolling: true, why: "Practice + tier-1 network. Sem mein 1.", link: "https://mlh.io" },
+    { name: "Kaggle Competitions", when: "Year-round", rolling: true, why: "AIML roles ka proof. Monthly 1.", hot: true, link: "https://www.kaggle.com/competitions" }
+  ],
+
+  /* SKILLS — placement ke liye DSA se AAGE ka poora plan (timing + kaise + PROOF) */
+  skills: [
+    { track: "BUILD · Web Dev -> Products", items: [
+      { t: "Git & GitHub (in depth)", res: "Kunal Kushwaha (YouTube)", url: "https://www.youtube.com/watch?v=apGV9Kg7ics", from: "2026-12", to: "2026-12",
+        how: "2-ghante ka course dekho + Sunday ko batch mein push (daily pressure nahi, commit messages practice).",
+        proof: "GitHub pe 30+ meaningful commits + 1 merged PR + clean profile README." },
+      { t: "HTML + CSS basics", res: "freeCodeCamp RWD", url: "https://www.freecodecamp.org/learn/2022/responsive-web-design/", from: "2027-01", to: "2027-01",
+        how: "FCC Responsive Web Design ke 5 projects banao (tribute page, survey form, product landing...).",
+        proof: "3 pages deployed (GitHub Pages) + FCC certificate link resume pe." },
+      { t: "JavaScript (ES6 + DOM)", res: "javascript.info", url: "https://javascript.info", from: "2027-02", to: "2027-02",
+        how: "javascript.info chapters 1-11 + roz 1 mini-project (calculator, todo, quiz...).",
+        proof: "GitHub repo 'js-projects' with 10 working mini apps." },
+      { t: "React basics", res: "react.dev tutorial", url: "https://react.dev/learn", from: "2027-04", to: "2027-04",
+        how: "Official tutorial complete + ek real app clone (weather/todo with API).",
+        proof: "1 React app deployed on Vercel + README with screenshots." },
+      { t: "Backend + SQL", res: "FastAPI/Express docs", url: "https://fastapi.tiangolo.com", from: "2027-04", to: "2027-05",
+        how: "CRUD API + JWT auth + Postgres — Project 1 ke through seekho (tutorial nahi, banao).",
+        proof: "Project 1 ka API live + Postman collection repo mein." },
+      { t: "Deploy + auth + testing", res: "Vercel/Render docs", url: "https://vercel.com", from: "2027-05", to: "2027-06",
+        how: "Poora app deploy karo + login flow + basic tests likho.",
+        proof: "Live URL + architecture diagram README mein + uptime 30 days." }
+    ]},
+    { track: "CS CORE · Interviews ka ~30%", items: [
+      { t: "OOP (SOLID, classes, patterns)", res: "Concept & Coding", url: "https://www.youtube.com/@ConceptAndCoding", from: "2027-06", to: "2027-07",
+        how: "Playlist dekho + 10 problems class-based design mein likho (C++ mein).",
+        proof: "GitHub repo 'oop-designs' with 10 designs + apne notes." },
+      { t: "DBMS + SQL", res: "Gate Smashers + LeetCode", url: "https://leetcode.com/studyplan/top-sql-50/", from: "2027-08", to: "2027-09",
+        how: "Gate Smashers DBMS (1.5x speed) + LeetCode SQL 50 solve.",
+        proof: "SQL 50 badge (LeetCode) + DBMS notes PDF (jo interview se pehle revise karogi)." },
+      { t: "Operating Systems", res: "Neso Academy", url: "https://www.youtube.com/playlist?list=PLBlnK6fEyqRj92V0dx6gXkCzksmfLbAhK", from: "2027-10", to: "2027-11",
+        how: "Playlist + har topic ke 1-page notes (deadlock, paging, scheduling).",
+        proof: "OS notes (5 pages) + 50 MCQs solved (GFG/Geeks quizzes)." },
+      { t: "Computer Networks", res: "CodeHelp / PowerCert", url: "https://www.youtube.com/results?search_query=computer+networks+codehelp", from: "2027-11", to: "2027-12",
+        how: "Playlist + OSI/TCP-IP/HTTP pe 1-page notes.",
+        proof: "CN notes + 30 MCQs + 'what happens when you type google.com' explain kar sako." },
+      { t: "CS MCQ revision (OA prep)", res: "GFG quizzes", url: "https://www.geeksforgeeks.org", from: "2027-12", to: "2028-01",
+        how: "Daily 10 MCQs ek mahine (OS/DBMS/CN/OOP mix).",
+        proof: "100+ MCQs solved + OA mock scores improve hue." }
+    ]},
+    { track: "AIML · Second track", items: [
+      { t: "Python (CS50P)", res: "Harvard CS50P", url: "https://cs50.harvard.edu/python/", from: "2027-05", to: "2027-06",
+        how: "Saare lectures + problem sets (9 units) — assignments khud karo.",
+        proof: "CS50P certificate + GitHub repo with all solutions." },
+      { t: "NumPy + Pandas + Matplotlib", res: "Kaggle Learn", url: "https://www.kaggle.com/learn", from: "2027-06", to: "2027-07",
+        how: "Kaggle micro-courses + ek real dataset pe EDA notebook banao.",
+        proof: "Kaggle profile (certificates) + EDA notebook GitHub pe (insights ke saath)." },
+      { t: "ML basics", res: "Andrew Ng (Coursera)", url: "https://www.coursera.org/specializations/machine-learning-introduction", from: "2027-07", to: "2027-09",
+        how: "Course 1-2 complete + assignments + ek end-to-end model (train -> evaluate -> tune).",
+        proof: "Certificate + 1 polished notebook with metrics (accuracy/ROC) documented." },
+      { t: "Deep Learning basics", res: "Karpathy Zero to Hero", url: "https://karpathy.ai/zero-to-hero.html", from: "2027-09", to: "2027-11",
+        how: "micrograd -> makemore -> GPT series follow karo + notes.",
+        proof: "Ek mini neural net from scratch repo mein + concepts notes." },
+      { t: "ML engineering (model -> API -> deploy)", res: "FastAPI + Docker", url: "https://docs.docker.com", from: "2027-11", to: "2027-12",
+        how: "Apna ML model FastAPI pe wrap + Dockerize + deploy (InterviewOS ke liye bhi kaam aayega).",
+        proof: "Live ML API + latency number + README with architecture." }
+    ]},
+    { track: "DESIGN & DEPTH · 2028 interviews", items: [
+      { t: "LLD: SOLID + design patterns", res: "Concept & Coding", url: "https://www.youtube.com/results?search_query=low+level+design+concept+and+coding", from: "2028-01", to: "2028-02",
+        how: "Playlist + 5 designs banao: parking lot, BookMyShow, Splitwise, Elevator, Chat.",
+        proof: "5 design docs (class diagrams) repo mein + 1 fully implemented in code." },
+      { t: "System design basics", res: "Gaurav Sen", url: "https://www.youtube.com/c/GauravSensei", from: "2028-03", to: "2028-04",
+        how: "Playlist + 5 case studies (URL shortener, Instagram, WhatsApp, Twitter, Uber).",
+        proof: "5 case-study notes (ya blog posts) + mock mein confidently design explain kar pao." },
+      { t: "Post-A2Z: Striver 79 + company-tagged", res: "takeuforward", url: "https://takeuforward.org/interview-experience/strivers-79-last-moment-dsa-sheet/", from: "2028-04", to: "2028-06",
+        how: "Striver 79 (last-moment revision) + target companies ke tagged problems.",
+        proof: "200+ tagged problems solved + LeetCode rating 1600+ (ya consistent contest performance)." },
+      { t: "Mock interviews (weekly)", res: "Pramp / peers", url: "https://www.pramp.com", from: "2028-05", to: "2028-08",
+        how: "Har hafte 1 mock (DSA + HR) — record karo aur review karo.",
+        proof: "10+ mocks done + feedback log (kya improve hua)." }
+    ]},
+    { track: "SOFT SKILLS · Continuous", items: [
+      { t: "Explain-to-learn (daily 60s voice)", res: "Roz — best retention hack", url: "", from: "2026-12", to: "2029-05",
+        how: "Har problem ke baad voice note: kya approach tha, kyun kaam ki, kya trap tha.",
+        proof: "30+ day streak (app tracker mein) + interview mein clear explanation." },
+      { t: "English fluency (15 min/day)", res: "Podcast + shadowing", url: "", from: "2026-12", to: "2029-05",
+        how: "Tech podcast suno + sentences repeat karo (shadowing) + self-talk.",
+        proof: "Ek self-interview video abhi record karo, ek placement se pehle — dono compare karo." },
+      { t: "Learn in public (MAD posts)", res: "MAD templates (app mein)", url: "https://www.linkedin.com", from: "2026-12", to: "2029-05",
+        how: "2 posts/month minimum — templates MAD tab mein ready hain.",
+        proof: "Placement tak 24+ posts + follower growth + recruiter profile views." },
+      { t: "Mock interviews monthly (Jun 2027 se)", res: "Peers + record", url: "https://www.pramp.com", from: "2027-06", to: "2029-05",
+        how: "Mahine mein 1 full mock (DSA + HR) — camera pe, record karke review.",
+        proof: "Monthly recordings ka folder + improving scores." }
+    ]}
+  ],
+
+  /* SEMESTER ROADMAP — excel ke MASTER ROADMAP jaisa */
+  semesters: [
+    { sem: "SEM 3 · Jul-Dec 2026", phase: "FOUNDATION SPRINT", dsa: "Step 1-2 complete. 100 problems by Dec.", dev: "GitHub, VS Code, C++ STL, resume v0, LinkedIn.", career: "Google STEP/ASDI apply (Nov-mid Dec). Har week 1 application.", rules: "Daily 2 hrs DSA. Weekly GitHub push." },
+    { sem: "SEM 4 · Jan-May 2027", phase: "DSA CORE + GSoC ATTEMPT", dsa: "Step 3-9 (arrays -> stacks). 300+. Weekly contests.", dev: "Web basics + Project 1 deployed. Python basics.", career: "GSoC 2027 submit. Microsoft Engage (Apr). IIT research forms. LFX.", rules: "2 hafte bina merged PR ke nahi. Contest streak." },
+    { sem: "SUMMER 2027", phase: "BUILD SEASON", dsa: "Step 10-12. 400+.", dev: "AIML track: Python/NumPy + InterviewOS pre-work.", career: "GSoC coding ya internship. GRiD/HackOn registrations.", rules: "5-6 hrs/day. Resume v1 by 30 June." },
+    { sem: "SEM 5 · Jul-Dec 2027", phase: "★ INTERNSHIP HUNTING (Summer 2028)", dsa: "Step 13-15 (trees, BST, graphs). 650+.", dev: "InterviewOS MVP + reliability. CS core start.", career: "★★ Internship 2028 applications (Aug-Oct). OAs + interviews Oct-Feb. SIH.", rules: "Opening week apply. 10-15 apps/week. Monthly mocks." },
+    { sem: "WINTER 2027-28", phase: "INTERVIEW BOOTCAMP", dsa: "Step 16 DP start. 700+.", dev: "LLD + system design basics.", career: "Interview peak + negotiate. GSoC 2028 prep.", rules: "Offer target by Jan. Daily voice-out-loud practice." },
+    { sem: "SEM 6 · Jan-May 2028", phase: "CONVERT + GSoC 2028", dsa: "Step 16-18 finish. 850+. Company-wise.", dev: "PlacementOS finish + capstone start.", career: "GSoC 2028 proposal (Mar). Summer internship confirm.", rules: "CGPA maintain. Company stack pre-learn." },
+    { sem: "SUMMER 2028", phase: "★ PPO SPRINT", dsa: "1/day maintenance.", dev: "Internship excellence / GSoC coding / flagship.", career: "★ PPO playbook (R PPO page). Impact doc weekly.", rules: "Feedback every 2 weeks. Document everything." },
+    { sem: "SEM 7 · Jul-Dec 2028", phase: "★ PLACEMENT SEASON", dsa: "900+. Company-tagged + weekly mocks.", dev: "Portfolio final. LLD + system design ready.", career: "★ 15-20 apps/week + referrals. Target: offer by Nov 2028.", rules: "Koi deadline miss nahi. Sab tracker mein." },
+    { sem: "SEM 8 · Jan-May 2029", phase: "CLOSE STRONG", dsa: "Revision + light CP.", dev: "Capstone + freelancing/explore.", career: "Remaining drives + best offer + graduation.", rules: "Graduate with: offer + 900 DSA + 4 projects + OSS identity." }
+  ],
+
+  /* CS CORE — interviews ka ~30% (topics + interview questions) */
+  cs: [
+    { subj: "Operating Systems", why: "Interviews ~10% — concepts se seedha sawaal", res: "Neso Academy (YouTube)", url: "https://www.youtube.com/playlist?list=PLBlnK6fEyqRj92V0dx6gXkCzksmfLbAhK",
+      topics: ["Process vs Thread, PCB & context switch", "CPU scheduling: FCFS, SJF, RR, Priority + numericals", "Concurrency: race condition, critical section", "Mutex vs Semaphore vs Spinlock", "Deadlock: 4 conditions, prevention, avoidance, Banker's algo", "Memory management: paging, segmentation", "Virtual memory + thrashing", "Page replacement: FIFO, LRU, Optimal + Belady", "File systems: inode, allocation methods", "Disk scheduling: SCAN, C-SCAN, LOOK", "IPC: pipes, shared memory, message passing", "Linux basics: fork, exec, signals"],
+      qs: ["Process vs thread — kab kya use?", "Deadlock ko practically kaise handle karte ho?", "Context switch kya hota hai, cost kya hai?", "Virtual memory ke fayde?", "Mutex vs semaphore difference?"] },
+    { subj: "DBMS + SQL", why: "Har interview + OA mein SQL", res: "Gate Smashers + LeetCode SQL 50", url: "https://leetcode.com/studyplan/top-sql-50/",
+      topics: ["ER model + relational model", "Keys: primary, foreign, candidate, super", "SQL: SELECT, WHERE, GROUP BY, HAVING", "Joins: inner/left/right/full + subqueries", "Normalization: 1NF -> BCNF + functional dependencies", "Transactions + ACID properties", "Concurrency control: locking, 2PL", "Isolation levels + anomalies (dirty read etc.)", "Indexing: B+ trees, hashing, clustered vs non-clustered", "Query optimization basics", "Storage: file organization, heap vs sorted", "NoSQL vs SQL — kab kya"],
+      qs: ["Normalization kya hai, kab skip karte ho?", "Clustered vs non-clustered index?", "ACID explain karo example se.", "Deadlock DBMS mein kaise?", "SQL query optimize kaise karte ho?"] },
+    { subj: "Computer Networks", why: "System design ki base + interviews", res: "CodeHelp / PowerCert", url: "https://www.youtube.com/results?search_query=computer+networks+codehelp",
+      topics: ["OSI vs TCP/IP model (7 layers kaam)", "Data link: MAC, error detection, CRC", "IP addressing + subnetting + CIDR", "Routing: distance vector vs link state (Dijkstra)", "TCP vs UDP + TCP 3-way handshake", "TCP flow control + congestion control", "HTTP/HTTPS + DNS resolution", "DHCP, NAT, ARP, ICMP", "Application layer: SMTP, FTP, WebSocket", "SSL/TLS + firewalls basics", "CDN, proxies, load balancers", "'Google.com type karne pe kya hota hai' — poora flow"],
+      qs: ["TCP vs UDP — kis app mein kyun?", "3-way handshake explain karo.", "DNS resolution ke steps?", "HTTPS kaise secure karta hai?", "Browser mein URL type karne pe kya hota hai?"] },
+    { subj: "OOP + C++", why: "Coding rounds + LLD ki base", res: "Concept & Coding (YouTube)", url: "https://www.youtube.com/@ConceptAndCoding",
+      topics: ["Classes, objects, constructors, destructors", "Inheritance: types + diamond problem", "Polymorphism: compile-time vs run-time", "Abstraction vs encapsulation", "Virtual functions + vtable", "Abstract classes vs interfaces", "SOLID principles (5)", "Design patterns: singleton, factory, observer, strategy", "Rule of 3/5 + smart pointers", "STL deep: vector internals, map vs unordered_map", "Copy vs move semantics (basics)", "Exception handling"],
+      qs: ["Virtual function kaise kaam karta hai internally?", "SOLID ka S explain karo example se.", "Vector vs list — kab kya?", "Singleton ka downside?", "Overloading vs overriding?"] },
+    { subj: "Aptitude + CS MCQs", why: "OAs mein pehla filter (esp. India drives)", res: "GFG quizzes + IndiaBix", url: "https://www.geeksforgeeks.org",
+      topics: ["Quant: percentages, ratios, probability, series", "Logical reasoning + puzzles", "CS MCQs: OS/DBMS/CN/OOP mix daily 10", "Output-based C++ questions", "Time + work, speed-distance (frequent)"],
+      qs: ["Daily 10 MCQs — 1 month streak.", "Har OA se pehle 2 timed mocks."] }
+  ],
+
+  /* PPO + NETWORKING playbook */
+  ppo: {
+    phases: [
+      { ph: "BEFORE JOINING", tips: ["Team ka tech stack pre-learn (repo docs padho)", "30-60-90 day goals draft karo (mentor se align karne ke liye)", "First week ka plan ready: kya poochna hai, kisko jaanna hai"] },
+      { ph: "FIRST 30 DAYS", tips: ["Questions early pucho — phir wahi question dobara nahi", "Chhote PRs fast ship karo (visibility + trust)", "Codebase map banao, standups mein visible raho"] },
+      { ph: "DAY 30-60", tips: ["Ek feature/module END-TO-END own karo", "Status over-communicate karo (blockers chhupao mat)", "Docs likho, peers ki help karo"] },
+      { ph: "DAY 60-90", tips: ["Measurable impact deliver (metrics ke saath)", "Team ko demo do — visibility matters", "Explicit feedback maango: 'What would make you advocate for my PPO?'", "Written feedback collect karo"] }
+    ],
+    donts: ["2 din se zyada silently struggle karna", "Deadlines miss bina notice ke", "End pe gayab hona", "Politics mein padna", "'Ye intern ka kaam nahi' attitude"],
+    linkedin: ["Headline: CSE-AIML '29 | C++ DSA | Full-stack + ML | Aspiring SWE Intern '28", "Banner (Canva) + professional photo", "About: 3-4 lines story + CTA", "Featured: resume + top 2 projects + 1 post", "Experience/Projects/Education complete", "Skills: 10+ (endorsements aate hain)", "Activity: 2 posts/month minimum", "Har week 5 connects (alumni, seniors, recruiters)"],
+    templates: [
+      { name: "T1: Referral DM", text: "Hi [Name], I'm a 2nd-year CSE-AIML student at [College]. I've been following [Company]'s work on [specific thing] and I'm applying for [Role] (Job ID: [id]).\nA bit about me: 400+ DSA problems, built [Project] (live link), [X] merged open-source PRs (resume: [link]).\nIf you could refer me or point me to the right process, it would mean a lot. Even 2 minutes is appreciated.\nThanks, [Name]" },
+      { name: "T2: Professor research email", text: "Subject: Research internship inquiry — [topic] (2nd-year CSE-AIML)\nProf. [Name], I read your paper [title] on [topic] and it connected with my work on [project].\nI'm a 2nd-year CSE-AIML student (CGPA X, skills: Python/C++/ML basics). I'd love to contribute this summer — happy to start with literature review or data work.\nResume + transcript attached. Would a 15-minute call be possible?\n— [Name]" },
+      { name: "T3: OSS maintainer", text: "Hi! I'm new to [project] and really like [specific aspect].\nI fixed [issue #x] in PR [link]. I'd love to take up [good-first-issue #y] — any guidance on scope before I start?" }
+    ],
+    math: "Portal apply: 2-5% response. Referral: 15-25%. Cold DMs: 50 DMs -> 5 replies -> 1-2 referrals (NORMAL). Har application ke saath 15 min networking."
+  },
+
+  /* extra checklists */
+  checklists2: {
+    github: ["Profile README (intro + tech + contact)", "4-6 pinned repos (live link + demo GIF + strong README)", "Weekly DSA push (Sunday batch) — daily zaroorat nahi", "Meaningful commit messages", "Har project README: problem, features, setup, learnings", ".gitignore + license + topics", "5+ merged OSS PRs (1-2 orgs)", "2-week gaps nahi — activity consistent"],
+    portfolio: ["Stack: Next.js ya GitHub Pages (FAST > fancy)", "Sections: hero, about (MAD story), projects, skills, contact", "Lighthouse 90+ + mobile responsive", "Deploy: Vercel/Netlify + (optional) custom domain", "Resume download button (updated PDF)", "Analytics (Plausible/GA)", "30-second test: dost ko do — samajh aaya?"]
+  },
+
+  /* WOMEN-ONLY opportunities (researched Dec 2026) */
+  women: [
+    { name: "★ Microsoft Engage (2nd-yr women)", what: "2-day networking + mentorship + DIRECT Microsoft hiring pipeline.", from: "2027-04", to: "2027-04", by: "Registration ~April 2027", link: "https://careers.microsoft.com", hot: true },
+    { name: "★ Google Girl Hackathon", what: "Women-only hackathon -> interviews + internships + mentorship (2026-2029 grads).", from: "2027-02", to: "2027-04", by: "Spring window", link: "https://buildyourfuture.withgoogle.com", hot: true },
+    { name: "★ Generation Google Scholarship (APAC)", what: "$2,500 + global community. India mein sirf female CS students (2nd/3rd yr).", from: "2027-04", to: "2027-05", by: "Applications ~Apr-May 2027", link: "https://buildyourfuture.withgoogle.com", hot: true },
+    { name: "Walmart CodeHers", what: "India ki sabse badi women-only hiring challenge -> Walmart internships/SDE (7+ CGPA).", from: "2027-06", to: "2027-08", by: "Jun-Aug window (Unstop)", link: "https://unstop.com", hot: true },
+    { name: "Adobe CoDiva", what: "2-hr women-only coding contest -> Adobe hiring fast-track.", from: "2027-08", to: "2027-10", by: "Watch firstnaukri.com", link: "https://firstnaukri.com" },
+    { name: "Adobe India WIT Scholarship", what: "Tuition + Adobe internship interview + mentor + GHCI seat.", from: "2027-08", to: "2027-10", by: "Yearly window (confirm)", link: "https://research.adobe.com" },
+    { name: "GHCI (Grace Hopper India)", what: "Student scholarship: registration + travel + stay + career fair recruiting!", from: "2027-06", to: "2027-09", by: "Scholarship apps ~mid-year", link: "https://ghci.anitabindia.org" },
+    { name: "AICTE Pragati Scholarship", what: "₹50k/year for girls in tech (family income cap ₹8L).", from: "2027-08", to: "2027-10", by: "AICTE portal yearly", link: "https://www.aicte-india.org" },
+    { name: "SWE Scholarships + Rewriting the Code", what: "SWE: NBA colleges eligible. RTC: 40k women community + mentorship + hidden jobs.", from: "2026-12", to: "2029-05", by: "Rolling — join now", link: "https://swe.org/india/scholarships" }
+  ],
+
+  /* OFF-CAMPUS DRIVES — Tier-3 reality (researched Dec 2026) */
+  offcampus: [
+    { name: "★ TCS iON NQT (Dec cycle)", what: "Qualification test — score 2 saal valid (TCS + many companies). ₹599-999.", from: "2026-12", to: "2026-12", by: "Registration 14 Dec 2026! Test 25 Dec.", link: "https://learn.tcsion.in/NQT/register", hot: true },
+    { name: "★ Infosys SE — 2027 batch form LIVE", what: "Systems Engineer registration form abhi khula hai (₹3.6 LPA).", from: "2026-12", to: "2027-03", by: "Deadline nahi — ABHI bharo + TPO ko batao", link: "https://surveys.infosysapps.com/r/a/SEcampusregistration2027batch", hot: true },
+    { name: "TCS NextStep Portal", what: "NQT hiring drives ke liye profile + CT/DT ID banao.", from: "2026-12", to: "2027-06", by: "Profile abhi banao", link: "https://nextstep.tcs.com" },
+    { name: "Infosys SP/DSE off-campus", what: "Specialist Programmer (10-21 LPA!) — next cycle ~Jan-Feb.", from: "2027-01", to: "2027-03", by: "Watch infosys.com/careers", link: "https://www.infosys.com/careers" },
+    { name: "TCS CodeVita S14", what: "2027-2030 grads eligible — top coders -> TCS hiring route.", from: "2026-11", to: "2026-12", by: "Registration LIVE", link: "https://codevita.tcsapps.com" }
+  ],
+
+  /* GSoC — OPEN. track */
+  gsoc: {
+    timeline: [
+      { stage: "Mentoring orgs apply", when26: "19 Jan - 3 Feb", when27: "Mid-Jan - early Feb 2027", action: "Tab tak apni taiyari poori" },
+      { stage: "Accepted orgs announced", when26: "19 Feb", when27: "Mid-late Feb 2027", action: "★ 2-3 orgs finalize + chats join + intro" },
+      { stage: "Discuss ideas with orgs", when26: "19 Feb - 15 Mar", when27: "Late Feb - mid Mar 2027", action: "★ Mentor se idea + draft share + feedback" },
+      { stage: "Contributor applications", when26: "16 - 31 Mar", when27: "2nd half March 2027", action: "★ Proposal SUBMIT — 3 din pehle" },
+      { stage: "Results", when26: "30 Apr", when27: "Late Apr / early May", action: "PRs continue (wait mat karo)" },
+      { stage: "Community bonding", when26: "1-24 May", when27: "May 2027", action: "Mentor ke saath plan finalize" },
+      { stage: "Coding period", when26: "25 May - mid Aug", when27: "Late May - late Aug", action: "Weekly deliverables + blog" }
+    ],
+    prep: [
+      "Dec-Jan: Git/GitHub deep + 2 stacks pick karo + 5-8 orgs shortlist",
+      "Feb: org chats join + intro + good-first-issue + 2-3 PRs",
+      "Mar: proposal (mentor feedback 2 hafte pehle) + submit early",
+      "Har PR ke baad blog/post — BUILD. + OPEN. content",
+      "Rejected? = free feedback. LFX/Outreachy parallel chalte raho"
+    ],
+    planb: [
+      { name: "LFX Mentorship", when: "Listings mid-Jan / mid-Apr / mid-Jul", link: "https://mentorship.lfx.linuxfoundation.org" },
+      { name: "Outreachy", when: "Apps ~Feb-Mar, ~Sep-Oct", link: "https://www.outreachy.org" },
+      { name: "Season of KDE / Season of Docs", when: "Yearly", link: "https://season.kde.org" }
+    ]
+  },
+
+  /* PROJECT PIPELINE — hamesha kuch ban raha hota hai (har project ka A-to-Z plan) */
+  pipeline: [
+    {
+      id: "p1", name: "A2Z Progress Tracker", tag: "BUILD. Day 1",
+      from: "2026-12", to: "2027-01", stack: "HTML/CSS/JS + localStorage + Vercel",
+      pitch: "Meri apni DSA tracker site — 455 problems ka progress public dashboard.",
+      why: "Pehla shipped project + khud ke kaam ka tool + MAD content ki shuruaat.",
+      phases: [
+        { ph: "SETUP", tasks: [
+          "GitHub repo + Vercel pe hello page deploy",
+          "HTML/CSS skeleton: header, steps grid, footer (dark theme)",
+          "Data model: 18 steps + problem counts (JSON file)"
+        ]},
+        { ph: "BUILD", tasks: [
+          "Step cards with progress bars (done/total per step)",
+          "Add-problem form + localStorage save",
+          "Overall progress hero + weekly streak counter",
+          "Mobile responsive + filters (all/unsolved/solved)"
+        ]},
+        { ph: "SHIP", tasks: [
+          "README with screenshots + live link",
+          "'Share progress' card (copy text for LinkedIn)",
+          "BUILD. post: 'I built my own DSA tracker'"
+        ]}
+      ]
+    },
+    {
+      id: "p2", name: "Portfolio Website", tag: "personal brand",
+      from: "2027-02", to: "2027-02", stack: "React + Vercel (ya simple HTML)",
+      pitch: "Woh 30-second page jo recruiter ko convince kar de.",
+      why: "Internship applications ka face. Feb 2027 tak live hona chahiye.",
+      phases: [
+        { ph: "DESIGN", tasks: [
+          "Rough sketch: hero, about, projects, contact",
+          "Stack decide: React + Vercel (ya lightweight HTML)"
+        ]},
+        { ph: "BUILD", tasks: [
+          "Hero + about (MAD story — Unfinished By Design)",
+          "Projects section (cards: live link + code link)",
+          "Skills + timeline + resume download button",
+          "Dark mode + fully responsive"
+        ]},
+        { ph: "SHIP", tasks: [
+          "Deploy + (optional) custom domain",
+          "Lighthouse 90+ speed check",
+          "BUILD. post: portfolio launch"
+        ]}
+      ]
+    },
+    {
+      id: "p3", name: "Campus Events Platform", tag: "Project 1 · full-stack",
+      from: "2027-03", to: "2027-04", stack: "MERN ya FastAPI+React + Postgres",
+      pitch: "College clubs ke liye events + registration + admin dashboard.",
+      why: "Pehla REAL full-stack project (auth + DB + deploy) — internship resume ka base.",
+      phases: [
+        { ph: "SPEC", tasks: [
+          "User stories: student, club admin, TPO",
+          "DB schema: users, events, registrations"
+        ]},
+        { ph: "CORE", tasks: [
+          "Auth: register/login (JWT)",
+          "Event CRUD + image upload",
+          "Registration flow + 'my events' dashboard",
+          "Admin panel + analytics (registrations count)"
+        ]},
+        { ph: "POLISH", tasks: [
+          "Basic email/notification (registration confirm)",
+          "Tests (5 core flows) + error handling"
+        ]},
+        { ph: "SHIP", tasks: [
+          "Deploy full-stack + README + demo video",
+          "3 real users se testing + feedback lo",
+          "Resume bullet + BUILD. post"
+        ]}
+      ]
+    },
+    {
+      id: "p4", name: "InterviewOS — AI mock interviews", tag: "★ CHOSEN FLAGSHIP",
+      from: "2027-05", to: "2027-07", stack: "Next.js + LLM API + Postgres",
+      pitch: "AI interviewer jo DSA + HR leta hai, rubric-based honest feedback deta hai.",
+      why: "Startup-grade flagship — 'I built the tool I needed' story. Internship applications (Aug 2027) se pehle ready!",
+      chosen: true,
+      phases: [
+        { ph: "PRE-WORK · Apr 2027", tasks: [
+          "Spec v1: user stories + question bank schema (A2Z notes se)",
+          "Wireframes (5 screens) + repo + CI skeleton",
+          "LLM API + structured outputs seekho",
+          "Postgres schema + auth + deploy pipeline seekho"
+        ]},
+        { ph: "BUILD · W1-4", tasks: [
+          "W1-2: Landing + auth + DB + question bank (50 Qs)",
+          "W3: Interview engine (question -> answer -> follow-up)",
+          "W4: Rubric evaluation + evidence quotes"
+        ]},
+        { ph: "BUILD · W5-8", tasks: [
+          "W5: Report UI — ★ MVP USABLE",
+          "W6: Adaptive follow-ups (weak tags -> next question)",
+          "W7: Voice v1 (Web Speech)",
+          "W8: Readiness score + company tracks"
+        ]},
+        { ph: "RELIABILITY + LAUNCH · W9-12", tasks: [
+          "W9-10: Polish + tests + CI + monitoring",
+          "W11: Beta launch (30 juniors) + MAD posts",
+          "W12: Feedback iteration + metrics (300+ interviews)",
+          "Resume bullet ready — internship applications mein daal do"
+        ]}
+      ]
+    },
+    {
+      id: "p5", name: "PlacementOS — campus career OS", tag: "USERS flagship",
+      from: "2027-08", to: "2027-10", stack: "Next.js + Postgres + LLM scoring",
+      pitch: "College placement ka OS: drives, AI resume-vs-JD scoring, experiences, analytics.",
+      why: "Day-1 real users (apna college) + B2B startup-able. Sem-5 ka flagship.",
+      phases: [
+        { ph: "SPEC", tasks: [
+          "TPO + seniors se interviews: asli pain points kya hain",
+          "Modules: drives calendar, experiences, question bank, AI scoring"
+        ]},
+        { ph: "CORE", tasks: [
+          "Auth + multi-college schema",
+          "Drives calendar + notifications",
+          "Experiences + Q&A module (placement stories)"
+        ]},
+        { ph: "AI MODULE", tasks: [
+          "Resume-vs-JD scoring (LLM + rubric) + gap analysis",
+          "TPO dashboard + analytics"
+        ]},
+        { ph: "LAUNCH", tasks: [
+          "Beta: apne college ke 50 users",
+          "Feedback iteration + metrics",
+          "Resume story: '500+ students' target"
+        ]}
+      ]
+    },
+    {
+      id: "p6", name: "FlakyGuard — CI devtool (OSS)", tag: "OPEN. flagship",
+      from: "2027-11", to: "2028-01", stack: "TypeScript + GitHub Actions + stats",
+      pitch: "GitHub Action jo flaky tests detect + quarantine karta hai. OSS-first.",
+      why: "Devtool market proven + OSS identity + GSoC 2028 ke liye perfect narrative.",
+      phases: [
+        { ph: "RESEARCH", tasks: [
+          "Flaky test problem study + existing tools teardown (Trunk, BuildPulse)",
+          "Repo + TypeScript + GitHub Action skeleton"
+        ]},
+        { ph: "CORE", tasks: [
+          "Test history collector + statistical flakiness score",
+          "Quarantine suggestions + PR comment bot",
+          "Config + ignore rules"
+        ]},
+        { ph: "OSS LAUNCH", tasks: [
+          "CI + docs + README with badges",
+          "Launch: DEV.to post + Twitter/X + 3 community PRs",
+          "200+ installs target + adoption in 1 real repo"
+        ]}
+      ]
+    },
+    {
+      id: "p7", name: "AI Study Assistant (RAG)", tag: "capstone",
+      from: "2028-02", to: "2028-06", stack: "LLM API + vector DB + Next.js",
+      pitch: "Notes/PDF upload -> grounded Q&A with citations + flashcards + exam planner.",
+      why: "Capstone-grade + classmates users + AI engineering depth. Placement ke saath side-story.",
+      phases: [
+        { ph: "SPEC", tasks: [
+          "User flow: upload -> ask -> cited answer -> flashcards",
+          "RAG architecture + chunking strategy research"
+        ]},
+        { ph: "CORE", tasks: [
+          "Ingestion pipeline + vector store + retrieval evals",
+          "Chat UI with citations",
+          "Flashcard generator + spaced repetition"
+        ]},
+        { ph: "POLISH", tasks: [
+          "Hallucination guardrails + eval dataset (30 golden Qs)",
+          "Mobile UX + analytics + speed"
+        ]},
+        { ph: "LAUNCH", tasks: [
+          "Classmates beta (200 users target)",
+          "Metrics + demo video + architecture blog",
+          "Final resume story complete"
+        ]}
+      ]
+    }
+  ],
+
+  mad: {
+    verticals: [
+      { name: "MAD.", tag: "Unfinished By Design", pillar: "Mission + identity", series: "The Dent", cadence: "2/month" },
+      { name: "LOGIC.", tag: "On algorithms, patterns and everything in between.", pillar: "DSA journey", series: "Pattern of the Day", cadence: "DAILY" },
+      { name: "ARENA.", tag: "On hackathons, deadlines and everything in between.", pillar: "Hackathons", series: "48 Hours", cadence: "Events" },
+      { name: "BUILD.", tag: "On projects, making and everything in between.", pillar: "Projects", series: "Ship Log", cadence: "1-2/week" },
+      { name: "OPEN.", tag: "On open source, contributing and everything in between.", pillar: "OSS + GSoC", series: "Merge Log", cadence: "Weekly" },
+      { name: "QUEST.", tag: "On research, questions and everything in between.", pillar: "Research", series: "Open Questions", cadence: "2/month" },
+      { name: "FIELD.", tag: "On experiments, experiences and everything in between.", pillar: "Life + reflection", series: "Field Notes", cadence: "1/week" }
+    ],
+    templates: [
+      { name: "LOGIC daily", text: "Day [N] | [Pattern].\nProblem: [X].\nBrute O(n^2) -> optimal O(n) via [technique].\nThe trap: [edge case].\nLesson: [1 line].\n[LOGIC.] #DSA #C++" },
+      { name: "BUILD ship log", text: "Shipped: [project].\nProblem: [X].\nStack: [...].\nHard part: [...].\nMetric: [number].\nNext: [...].\n[BUILD.] #buildinpublic" },
+      { name: "ARENA recap", text: "48 hours at [hackathon].\nBuilt [X] with [team].\nWhat broke: [...].\nResult: [...].\nLesson: [...].\n[ARENA.]" },
+      { name: "OPEN merge log", text: "PR #[n] merged into [repo].\nFixed [...].\nReal codebases taught me: [...].\nNext: [...].\n[OPEN.] #opensource" },
+      { name: "FIELD notes", text: "Week [N] review.\nWon: [...].\nLost: [...].\nNumbers: [X problems, Y posts, Z PRs].\nNext week's one thing: [...].\n[FIELD.]" },
+      { name: "QUEST question", text: "Been wondering: [question].\nWhat I read: [...].\nMy current answer: [...].\nWhat am I missing?\n[QUEST.]" }
+    ],
+    calendar: [
+      { m: "Dec 2026", logic: "Basics + sorting", second: "FIELD: 'Why MAD — Unfinished By Design'" },
+      { m: "Jan 2027", logic: "Arrays", second: "BUILD: portfolio launch" },
+      { m: "Feb 2027", logic: "Binary search + strings", second: "OPEN: 'My first open-source PR'" },
+      { m: "Mar 2027", logic: "LL + recursion", second: "OPEN: 'GSoC proposal submitted'" },
+      { m: "Apr 2027", logic: "Bits + stacks", second: "FIELD: 'GSoC results — honest breakdown'" },
+      { m: "May-Jun 2027", logic: "Summer sprint", second: "ARENA: hackathon recap" },
+      { m: "Jul 2027", logic: "Trees begin", second: "BUILD: flagship teaser" },
+      { m: "Aug 2027", logic: "Trees + BST", second: "FIELD: '20 companies, 0 replies yet'" },
+      { m: "Sep-Oct 2027", logic: "Graphs", second: "ARENA: SIH + BUILD: flagship launch" },
+      { m: "Nov-Dec 2027", logic: "DP begins", second: "FIELD: 'My first interview'" },
+      { m: "2028", logic: "DP + interviews", second: "OPEN: GSoC 2028 + FIELD: offer story" }
+    ],
+    weekGrid: [
+      { day: "Mon", p1: "LOGIC.", p2: "-" },
+      { day: "Tue", p1: "LOGIC.", p2: "BUILD. (agar ship kiya)" },
+      { day: "Wed", p1: "LOGIC.", p2: "-" },
+      { day: "Thu", p1: "LOGIC.", p2: "OPEN. / QUEST." },
+      { day: "Fri", p1: "LOGIC.", p2: "-" },
+      { day: "Sat", p1: "LOGIC.", p2: "ARENA. / FIELD." },
+      { day: "Sun", p1: "LOGIC. + FIELD. review", p2: "Content plan (10 min)" }
+    ]
+  },
+
+  links: [
+    { name: "A2Z sheet (old)", url: "https://bugaddr.github.io/a2z_old_sheet/" },
+    { name: "LeetCode", url: "https://leetcode.com" },
+    { name: "GSoC", url: "https://summerofcode.withgoogle.com" },
+    { name: "Google Careers", url: "https://careers.google.com" },
+    { name: "Microsoft Careers", url: "https://careers.microsoft.com" },
+    { name: "LFX Mentorship", url: "https://mentorship.lfx.linuxfoundation.org" },
+    { name: "Wellfound", url: "https://wellfound.com" },
+    { name: "Devfolio", url: "https://devfolio.co" }
+  ]
+};

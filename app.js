@@ -1,0 +1,1516 @@
+/* MAD — Unfinished By Design · platform v3 (sidebar IA) */
+(function () {
+  "use strict";
+
+  var KEY = "mad-state-v2";
+
+  /* ---------- utils ---------- */
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function keyOf(d) {
+    var off = d.getTimezoneOffset();
+    return new Date(d.getTime() - off * 60000).toISOString().slice(0, 10);
+  }
+  function todayKey() { return keyOf(new Date()); }
+  function setPath(o, p, v) {
+    var ks = p.split("."), cur = o, i;
+    for (i = 0; i < ks.length - 1; i++) { if (typeof cur[ks[i]] !== "object" || cur[ks[i]] === null) cur[ks[i]] = {}; cur = cur[ks[i]]; }
+    cur[ks[ks.length - 1]] = v;
+  }
+  function toast(msg) {
+    var t = document.getElementById("toast");
+    if (!t) { t = document.createElement("div"); t.id = "toast"; document.body.appendChild(t); }
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show"); }, 1800);
+  }
+
+  /* ---------- state ---------- */
+  function seed() {
+    return {
+      version: 3,
+      daily: {},
+      week: {
+        snap: {
+          week: "W1 · 4-10 Dec 2026",
+          dsa: "Step 2: sorting finish (merge, quick)",
+          target: "10",
+          dev: "GitHub repo 'A2Z-Progress' — weekly push (Sunday batch)",
+          career: "Google STEP/ASDI check + resume v0",
+          mad: "LOGIC. daily + FIELD origin story"
+        },
+        review: {}
+      },
+      weeksDone: {},
+      months: {},
+      dsa: { total: 0, steps: { "1": "Done", "2": "In progress" }, contests: 0, probs: {} },
+      apps: [],
+      mad: { day: 0, followers: 0 },
+      checks: { resume: {}, edge: {}, skills: {}, skillsTime: {}, build: {} }
+    };
+  }
+  var state;
+  try { state = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch (e) { state = seed(); }
+  if (!state.daily || !state.week) state = seed();
+  if (!state.dsa.probs) state.dsa.probs = {};
+  if (!state.checks) state.checks = {};
+  ["resume", "edge", "skills", "skillsTime", "build", "cs", "li", "gh", "pf"].forEach(function (k) { if (!state.checks[k]) state.checks[k] = {}; });
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  function dayRec(k) {
+    if (!state.daily[k]) state.daily[k] = { tasks: [false, false, false], auto: {}, win: "", probs: 0 };
+    if (!state.daily[k].auto) state.daily[k].auto = {};
+    return state.daily[k];
+  }
+  function dsaDone(r) { return !!((r && r.auto && r.auto.dsa) || (r && r.tasks && r.tasks[0])); }
+  function streak() {
+    var s = 0, d = new Date(), k = keyOf(d), r = state.daily[k];
+    if (!dsaDone(r)) d.setDate(d.getDate() - 1);
+    for (var i = 0; i < 500; i++) {
+      k = keyOf(d); r = state.daily[k];
+      if (dsaDone(r)) s++; else break;
+      d.setDate(d.getDate() - 1);
+    }
+    return s;
+  }
+
+  /* ---------- time ---------- */
+  var W1_START = new Date(2026, 11, 4);
+  var PLAN_START = new Date(2026, 11, 4), PLAN_END = new Date(2029, 4, 31);
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function weekIndex() {
+    var now = new Date(); now.setHours(0, 0, 0, 0);
+    return Math.max(1, Math.floor((now - W1_START) / 604800000) + 1);
+  }
+  function monthLabel() {
+    return new Date().toLocaleString("en-US", { month: "short" }) + " " + new Date().getFullYear();
+  }
+  function planDay() {
+    var now = new Date(); now.setHours(0, 0, 0, 0);
+    var total = Math.round((PLAN_END - PLAN_START) / 86400000) + 1;
+    var day = Math.round((now - PLAN_START) / 86400000) + 1;
+    if (day < 1) day = 1;
+    if (day > total) day = total;
+    return day + "/" + total;
+  }
+  function greet() {
+    var hr = new Date().getHours();
+    return hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
+  }
+  function weekDates(idx) {
+    var s = new Date(W1_START); s.setDate(s.getDate() + idx * 7);
+    var e = new Date(s); e.setDate(e.getDate() + 6);
+    return s.getDate() + " " + MON[s.getMonth()] + " - " + e.getDate() + " " + MON[e.getMonth()];
+  }
+  function curYM() {
+    var d = new Date();
+    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2);
+  }
+  function ymShift(ym, months) {
+    var p = ym.split("-"), y = +p[0], m = +p[1] - 1 + months;
+    y += Math.floor(m / 12); m = ((m % 12) + 12) % 12;
+    return y + "-" + ("0" + (m + 1)).slice(-2);
+  }
+  function activeReminders() {
+    var c = curYM();
+    return DATA.reminders.filter(function (r) { return r.from <= c && c <= r.to; });
+  }
+  function upcomingReminders() {
+    var c = curYM(), n = ymShift(c, 1);
+    return DATA.reminders.filter(function (r) { return r.from > c && r.from <= n; });
+  }
+  function nextDeadline() {
+    var pool = activeReminders().filter(function (r) { return r.type === "APPLY" || r.type === "HACKATHON"; });
+    if (!pool.length) pool = upcomingReminders().filter(function (r) { return r.type === "APPLY" || r.type === "HACKATHON"; });
+    if (!pool.length) return null;
+    var r = pool[0];
+    var p = (r.to || r.from).split("-");
+    var end = new Date(+p[0], +p[1], 0);
+    var days = Math.round((end.getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000);
+    return { r: r, days: days };
+  }
+  function ymDaysLeft(ym) {
+    var p = (ym || "").split("-");
+    if (p.length < 2) return 999;
+    var end = new Date(+p[0], +p[1], 0);
+    return Math.round((end.getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000);
+  }
+  function allDeadlines() {
+    var out = [];
+    DATA.reminders.forEach(function (r) {
+      out.push({ from: r.from, to: r.to, title: r.task, type: r.type, link: r.link });
+    });
+    DATA.pipeline.forEach(function (f) {
+      var s = projStats(f);
+      if (s.done < s.total) out.push({ from: f.to, to: f.to, title: "PROJECT: " + f.name + " — complete ho", type: "BUILD", link: "" });
+    });
+    DATA.hackathons.forEach(function (hk) {
+      if (hk.rolling || !hk.to) return;
+      out.push({ from: hk.from || hk.to, to: hk.to, title: hk.name, type: "HACKATHON", link: hk.link });
+    });
+    (DATA.women || []).forEach(function (w) {
+      if (!w.to) return;
+      out.push({ from: w.from || w.to, to: w.to, title: w.name, type: "APPLY", link: w.link });
+    });
+    (DATA.offcampus || []).forEach(function (o) {
+      if (!o.to) return;
+      out.push({ from: o.from || o.to, to: o.to, title: o.name, type: "APPLY", link: o.link });
+    });
+    out.sort(function (a, b) { return a.to < b.to ? -1 : a.to > b.to ? 1 : 0; });
+    return out;
+  }
+  function deadlineRow(d) {
+    var days = ymDaysLeft(d.to);
+    var urgent = days <= 30;
+    var tb = TYPE_BADGE[d.type] || "";
+    var h = '<div class="item"><div class="grow">';
+    h += '<div class="m">' + esc(d.type || "PLAN") + " · by " + esc(d.to) + " · " + (days < 0 ? "window passed" : days === 0 ? "ABHI" : "in " + days + " days") + "</div>";
+    h += '<div class="t"' + (urgent ? ' style="color:#FFC531"' : "") + ">" + esc(d.title) + "</div></div>";
+    if (d.link) h += '<span class="btn small ' + (urgent ? "primary" : "ghost") + '" data-action="openlink" data-url="' + esc(d.link) + '">Open &#8599;</span>';
+    return h + "</div>";
+  }
+
+  /* ---------- review ---------- */
+  function weekStats() {
+    var probs = 0, tasksDone = 0, days = 0, posts = 0, wins = 0, apps = 0, skills = 0, i;
+    for (i = 0; i < 7; i++) {
+      var d = new Date(); d.setDate(d.getDate() - i);
+      var rec = state.daily[keyOf(d)];
+      if (rec) {
+        days++;
+        probs += (rec.probs || 0);
+        if (rec.win && String(rec.win).trim()) wins++;
+        if (rec.auto) {
+          ["dsa", "build", "career", "mad"].forEach(function (kk) { if (rec.auto[kk]) tasksDone++; });
+          if (rec.auto.mad) posts++;
+        }
+      }
+    }
+    (state.apps || []).forEach(function (a) {
+      if (!a.date) return;
+      var dt = new Date(a.date + "T00:00:00");
+      var diff = (Date.now() - dt.getTime()) / 86400000;
+      if (diff >= 0 && diff < 7) apps++;
+    });
+    Object.keys(state.checks.skillsTime).forEach(function (key) {
+      var v = state.checks.skillsTime[key];
+      if (!v) return;
+      var dt2 = new Date(v + "T00:00:00");
+      var diff2 = (Date.now() - dt2.getTime()) / 86400000;
+      if (diff2 >= 0 && diff2 < 7) skills++;
+    });
+    return { probs: probs, tasksDone: tasksDone, tasksTot: days * 4, posts: posts, wins: wins, apps: apps, skills: skills, streak: streak(), days: days };
+  }
+  function reviewFeedback(st, target) {
+    var out = [];
+    if (st.probs >= target) out.push(["good", "DSA target HIT: " + st.probs + "/" + target + " problems. Yahi pace rakhna!"]);
+    else out.push(["warn", "DSA: " + st.probs + "/" + target + " (" + Math.round((100 * st.probs) / Math.max(1, target)) + "%). Thoda push — daily 2-3 minimum."]);
+    var applyWindow = activeReminders().some(function (r) { return r.type === "APPLY"; });
+    if (st.apps > 0) out.push(["good", st.apps + " applications is hafte. Numbers game — aise hi chalte raho."]);
+    else if (applyWindow) out.push(["bad", "APPLY WINDOW chal raha hai aur is hafte 0 applications — abhi ye sabse important kaam hai. 3-5 bhejo (CAREER > Tracker)."]);
+    else out.push(["warn", "Applications: 0. Season off ho sakta hai, networking (1-2 DMs/week) kabhi band mat karo."]);
+    if (st.posts >= 2) out.push(["good", "MAD: " + st.posts + " posts — consistency = compounding audience."]);
+    else out.push(["warn", "MAD: sirf " + st.posts + " post(s). Ek FIELD. week-review post banta hai."]);
+    if (st.streak >= 5) out.push(["good", "Streak " + st.streak + " din — solid! Yahi compound karta hai."]);
+    else if (st.streak >= 2) out.push(["warn", "Streak " + st.streak + " din. 5+ target karo."]);
+    else out.push(["bad", "Streak toot rahi hai. Daily 1 problem — non-negotiable."]);
+    if (st.skills > 0) out.push(["good", st.skills + " skill(s) tick ki is hafte — proof ke saath."]);
+    if (st.wins >= 3) out.push(["good", st.wins + " wins note kiye — content gold, posts mein use karo."]);
+    return out;
+  }
+  function weekPost() {
+    var st = weekStats(), target = parseInt(state.week.snap.target, 10) || 10;
+    var rv = (state.week.review || {});
+    return "Week " + weekIndex() + " in review.\n" +
+      "Problems: " + st.probs + "/" + target + ".\n" +
+      "Tasks done: " + st.tasksDone + "/" + st.tasksTot + ".\n" +
+      "Posts: " + st.posts + " | Applications: " + st.apps + " | Streak: " + st.streak + " days.\n" +
+      "Biggest win: " + (rv.q1 || "[yahan likho]") + "\n" +
+      "Next week's one thing: " + (rv.q3 || "[yahan likho]") + "\n" +
+      "[FIELD.] #100DaysOfCode #buildinpublic";
+  }
+  function todaySolvedList() {
+    var out = [];
+    Object.keys(state.dsa.solvedDate || {}).forEach(function (id) {
+      if (state.dsa.solvedDate[id] === todayKey() && state.dsa.probs[id]) {
+        SHEET.forEach(function (s) { s.subs.forEach(function (sub) { sub.problems.forEach(function (p) {
+          if (p.id === id) out.push({ p: p, step: s.title });
+        }); }); });
+      }
+    });
+    return out;
+  }
+  function todayPost() {
+    var list = todaySolvedList();
+    if (list.length) {
+      var first = list[0];
+      var lvl = first.p.d === "H" ? "Hard" : first.p.d === "M" ? "Medium" : "Easy";
+      return "Day " + (state.mad.day + 1) + " | " + lvl + " problem down.\n" +
+        "Today: " + first.p.t + " (" + first.step + ").\n" +
+        "Solved " + list.length + " today \u00b7 " + totalSolved() + " total on the A2Z journey.\n" +
+        "One pattern at a time. Unfinished By Design.\n[LOGIC.] #DSA #100DaysOfCode";
+    }
+    return "Day " + (state.mad.day + 1) + " | Aaj ka problem solve kiya \u2014 pattern: [yahan likho].\n" +
+      "Trap: [edge case]. Lesson: [1 line].\n" +
+      totalSolved() + " total on the A2Z journey. Unfinished By Design.\n[LOGIC.] #DSA #100DaysOfCode";
+  }
+  function monthlyChart() {
+    var months = [], i;
+    for (i = 5; i >= 0; i--) {
+      var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i);
+      months.push({ label: MON[d.getMonth()], key: d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2), n: 0 });
+    }
+    Object.keys(state.daily).forEach(function (k) {
+      var ym = k.slice(0, 7), n = (state.daily[k].probs || 0);
+      months.forEach(function (m) { if (m.key === ym) m.n += n; });
+    });
+    var max = 10;
+    months.forEach(function (m) { if (m.n > max) max = m.n; });
+    var h = '<div class="mchart">';
+    months.forEach(function (m) {
+      var pct = Math.round((m.n / max) * 100);
+      h += '<div class="mcol"><div class="mval">' + m.n + '</div><div class="mbar" style="height:' + Math.max(4, pct) + '%"></div><div class="mlab">' + esc(m.label) + "</div></div>";
+    });
+    return h + "</div>";
+  }
+
+  /* ---------- sheet data ---------- */
+  var SHEET = (typeof SHEET_DATA !== "undefined") ? SHEET_DATA : [];
+  var SHEET_BY_STEP = {};
+  for (var si = 0; si < SHEET.length; si++) SHEET_BY_STEP[SHEET[si].step] = SHEET[si];
+  function stepProgress(stepNo) {
+    var sd = SHEET_BY_STEP[stepNo], n = 0, tot = 0;
+    if (sd) sd.subs.forEach(function (sub) { sub.problems.forEach(function (p) { tot++; if (state.dsa.probs[p.id]) n++; }); });
+    return n + "/" + tot;
+  }
+  function diffCounts() {
+    var c = { E: 0, M: 0, H: 0, sE: 0, sM: 0, sH: 0 };
+    SHEET.forEach(function (s) {
+      s.subs.forEach(function (sub) {
+        sub.problems.forEach(function (p) {
+          var d = p.d || "M";
+          if (c[d] === undefined) d = "M";
+          c[d]++;
+          if (state.dsa.probs[p.id]) c["s" + d]++;
+        });
+      });
+    });
+    return c;
+  }
+  function totalSolved() {
+    var n = 0;
+    SHEET.forEach(function (s) {
+      s.subs.forEach(function (sub) {
+        sub.problems.forEach(function (p) { if (state.dsa.probs[p.id]) n++; });
+      });
+    });
+    return n;
+  }
+  var LINK_LABELS = [["b", "B"], ["y", "Y"], ["lc", "LC"], ["g", "G"], ["c", "C"], ["u", "TUF"]];
+  function probRows(sub, filter) {
+    var h = '<div class="subsec"><div class="m">' + esc(sub.title) + "</div>";
+    var shown = 0;
+    for (var i = 0; i < sub.problems.length; i++) {
+      var p = sub.problems[i], on = !!state.dsa.probs[p.id];
+      if (filter === "unsolved" && on) continue;
+      if (filter === "solved" && !on) continue;
+      if (searchQ && p.t.toLowerCase().indexOf(searchQ.toLowerCase()) < 0) continue;
+      shown++;
+      h += '<div class="prow' + (on ? " done" : "") + '">';
+      h += '<div class="check' + (on ? " on" : "") + '" data-action="probcheck" data-id="' + esc(p.id) + '">' + (on ? "&#10003;" : "") + "</div>";
+      h += '<div class="pt">' + esc(p.t) + (p.d ? ' <span class="diff diff-' + esc(p.d) + '">' + esc(p.d) + "</span>" : "") + "</div>";
+      h += '<div class="plinks">';
+      for (var j = 0; j < LINK_LABELS.length; j++) {
+        var L = LINK_LABELS[j];
+        if (p[L[0]]) h += '<span class="lchip" data-action="openlink" data-url="' + esc(p[L[0]]) + '">' + L[1] + "</span>";
+      }
+      h += "</div></div>";
+    }
+    return shown ? h + "</div>" : "";
+  }
+  var pickOfDay = null;
+  function pickProblem() {
+    if (pickOfDay) return pickOfDay;
+    var pool = [], curStep = 0;
+    DATA.dsaSteps.forEach(function (s) { if ((state.dsa.steps || {})[s.step] === "In progress") curStep = s.step; });
+    function collect(forceAll) {
+      SHEET.forEach(function (st) {
+        if (!forceAll && curStep && st.step !== curStep) return;
+        st.subs.forEach(function (sub) {
+          sub.problems.forEach(function (p) {
+            if (!state.dsa.probs[p.id]) pool.push({ p: p, step: st.step, sname: st.title });
+          });
+        });
+      });
+    }
+    collect(false);
+    if (!pool.length) collect(true);
+    pickOfDay = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+    return pickOfDay;
+  }
+
+  /* ---------- links ---------- */
+  function tryCopy(txt) {
+    function legacy() {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand("copy");
+        ta.remove();
+        return ok;
+      } catch (e) { return false; }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { toast("Copy ho gaya!"); }, function () {
+        if (legacy()) toast("Copy ho gaya!"); else toast("Text select hai — Ctrl+C dabao");
+      });
+    } else {
+      if (legacy()) toast("Copy ho gaya!"); else toast("Text select hai — Ctrl+C dabao");
+    }
+  }
+  function showLinkSheet(url) {
+    var ov = document.getElementById("linksheet");
+    if (!ov) { ov = document.createElement("div"); ov.id = "linksheet"; document.body.appendChild(ov); }
+    ov.innerHTML =
+      '<div class="ov-back" data-action="closelink"></div>' +
+      '<div class="ov-card">' +
+      '<div class="kicker">link ready · copy &amp; paste</div>' +
+      '<div class="ov-title">Ye link hai — copy karke apne browser mein kholo</div>' +
+      '<div class="ov-url" id="ovUrl">' + esc(url) + "</div>" +
+      '<div class="row" style="margin-top:18px">' +
+      '<button class="btn primary" data-action="copylink" data-url="' + esc(url) + '">Copy link</button>' +
+      '<button class="btn ghost" data-action="tryopen" data-url="' + esc(url) + '">Try open &#8599;</button>' +
+      '<button class="btn ghost" data-action="closelink">Close</button>' +
+      "</div></div>";
+    ov.classList.add("show");
+    tryCopy(url);
+    setTimeout(function () {
+      try {
+        var el = document.getElementById("ovUrl");
+        var r = document.createRange(); r.selectNodeContents(el);
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      } catch (e) {}
+    }, 60);
+  }
+  function openUrl(url) {
+    var w = null;
+    try { w = window.open(url, "_blank"); } catch (e) {}
+    if (w) return;
+    showLinkSheet(url);
+  }
+
+  /* ---------- shared UI ---------- */
+  function head(kicker, title, sub) {
+    return '<div class="kicker">' + esc(kicker) + "</div>" +
+      '<div class="h1">' + title + "</div>" +
+      (sub ? '<div class="sub">' + sub + "</div>" : "");
+  }
+  var sheetFilter = "all";
+  var searchQ = "";
+  function filterChips() {
+    var solved = totalSolved(), tot = 0;
+    SHEET.forEach(function (s) { s.subs.forEach(function (sub) { tot += sub.problems.length; }); });
+    var items = [["all", "All " + tot], ["unsolved", "Unsolved " + (tot - solved)], ["solved", "Solved " + solved]];
+    var h = '<div class="chips">';
+    items.forEach(function (it) {
+      h += '<span class="chip' + (sheetFilter === it[0] ? " on" : "") + '" data-action="sheetfilter" data-t="' + it[0] + '">' + esc(it[1]) + "</span>";
+    });
+    return h + "</div>";
+  }
+  var TYPE_BADGE = { APPLY: "red", HACKATHON: "blue", RESUME: "green", OPEN: "amber", BUILD: "", LEARN: "" };
+  function taskRow(rec, key, label, text, sub, badge, link) {
+    var on = !!(rec.auto && rec.auto[key]);
+    var h = '<div class="task' + (on ? " done" : "") + '" data-action="task" data-k="' + key + '">';
+    h += '<div class="box">' + (on ? "&#10003;" : "") + "</div>";
+    h += '<div class="txt"><b class="tagline">' + esc(label) + "</b>" + esc(text);
+    if (sub) h += "<small>" + esc(sub) + "</small>";
+    h += "</div>";
+    if (badge) h += '<span class="badge' + (badge[1] ? " " + badge[1] : "") + '">' + esc(badge[0]) + "</span>";
+    if (link) h += '<span class="btn small primary" data-action="openlink" data-url="' + esc(link) + '">' + (badge && badge[0] === "APPLY" ? "Apply" : "Open") + " &#8599;</span>";
+    return h + "</div>";
+  }
+  function listRow(m, t, d, extra, badgeText) {
+    var h = '<div class="item"><div class="grow">';
+    if (m) h += '<div class="m">' + esc(m) + "</div>";
+    h += '<div class="t">' + t + "</div>";
+    if (d) h += '<div class="d">' + d + "</div>";
+    h += "</div>" + (extra || "");
+    if (badgeText) h += '<span class="badge amber">' + esc(badgeText) + "</span>";
+    return h + "</div>";
+  }
+
+  /* ================================================================ HOME */
+  function renderHome() {
+    var k = todayKey(), rec = dayRec(k);
+    var today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+
+    var h = head("home · daily", greet() + "! Aaj ka <span class='accent'>dent</span>.",
+      esc(today) + " · LOGIC. Day " + (state.mad.day + 1) + " · Plan day " + planDay());
+
+    var sk = streak();
+    if (totalSolved() === 0 && state.apps.length === 0 && state.mad.day === 0) {
+      h += '<div class="card focus"><div class="t big-t">Welcome! Shuru kahan se karna hai?</div>';
+      h += '<div class="d">1. Neeche "Aaj ka problem" solve karo (tick karo). 2. Deadlines card mein abhi active cheezein check karo (TCS NQT, Infosys form jaise). 3. Sunday ko Review tab \u2014 app khud batayegi kaisa gaya. Bas roz 2-3 ghante, baaki system sambhal lega.</div></div>';
+    }
+    h += '<div class="stats3">';
+    h += '<div class="stat"><div class="n">' + (sk > 2 ? "&#128293; " : "") + sk + '</div><div class="l">DSA streak</div></div>';
+    h += '<div class="stat"><div class="n">' + totalSolved() + '</div><div class="l">Solved</div></div>';
+    h += '<div class="stat"><div class="n">' + state.mad.day + '</div><div class="l">Posts</div></div>';
+    h += "</div>";
+
+    var dl = nextDeadline();
+    if (dl) {
+      h += '<div class="card tight deadline"><div class="row" style="justify-content:space-between">';
+      h += '<div class="grow"><div class="m">NEXT DEADLINE · ' + (dl.days <= 7 ? "URGENT" : "coming up") + "</div>";
+      h += '<div class="t">' + esc(dl.r.task) + "</div>";
+      h += '<div class="d">' + dl.days + " days left · window: " + esc(dl.r.from) + (dl.r.to !== dl.r.from ? " -> " + esc(dl.r.to) : "") + "</div></div>";
+      if (dl.r.link) h += '<span class="btn small primary" data-action="openlink" data-url="' + esc(dl.r.link) + '">Apply &#8599;</span>';
+      h += "</div></div>";
+    }
+
+    var pk = pickProblem();
+    if (pk) {
+      h += '<div class="card"><div class="card-title"><h2>Aaj ka problem</h2><button class="btn small ghost" data-action="reroll">Next &#8635;</button></div>';
+      h += '<div class="m">STEP ' + pk.step + " · " + esc(pk.sname) + "</div>";
+      h += '<div class="item" style="margin-top:8px"><div class="check" data-action="probcheck" data-id="' + esc(pk.p.id) + '"></div>';
+      h += '<div class="grow"><div class="t">' + esc(pk.p.t) + (pk.p.d ? ' <span class="diff diff-' + esc(pk.p.d) + '">' + esc(pk.p.d) + "</span>" : "") + "</div></div>";
+      h += '<div class="plinks">';
+      LINK_LABELS.forEach(function (L) {
+        if (pk.p[L[0]]) h += '<span class="lchip" data-action="openlink" data-url="' + esc(pk.p[L[0]]) + '">' + L[1] + "</span>";
+      });
+      h += "</div></div>";
+      h += '<div class="sub">Tick = solved. Poora sheet LEARN > Sheet mein.</div></div>';
+    }
+
+    var act = activeReminders();
+    var totalN = 4 + act.length, doneN = 0;
+    ["dsa", "build", "career", "mad"].forEach(function (key) { if (rec.auto[key]) doneN++; });
+    act.forEach(function (rr) { if (rec.auto["r:" + rr.id]) doneN++; });
+    h += '<div class="card"><div class="card-title"><h2>Aaj ke tasks</h2><span class="tag">' + doneN + "/" + totalN + " done</span></div>";
+    h += '<div class="bar green"><i style="width:' + Math.round((doneN / totalN) * 100) + '%"></i></div>';
+    h += '<div class="tgroup">LOGIC. · DSA</div>';
+    h += taskRow(rec, "dsa", "LOGIC.", state.week.snap.dsa, "2-3 problems · target " + (state.week.snap.target || "-") + " is hafte", null);
+    h += '<div class="tgroup">BUILD. / CAREER</div>';
+    h += taskRow(rec, "build", "BUILD.", state.week.snap.dev, "30-45 min", null);
+    h += taskRow(rec, "career", "CAREER.", state.week.snap.career, "30-45 min", null);
+    if (act.length) {
+      h += '<div class="tgroup">TIME-SENSITIVE · career calendar se</div>';
+      for (var i = 0; i < act.length; i++) {
+        var rr = act[i];
+        h += taskRow(rec, "r:" + rr.id, rr.type, rr.task,
+          rr.from === rr.to ? rr.from : rr.from + " se " + rr.to,
+          [rr.type, TYPE_BADGE[rr.type] || ""], rr.link);
+      }
+    }
+    h += '<div class="tgroup">MAD. · daily</div>';
+    h += taskRow(rec, "mad", "FIELD.", "LOGIC. post + 1 connect + 1 problem explain", "10 min · templates ME > Content", null);
+    h += '<div class="row" style="margin-top:10px"><button class="btn small primary" data-action="todaypost">Aaj ka LOGIC. post — auto draft [Copy]</button></div>';
+    h += '<div class="row" style="margin-top:14px">';
+    h += '<button class="btn small primary" data-action="prob" data-d="1">+1 problem</button>';
+    h += '<button class="btn small ghost" data-action="prob" data-d="-1">undo</button>';
+    h += '<span class="badge amber">today: ' + rec.probs + "</span></div>";
+    h += '<div class="field"><label>Aaj ka 1% win</label><input data-path="daily.' + k + '.win" value="' + esc(rec.win) + '" placeholder="Aaj kya jeeta? (post ka material)"></div>';
+    h += '<div class="dotstrip">';
+    for (var d = 6; d >= 0; d--) {
+      var dd = new Date(); dd.setDate(dd.getDate() - d);
+      var dr = state.daily[keyOf(dd)];
+      h += '<div class="dot' + (dsaDone(dr) ? " on" : "") + (d === 0 ? " today" : "") + '"></div>';
+    }
+    h += '<span class="dotlabel">DSA · last 7 days</span></div></div>';
+
+    /* DEADLINES — internships + hackathons + projects + sab */
+    var all = allDeadlines(), cc = curYM();
+    var activeDl = all.filter(function (d) { return d.from <= cc && cc <= d.to; });
+    var soonDl = all.filter(function (d) { return d.from > cc; }).slice(0, 8);
+    h += '<div class="card"><div class="card-title"><h2>Deadlines — sab kuch</h2><span class="tag">internships + hackathons + projects</span></div>';
+    if (activeDl.length) {
+      h += '<div class="tgroup">ABHI ACTIVE — inhe pehle</div>';
+      activeDl.forEach(function (d) { h += deadlineRow(d); });
+    }
+    if (soonDl.length) {
+      h += '<div class="tgroup">AGLA — chronological</div>';
+      soonDl.forEach(function (d) { h += deadlineRow(d); });
+    }
+    if (!activeDl.length && !soonDl.length) h += '<div class="sub">Koi deadline nahi — head down, DSA karo.</div>';
+    h += '<div class="row" style="margin-top:12px"><a class="btn small ghost" href="#/apply">Poora calendar &#8594;</a><a class="btn small ghost" href="#/roadmap">Sem-wise roadmap &#8594;</a></div></div>';
+
+    document.getElementById("page-home").innerHTML = h;
+    save();
+  }
+
+  /* ================================================================ SHEET */
+  var openStep = 0;
+  function renderSheet() {
+    var solved = totalSolved(), tot = 0;
+    SHEET.forEach(function (s) { s.subs.forEach(function (sub) { tot += sub.problems.length; }); });
+    var dc = diffCounts();
+
+    var h = head("logic. · a2z", "Sheet <span class='accent'>455</span>.", "Tumhari apni sheet — TUF style. Tap problem = done. B/Y/LC/G/C/TUF chips = links.");
+
+    h += '<div class="hero"><div class="big">' + solved + ' <span class="accent">/ ' + tot + "</span></div>";
+    h += '<div class="bar" style="margin-top:12px"><i style="width:' + Math.round((solved / Math.max(1, tot)) * 100) + '%"></i></div>';
+    h += '<div class="row" style="margin-top:12px">';
+    h += '<span class="badge green">E ' + dc.sE + "/" + dc.E + "</span>";
+    h += '<span class="badge amber">M ' + dc.sM + "/" + dc.M + "</span>";
+    h += '<span class="badge red">H ' + dc.sH + "/" + dc.H + "</span>";
+    h += '<button class="btn small primary" data-action="prob" data-d="1">+1</button>';
+    h += '<button class="btn small ghost" data-action="contest">Contest +1</button>';
+    h += '<span class="badge amber">contests: ' + state.dsa.contests + "</span></div></div>";
+
+    h += '<div class="field" style="margin-top:16px"><label>Search problems (455 mein se)</label><input id="sheetSearch" data-search="1" placeholder="e.g. kadane, LRU, dijkstra, palindrome..." value="' + esc(searchQ) + '"></div>';
+    h += filterChips();
+
+    var cur = null;
+    DATA.dsaSteps.forEach(function (s) { if ((state.dsa.steps || {})[s.step] === "In progress") cur = s; });
+    if (cur) {
+      h += '<div class="card focus"><div class="card-title"><h2>Current focus</h2><span class="tag">Step ' + cur.step + "</span></div>";
+      h += '<div class="t big-t">' + esc(cur.name) + ' <span class="badge amber">' + stepProgress(cur.step) + "</span></div>";
+      h += '<div class="d">' + esc(cur.topics) + "</div></div>";
+    }
+
+    h += '<div class="card"><div class="card-title"><h2>18 steps</h2><span class="tag">tap = sub-problems</span></div>';
+    var shownSteps = 0;
+    for (var i = 0; i < DATA.dsaSteps.length; i++) {
+      var st = DATA.dsaSteps[i], val = (state.dsa.steps || {})[st.step] || "";
+      var open = openStep === st.step;
+      if (searchQ) {
+        var hasMatch = false, sdChk = SHEET_BY_STEP[st.step];
+        if (sdChk) sdChk.subs.forEach(function (sub) { sub.problems.forEach(function (p) {
+          if (p.t.toLowerCase().indexOf(searchQ.toLowerCase()) >= 0) {
+            var onChk = !!state.dsa.probs[p.id];
+            if (!(sheetFilter === "unsolved" && onChk) && !(sheetFilter === "solved" && !onChk)) hasMatch = true;
+          }
+        }); });
+        if (!hasMatch) continue;
+        open = true;
+      }
+      shownSteps++;
+      h += '<div class="item step-item' + (val === "Done" || val === "Revised" ? " done" : "") + '" data-action="stepopen" data-step="' + st.step + '">';
+      h += '<div class="grow"><div class="m">STEP ' + st.step + " · " + esc(st.target) + "</div>";
+      h += '<div class="t">' + esc(st.name) + ' <span class="badge amber">' + stepProgress(st.step) + "</span></div></div>";
+      h += '<select data-path="dsa.steps.' + st.step + '" data-rerender="1">';
+      ["", "Learning", "In progress", "Done", "Revised"].forEach(function (o) {
+        h += '<option value="' + o + '"' + (val === o ? " selected" : "") + ">" + (o || "—") + "</option>";
+      });
+      h += "</select>";
+      h += '<span class="chev">' + (open ? "&#9652;" : "&#9662;") + "</span></div>";
+      if (open) {
+        var sd = SHEET_BY_STEP[st.step];
+        if (sd) {
+          h += '<div class="subs"><div class="m">SUB-PROBLEMS · ' + esc(st.name) + " · " + stepProgress(st.step) + " done</div>";
+          sd.subs.forEach(function (sub) { h += probRows(sub, sheetFilter); });
+          h += '<div class="row" style="margin-top:12px">';
+          h += '<span class="btn small ghost" data-action="openlink" data-url="' + esc(DATA.sheet.url) + '">Original sheet &#8599;</span></div></div>';
+        }
+      }
+    }
+    h += "</div>";
+
+    if (searchQ && !shownSteps) {
+      h += '<div class="card"><div class="sub"><b>"' + esc(searchQ) + '"</b> ke liye kuch nahi mila. Note: search problem TITLES mein hota hai (e.g. "LRU", "merge", "inversion", "palindrome") — topic words nahi.</div></div>';
+    }
+
+    h += "<details><summary>Milestones</summary><div class='details-body'><table><tr><th>When</th><th>DSA</th><th>Proof</th></tr>";
+    DATA.milestones.forEach(function (m) {
+      h += "<tr><td class='mono'>" + esc(m.when) + "</td><td class='mono'><b>" + m.dsa + "</b></td><td class='dim'>" + (state.dsa.total >= m.dsa ? "&#10003; " : "") + esc(m.other) + "</td></tr>";
+    });
+    h += "</table></div></details>";
+
+    document.getElementById("page-sheet").innerHTML = h;
+    save();
+  }
+
+  /* ================================================================ SKILLS */
+  function renderSkills() {
+    var totalDone = 0, totalItems = 0;
+    var h = head("learn · skills", "Skills <span class='accent'>tracker</span>.", "DSA se aage ka poora plan — KAB seekhna hai, KAISE, aur PROOF kya hoga.");
+
+    DATA.skills.forEach(function (tr, ti) {
+      var d = 0;
+      tr.items.forEach(function (it, ii) { if (state.checks.skills[ti + "-" + ii]) d++; });
+      totalDone += d; totalItems += tr.items.length;
+      h += '<div class="card"><div class="card-title"><h2>' + esc(tr.track) + '</h2><span class="tag">' + d + "/" + tr.items.length + "</span></div>";
+      h += '<div class="bar green"><i style="width:' + Math.round((d / tr.items.length) * 100) + '%"></i></div>';
+      tr.items.forEach(function (it, ii) {
+        var key = ti + "-" + ii, on = !!state.checks.skills[key];
+        h += '<div class="item' + (on ? " done" : "") + '">';
+        h += '<div class="check' + (on ? " on" : "") + '" data-action="skillcheck" data-key="' + key + '">' + (on ? "&#10003;" : "") + "</div>";
+        h += '<div class="grow"><div class="m">' + esc(it.from) + (it.to && it.to !== it.from ? " -> " + esc(it.to) : "") + "</div>";
+        h += '<div class="t' + (on ? " done" : "") + '">' + esc(it.t) + '</div><div class="d">' + esc(it.res) + "</div>";
+        if (it.how) h += '<div class="d"><b>Kaise:</b> ' + esc(it.how) + "</div>";
+        if (it.proof) h += '<div class="d amber">&#10003; PROOF: ' + esc(it.proof) + "</div>";
+        h += "</div>";
+        if (it.url) h += '<span class="lchip" data-action="openlink" data-url="' + esc(it.url) + '">OPEN</span>';
+        h += "</div>";
+      });
+      h += "</div>";
+    });
+
+    h += '<div class="hero"><div class="big">Total: <span class="accent">' + totalDone + "/" + totalItems + "</span></div>";
+    h += '<div class="bar" style="margin-top:12px"><i style="width:' + Math.round((totalDone / Math.max(1, totalItems)) * 100) + '%"></i></div>';
+    h += '<div class="sub">Sirf DSA se placement nahi hoti — CS core ~30% interviews, projects se shortlist, communication se offer.</div></div>';
+
+    document.getElementById("page-skills").innerHTML = h;
+    save();
+  }
+
+  /* ================================================================ PROJECTS */
+  function projStats(f) {
+    var total = 0, done = 0;
+    f.phases.forEach(function (ph, pi) {
+      ph.tasks.forEach(function (t, ti) {
+        total++;
+        if (state.checks.build[f.id + "-" + pi + "-" + ti]) done++;
+      });
+    });
+    return { total: total, done: done };
+  }
+  function projStatus(f) {
+    var s = projStats(f);
+    if (s.done === s.total && s.total > 0) return "done";
+    var c = curYM();
+    if (f.from <= c && c <= f.to) return "active";
+    if (c < f.from) return "upcoming";
+    return "later";
+  }
+  function renderProjects() {
+    var h = head("build. · pipeline", "Projects <span class='accent'>pipeline</span>.",
+      "Hamesha kuch ban raha hota hai — Dec 2026 se Jun 2028 tak kabhi gap nahi. Har project ka A-to-Z plan neeche, tick karte jao.");
+
+    /* ABHI BANAO — active ya next project */
+    var active = null, next = null;
+    DATA.pipeline.forEach(function (f) {
+      var st = projStatus(f);
+      if (!active && st === "active") active = f;
+      if (!next && st === "upcoming") next = f;
+    });
+    var focus = active || next;
+    if (focus) {
+      var fs = projStats(focus);
+      var nextTask = null;
+      focus.phases.forEach(function (ph, pi) {
+        if (nextTask) return;
+        ph.tasks.forEach(function (t, ti) {
+          if (!nextTask && !state.checks.build[focus.id + "-" + pi + "-" + ti]) nextTask = t;
+        });
+      });
+      h += '<div class="hero"><div class="m">' + (active ? "ABHI BANAO" : "AGLA PROJECT") + " · " + esc(focus.from) + " -> " + esc(focus.to) + "</div>";
+      h += '<div class="big" style="margin-top:8px">' + esc(focus.name) + "</div>";
+      h += '<div class="sub">' + esc(focus.pitch) + "</div>";
+      h += '<div class="bar green" style="margin-top:14px"><i style="width:' + Math.round((fs.done / Math.max(1, fs.total)) * 100) + '%"></i></div>';
+      h += '<div class="row" style="margin-top:10px"><span class="badge amber">' + fs.done + "/" + fs.total + ' tasks</span><span class="badge green">' + esc(focus.tag) + "</span></div>";
+      if (nextTask) h += '<div class="sub"><b>Next task:</b> ' + esc(nextTask) + "</div>";
+      h += "</div>";
+    }
+
+    /* POORA PIPELINE — har project ka A-to-Z plan */
+    var flaggedNext = false;
+    DATA.pipeline.forEach(function (f) {
+      var st = projStatus(f), fs = projStats(f);
+      if (st === "upcoming" && !flaggedNext) { st = "next"; flaggedNext = true; }
+      var badge = st === "active" ? '<span class="badge amber">ACTIVE</span>'
+        : st === "next" ? '<span class="badge green">NEXT</span>'
+        : st === "done" ? '<span class="badge green">DONE</span>'
+        : '<span class="badge">LATER</span>';
+      h += "<details" + (st === "active" || st === "next" ? " open" : "") + "><summary>" + esc(f.name) + " · " + fs.done + "/" + fs.total + "</summary><div class='details-body'>";
+      h += '<div class="row" style="justify-content:space-between">';
+      h += '<div class="grow"><div class="m">' + esc(f.from) + " -> " + esc(f.to) + " · " + esc(f.stack) + "</div>";
+      h += '<div class="t">' + esc(f.name) + ' <span class="badge amber">' + esc(f.tag) + "</span></div>";
+      h += '<div class="d">' + esc(f.pitch) + "</div>";
+      h += '<div class="d amber">' + esc(f.why) + "</div></div>" + badge + "</div>";
+      h += '<div class="bar green" style="margin-top:12px"><i style="width:' + Math.round((fs.done / Math.max(1, fs.total)) * 100) + '%"></i></div>';
+      f.phases.forEach(function (ph, pi) {
+        h += '<div class="tgroup">' + esc(ph.ph) + "</div>";
+        ph.tasks.forEach(function (t, ti) {
+          var key = f.id + "-" + pi + "-" + ti, on = !!state.checks.build[key];
+          h += '<div class="item' + (on ? " done" : "") + '">';
+          h += '<div class="check' + (on ? " on" : "") + '" data-action="buildcheck" data-key="' + key + '">' + (on ? "&#10003;" : "") + "</div>";
+          h += '<div class="grow"><div class="t' + (on ? " done" : "") + '">' + esc(t) + "</div></div></div>";
+        });
+      });
+      h += "</div></details>";
+    });
+
+    h += "<details><summary>Quality bar — flagship kya hota hai</summary><div class='details-body'>";
+    DATA.bar.forEach(function (b) {
+      h += '<div class="item"><div class="grow"><div class="d">' + esc(b) + "</div></div></div>";
+    });
+    h += "</div></details>";
+
+    h += '<div class="card"><div class="card-title"><h2>Blueprints — alternates</h2></div>';
+    DATA.flagship.forEach(function (f) {
+      h += '<div class="item"><div class="grow"><div class="m">' + esc(f.win) + "</div>";
+      h += '<div class="t">' + esc(f.name) + "</div>";
+      h += '<div class="d">' + esc(f.pitch) + "</div>";
+      h += '<div class="d"><b>Hard core:</b> ' + esc(f.hard) + "</div></div>";
+      if (f.chosen) h += '<span class="badge amber">IN PIPELINE</span>';
+      else if (f.hot) h += '<span class="badge amber">PICK</span>';
+      h += "</div>";
+    });
+    h += "</div>";
+
+    document.getElementById("page-projects").innerHTML = h;
+    save();
+  }
+
+  /* ================================================================ PLAN */
+  function renderPlan() {
+    var ml = monthLabel(), wi = weekIndex();
+    var h = head("plan · long game", "Plan <span class='accent'>system</span>.", "Snapshot weekly bharo (Review tab mein jaake), month plan mahine mein ek baar dekho.");
+
+    h += '<div class="card"><div class="card-title"><h2>Is hafte ka snapshot</h2></div>';
+    h += '<div class="field"><label>Week / dates</label><input data-path="week.snap.week" value="' + esc(state.week.snap.week) + '"></div>';
+    h += '<div class="field"><label>DSA topic</label><input data-path="week.snap.dsa" value="' + esc(state.week.snap.dsa) + '"></div>';
+    h += '<div class="grid2">';
+    h += '<div class="field"><label>Problems target</label><input data-path="week.snap.target" value="' + esc(state.week.snap.target) + '"></div>';
+    h += '<div class="field"><label>#1 Goal</label><input data-path="week.snap.career" value="' + esc(state.week.snap.career) + '"></div></div>';
+    h += '<div class="field"><label>Build task</label><input data-path="week.snap.dev" value="' + esc(state.week.snap.dev) + '"></div>';
+    h += '<div class="field"><label>MAD content plan</label><input data-path="week.snap.mad" value="' + esc(state.week.snap.mad) + '"></div>';
+    h += "</div>";
+
+    h += '<div class="card"><div class="card-title"><h2>Month plan</h2><span class="tag">now: ' + esc(ml) + "</span></div>";
+    h += "<table><tr><th>Month</th><th>Focus</th><th>Status</th></tr>";
+    for (var m = 0; m < DATA.months.length; m++) {
+      var row = DATA.months[m], isNow = row.m === ml;
+      h += "<tr" + (isNow ? ' class="now"' : "") + "><td class='mono'>" + esc(row.m) + "</td>";
+      h += "<td><b>" + esc(row.dsa) + "</b><br><span class='dim'>" + esc(row.career) + "</span></td>";
+      h += '<td><select data-path="months.' + esc(row.m) + '" data-rerender="1">';
+      var stt = (state.months || {})[row.m] || "";
+      ["", "On track", "Partial", "Missed"].forEach(function (o) {
+        h += '<option value="' + o + '"' + (stt === o ? " selected" : "") + ">" + (o || "—") + "</option>";
+      });
+      h += "</select></td></tr>";
+    }
+    h += "</table></div>";
+
+    h += '<div class="card"><div class="card-title"><h2>Week plan · Dec 2026 -> Graduation</h2><span class="tag">now: W' + wi + "</span></div>";
+    for (var w = 0; w < DATA.weeks.length; w++) {
+      var wk = DATA.weeks[w], done = (state.weeksDone || {})[wk.w];
+      h += '<div class="item' + (done ? " done" : "") + '">';
+      h += '<div class="check' + (done ? " on" : "") + '" data-action="weekdone" data-w="' + wk.w + '">' + (done ? "&#10003;" : "") + "</div>";
+      h += '<div class="grow"><div class="m">' + esc(wk.w) + " · " + esc(wk.w.charAt(0) === "W" ? weekDates(w) : wk.dates) + (w + 1 === wi ? ' <span class="now-tag">NOW</span>' : "") + "</div>";
+      h += '<div class="t' + (done ? " done" : "") + '">' + esc(wk.dsa) + "</div>";
+      h += '<div class="d">' + esc(wk.dev) + " · " + esc(wk.career) + "</div></div>";
+      h += '<span class="badge amber">' + (wk.probs || "-") + "p</span></div>";
+    }
+    h += "</div>";
+
+    document.getElementById("page-plan").innerHTML = h;
+    save();
+  }
+
+  /* ================================================================ REVIEW */
+  function renderReview() {
+    var st = weekStats();
+    var target = parseInt(state.week.snap.target, 10) || 10;
+    var score = Math.round(Math.min(1, st.probs / Math.max(1, target)) * 30 +
+      (st.tasksTot ? st.tasksDone / st.tasksTot : 0) * 30 +
+      Math.min(1, st.posts / 2) * 20 +
+      (st.apps > 0 ? 20 : 0));
+    var grade = score >= 80 ? "A — on fire!" : score >= 60 ? "B — solid week" : score >= 40 ? "C — thoda push karo" : "D — fresh start karo";
+
+    var h = head("field. · sunday ritual", "Week <span class='accent'>review</span>.", "App tumhare ASLI data se khud review karti hai — numbers haath se nahi bharne.");
+
+    h += '<div class="hero"><div class="big">Week score: <span class="accent">' + score + "/100</span></div>";
+    h += '<div class="sub" style="margin-top:8px"><b>' + esc(grade) + "</b> — pichhle 7 din ke tasks + problems + posts + applications se.</div></div>";
+
+    h += '<div class="stats3"><div class="stat"><div class="n">' + st.probs + "/" + target + '</div><div class="l">Problems</div></div>';
+    h += '<div class="stat"><div class="n">' + st.tasksDone + "/" + st.tasksTot + '</div><div class="l">Tasks done</div></div>';
+    h += '<div class="stat"><div class="n">' + st.streak + '</div><div class="l">Streak</div></div></div>';
+    h += '<div class="stats3"><div class="stat"><div class="n">' + st.apps + '</div><div class="l">Applications</div></div>';
+    h += '<div class="stat"><div class="n">' + st.posts + '</div><div class="l">MAD posts</div></div>';
+    h += '<div class="stat"><div class="n">' + st.skills + '</div><div class="l">Skills ticked</div></div></div>';
+    h += '<div class="card"><div class="card-title"><h2>Monthly problems — last 6 months</h2><span class="tag">trend</span></div>';
+    h += monthlyChart();
+    h += '<div class="sub">Har month ka total. Consistency hi trend ko upar le jaati hai — spikes nahi, line chahiye.</div></div>';
+
+    h += '<div class="card"><div class="card-title"><h2>App ki raay — auto feedback</h2></div>';
+    reviewFeedback(st, target).forEach(function (fb) {
+      var icon = fb[0] === "good" ? "&#10003;" : fb[0] === "warn" ? "!" : "&#10005;";
+      h += '<div class="item"><div class="check' + (fb[0] === "good" ? " on" : "") + '" style="cursor:default">' + icon + "</div>";
+      h += '<div class="grow"><div class="d' + (fb[0] === "bad" ? " amber" : "") + '">' + esc(fb[1]) + "</div></div></div>";
+    });
+    h += "</div>";
+
+    var qs = ["Is week ka biggest win?", "Kya nahi hua — asli reason?", "Next week ka #1 priority (sirf ek!)", "Kya seekha jo yaad rahega?"];
+    h += '<div class="card"><div class="card-title"><h2>Apni reflection — 2 min</h2></div>';
+    for (var i = 0; i < qs.length; i++) {
+      h += '<div class="field"><label>' + esc(qs[i]) + '</label><input data-path="week.review.q' + (i + 1) + '" value="' + esc((state.week.review || {})["q" + (i + 1)] || "") + '"></div>';
+    }
+    h += "</div>";
+
+    h += '<div class="card"><div class="card-title"><h2>MAD week post — auto drafted</h2><button class="btn small primary" data-action="weekpost">Copy post</button></div>';
+    h += '<div class="tpl">' + esc(weekPost()) + "</div>";
+    h += '<div class="sub">FIELD. template tumhare data se bhara hai — copy karke LinkedIn pe daal do.</div></div>';
+
+    document.getElementById("page-review").innerHTML = h;
+    save();
+  }
+
+  /* ================================================================ APPLY */
+  function renderApply() {
+    var h = head("career · apply", "Apply <span class='accent'>calendar</span>.", "Kahan, kab, kaise — programs + poora career calendar ek jagah.");
+
+    var dl = nextDeadline();
+    if (dl) {
+      h += '<div class="card tight deadline"><div class="row" style="justify-content:space-between">';
+      h += '<div class="grow"><div class="m">ABHI ACTIVE · ' + (dl.days <= 7 ? "URGENT" : "coming up") + "</div>";
+      h += '<div class="t">' + esc(dl.r.task) + "</div>";
+      h += '<div class="d">' + dl.days + " days left</div></div>";
+      if (dl.r.link) h += '<span class="btn small primary" data-action="openlink" data-url="' + esc(dl.r.link) + '">Apply &#8599;</span>';
+      h += "</div></div>";
+    }
+
+    h += '<div class="card"><div class="card-title"><h2>All deadlines — chronological</h2><span class="tag">' + allDeadlines().length + " items</span></div>";
+    allDeadlines().forEach(function (d) { h += deadlineRow(d); });
+    h += "</div>";
+
+    h += '<div class="card"><div class="card-title"><h2>Programs &amp; windows</h2></div>';
+    DATA.apply.forEach(function (ap) {
+      h += '<div class="item"><div class="grow"><div class="m">' + esc(ap.window) + " · BY: " + esc(ap.by) + "</div>";
+      h += '<div class="t">' + esc(ap.name) + '</div><div class="d">' + esc(ap.what) + "</div>";
+      h += '<div class="d amber">' + esc(ap.strategy) + "</div></div>";
+      h += '<span class="btn small ghost" data-action="openlink" data-url="' + esc(ap.link) + '">Open &#8599;</span>';
+      if (ap.hot) h += '<span class="badge amber">HOT</span>';
+      h += "</div>";
+    });
+    h += "</div>";
+
+    h += '<div class="card"><div class="card-title"><h2>Women-only opportunities</h2><span class="tag">researched</span></div>';
+    (DATA.women || []).forEach(function (w) {
+      h += '<div class="item"><div class="grow"><div class="m">' + esc(w.by) + "</div>";
+      h += '<div class="t">' + esc(w.name) + '</div><div class="d">' + esc(w.what) + "</div></div>";
+      h += '<span class="btn small ghost" data-action="openlink" data-url="' + esc(w.link) + '">Open &#8599;</span>';
+      if (w.hot) h += '<span class="badge amber">HOT</span>';
+      h += "</div>";
+    });
+    h += "</div>";
+
+    h += '<div class="card"><div class="card-title"><h2>Off-campus drives — Tier-3 reality</h2><span class="tag">researched</span></div>';
+    (DATA.offcampus || []).forEach(function (o) {
+      h += '<div class="item"><div class="grow"><div class="m">' + esc(o.by) + "</div>";
+      h += '<div class="t">' + esc(o.name) + '</div><div class="d">' + esc(o.what) + "</div></div>";
+      h += '<span class="btn small ghost" data-action="openlink" data-url="' + esc(o.link) + '">Open &#8599;</span>';
+      if (o.hot) h += '<span class="badge amber">HOT</span>';
+      h += "</div>";
+    });
+    h += '<div class="sub">Warning: koi bhi drive fees maange toh SCAM hai (TCS/Infosys kabhi fees nahi lete). Har form ke baad TPO ko inform karo.</div></div>';
+
+    h += '<div class="card"><div class="card-title"><h2>Career calendar — poora timeline</h2><span class="tag">auto: abhi highlight</span></div>';
+    var sorted = DATA.reminders.slice().sort(function (a, b) { return a.from < b.from ? -1 : 1; });
+    var c = curYM();
+    sorted.forEach(function (r) {
+      var active = r.from <= c && c <= r.to;
+      h += '<div class="item' + (active ? "" : "") + '">';
+      h += '<div class="grow"><div class="m">' + esc(r.from === r.to ? r.from : r.from + " -> " + r.to) + " · " + esc(r.type) + (active ? " · ACTIVE ABHI" : "") + "</div>";
+      h += '<div class="t">' + esc(r.task) + "</div></div>";
+      if (r.link) h += '<span class="btn small ghost" data-action="openlink" data-url="' + esc(r.link) + '">Open &#8599;</span>';
+      if (active) h += '<span class="badge amber">NOW</span>';
+      h += "</div>";
+    });
+    h += "</div>";
+
+    document.getElementById("page-apply").innerHTML = h;
+    save();
+  }
+
+  /* ================================================================ TRACKER */
+  var STATUS_FLOW = ["Not applied", "Applied", "OA/Test", "Interview", "Offer"];
+  function statusBadge(s) {
+    var cls = "";
+    if (s === "Offer") cls = " green";
+    else if (s === "Interview") cls = " amber";
+    else if (s === "Rejected" || s === "Ghosted") cls = " red";
+    else if (s === "OA/Test") cls = " blue";
+    return '<span class="badge' + cls + '">' + esc(s || "Not applied") + "</span>";
+  }
+  function renderTracker() {
+    var h = head("career · tracker", "Application <span class='accent'>tracker</span>.", "Har application yahan daalo. Status tap = aage badhta hai.");
+
+    var counts = { Applied: 0, "OA/Test": 0, Interview: 0, Offer: 0 };
+    state.apps.forEach(function (a) { if (counts[a.status] !== undefined) counts[a.status]++; });
+    h += '<div class="stats3"><div class="stat"><div class="n">' + state.apps.length + '</div><div class="l">Total</div></div>';
+    h += '<div class="stat"><div class="n">' + counts.Applied + '</div><div class="l">Applied</div></div>';
+    h += '<div class="stat"><div class="n">' + counts.Offer + '</div><div class="l">Offers</div></div></div>';
+
+    h += '<details' + (state.apps.length ? "" : " open") + "><summary>Add application</summary><div class='details-body'>";
+    h += '<div class="grid2"><div class="field"><label>Company / Program</label><input id="fCompany" placeholder="Microsoft"></div>';
+    h += '<div class="field"><label>Role</label><input id="fRole" placeholder="SWE Intern 2028"></div></div>';
+    h += '<div class="grid3"><div class="field"><label>Type</label><select id="fType"><option>Internship</option><option>Full-time</option><option>Program</option><option>Hackathon</option><option>Research</option><option>Open source</option></select></div>';
+    h += '<div class="field"><label>Source</label><select id="fSource"><option>Career portal</option><option>Referral</option><option>LinkedIn</option><option>Hackathon</option><option>Other</option></select></div>';
+    h += '<div class="field"><label>Referrer</label><input id="fRef"></div></div>';
+    h += '<div class="field"><label>Notes</label><input id="fNotes" placeholder="Job ID, link, follow-up date"></div>';
+    h += '<div class="row" style="margin-top:12px"><button class="btn primary" data-action="addapp">Add</button></div></div></details>';
+
+    h += '<div class="card"><div class="card-title"><h2>Saari applications</h2></div>';
+    if (!state.apps.length) h += '<div class="sub">Abhi koi application nahi — upar se add karo.</div>';
+    state.apps.forEach(function (ap, a) {
+      h += '<div class="item"><div class="grow"><div class="m">' + esc(ap.type) + " · " + esc(ap.date) + " · " + esc(ap.source) + "</div>";
+      h += '<div class="t">' + esc(ap.company) + " — " + esc(ap.role) + "</div>";
+      if (ap.referrer) h += '<div class="d">Referrer: ' + esc(ap.referrer) + "</div>";
+      if (ap.notes) h += '<div class="d">' + esc(ap.notes) + "</div>";
+      h += "</div>";
+      h += '<div data-action="cyclestatus" data-i="' + a + '" style="cursor:pointer">' + statusBadge(ap.status) + "</div>";
+      h += '<button class="btn small danger" data-action="delapp" data-i="' + a + '">&#10005;</button></div>';
+    });
+    h += "</div>";
+
+    document.getElementById("page-tracker").innerHTML = h;
+    save();
+  }
+
+  /* ================================================================ HACKATHONS */
+  function renderHackathons() {
+    var h = head("arena. · events", "Hackathons <span class='accent'>calendar</span>.", "Saal mein 2-3 well-chosen > 10 random. Links ke saath — tap = kholo.");
+
+    DATA.hackathons.forEach(function (hk) {
+      h += '<div class="item"><div class="grow"><div class="m">' + esc(hk.when) + "</div>";
+      h += '<div class="t">' + esc(hk.name) + '</div><div class="d">' + esc(hk.why) + "</div></div>";
+      if (hk.link) h += '<span class="btn small ghost" data-action="openlink" data-url="' + esc(hk.link) + '">Open &#8599;</span>';
+      if (hk.hot) h += '<span class="badge amber">MUST</span>';
+      h += "</div>";
+    });
+
+    h += '<div class="card"><div class="card-title"><h2>Winning formula</h2><span class="tag">20 / 60 / 20</span></div>';
+    h += listRow("20% · PROBLEM", "Judge ka pain point + 48h feasible + demo wow", "Problem statement ka wording echo karo submission mein.");
+    h += listRow("60% · BUILD", "3 features MAX. Mock data chalega. Design matters.", "Deploy pehle, features baad mein.");
+    h += listRow("20% · DEMO", "3-min video: problem (30s) -> live demo (90s) -> architecture -> impact", "Practice 3 baar. Demo bekar = project bekar.");
+    h += "</div>";
+
+    h += '<div class="card"><div class="card-title"><h2>Team + after-party</h2></div>';
+    h += listRow("TEAM", "Builder + Designer + Data/ML + Pitcher", "Pitcher role sabse under-rated hai.");
+    h += listRow("JUDGING", "Impact 30% | Innovation 25% | Tech 25% | Presentation 20%", "Best project bhi pitch ke bina haarta hai.");
+    h += listRow("AFTER", "Blog + LinkedIn post + resume bullet + Tracker mein entry", "Ye 30 min hi asli ROI hai.");
+    h += "</div>";
+
+    document.getElementById("page-hackathons").innerHTML = h;
+    save();
+  }
+
+  /* ================================================================ OPEN SOURCE */
+  function renderOpensource() {
+    var h = head("open. · gsoc & oss", "Open <span class='accent'>source</span>.", "Tier-3 ka tier-1 tag. GSoC 2027 attempt + 2028 target — poora plan.");
+
+    h += '<div class="card"><div class="card-title"><h2>GSoC timeline (2026 actual vs 2027 expected)</h2></div>';
+    h += "<table><tr><th>Stage</th><th>2026</th><th>2027 (expected)</th><th>Action</th></tr>";
+    DATA.gsoc.timeline.forEach(function (t) {
+      h += "<tr><td><b>" + esc(t.stage) + '</b></td><td class="mono dim">' + esc(t.when26) + '</td><td class="mono">' + esc(t.when27) + '</td><td class="dim">' + esc(t.action) + "</td></tr>";
+    });
+    h += "</table></div>";
+
+    h += '<div class="card"><div class="card-title"><h2>Prep plan</h2></div>';
+    DATA.gsoc.prep.forEach(function (p, i) {
+      h += listRow("STEP " + (i + 1), esc(p), "");
+    });
+    h += "</div>";
+
+    h += '<div class="card"><div class="card-title"><h2>Plan B — parallel tracks</h2></div>';
+    DATA.gsoc.planb.forEach(function (b) {
+      h += listRow(esc(b.when), esc(b.name), "",
+        '<span class="btn small ghost" data-action="openlink" data-url="' + esc(b.link) + '">Open &#8599;</span>');
+    });
+    h += "</div>";
+
+    h += '<div class="sub">Key insight: GSoC mein sabse zyada weight "mentor ko pehle se jaanna + merged PRs" ko milta hai. Proposal se pehle ka 2-3 mahina hi asli selection hai.</div>';
+
+    document.getElementById("page-opensource").innerHTML = h;
+    save();
+  }
+
+  /* ================================================================ CONTENT */
+  function renderContent() {
+    var h = head("mad. · brand", "Content <span class='accent'>system</span>.", "Unfinished By Design. Daily LOGIC. = engine; baaki verticals roadmap se feed hote hain.");
+
+    h += '<div class="hero"><div class="big">LOGIC. <span class="accent">Day ' + (state.mad.day + 1) + "</span> · streak " + streak() + "</div>";
+    h += '<div class="row" style="margin-top:12px">';
+    h += '<button class="btn small primary" data-action="post">Aaj ki post done +1</button>';
+    h += '<button class="btn small ghost" data-action="foll">Followers: ' + state.mad.followers + "</button></div></div>";
+    h += '<div class="card"><div class="card-title"><h2>Aaj ka LOGIC. post — auto drafted</h2><button class="btn small primary" data-action="todaypost">Copy</button></div>';
+    h += '<div class="tpl">' + esc(todayPost()) + "</div>";
+    h += '<div class="sub">Tumhare aaj ke solved problems se bana hai — edit karke post kar do.</div></div>';
+
+    h += '<div class="vgrid">';
+    DATA.mad.verticals.forEach(function (v) {
+      h += '<div class="vcard"><div class="vn">' + esc(v.name) + "</div><div class='vt'>" + esc(v.tag) + "</div><div class='vm'>" + esc(v.cadence) + " · " + esc(v.series) + "</div></div>";
+    });
+    h += "</div>";
+
+    h += '<div class="card"><div class="card-title"><h2>Post templates</h2><span class="tag">copy &amp; fill</span></div>';
+    DATA.mad.templates.forEach(function (tp, t) {
+      h += '<div style="margin-top:12px"><div class="row" style="justify-content:space-between">';
+      h += '<div class="t">' + esc(tp.name) + '</div><button class="btn small ghost" data-action="copy" data-i="' + t + '">Copy</button></div>';
+      h += '<div class="tpl">' + esc(tp.text) + "</div></div>";
+    });
+    h += "</div>";
+
+    h += '<div class="card"><div class="card-title"><h2>Content calendar</h2></div>';
+    h += "<table><tr><th>Month</th><th>LOGIC (daily)</th><th>Secondary</th></tr>";
+    DATA.mad.calendar.forEach(function (c) {
+      h += "<tr><td class='mono'>" + esc(c.m) + "</td><td>" + esc(c.logic) + '</td><td class="dim">' + esc(c.second) + "</td></tr>";
+    });
+    h += "</table></div>";
+
+    h += '<div class="card"><div class="card-title"><h2>Weekly posting grid</h2></div>';
+    h += "<table><tr><th>Day</th><th>Post 1</th><th>Post 2</th></tr>";
+    DATA.mad.weekGrid.forEach(function (g) {
+      h += "<tr><td class='mono'>" + esc(g.day) + "</td><td>" + esc(g.p1) + '</td><td class="dim">' + esc(g.p2) + "</td></tr>";
+    });
+    h += "</table></div>";
+
+    document.getElementById("page-content").innerHTML = h;
+    save();
+  }
+
+  /* ================================================================ CHECKLISTS */
+  function renderChecklists() {
+    var h = head("me · playbooks", "Checklists <span class='accent'>24/7</span>.", "Golden rules, EDGE differentiators, resume checklist — sab tickable.");
+
+    h += "<details open><summary>Golden rules</summary><div class='details-body'>";
+    DATA.rules.forEach(function (r, i) {
+      h += '<div class="item"><div class="grow"><div class="d">' + (i + 1) + ". " + esc(r) + "</div></div></div>";
+    });
+    h += "</div></details>";
+
+    h += "<details><summary>EDGE — 15 differentiators</summary><div class='details-body'>";
+    DATA.edge.forEach(function (e, i) {
+      var on = state.checks.edge[i];
+      h += '<div class="item"><div class="check' + (on ? " on" : "") + '" data-action="chk" data-list="edge" data-i="' + i + '">' + (on ? "&#10003;" : "") + "</div>";
+      h += '<div class="grow"><div class="d">' + esc(e) + "</div></div></div>";
+    });
+    h += "</div></details>";
+
+    h += "<details><summary>Resume checklist</summary><div class='details-body'>";
+    DATA.resume.forEach(function (r, i) {
+      var on = state.checks.resume[i];
+      h += '<div class="item"><div class="check' + (on ? " on" : "") + '" data-action="chk" data-list="resume" data-i="' + i + '">' + (on ? "&#10003;" : "") + "</div>";
+      h += '<div class="grow"><div class="d">' + esc(r) + "</div></div></div>";
+    });
+    h += "</div></details>";
+
+    h += "<details><summary>GitHub checklist</summary><div class='details-body'>";
+    (DATA.checklists2.github || []).forEach(function (g, i) {
+      var on = !!state.checks.gh["gh" + i];
+      h += '<div class="item' + (on ? " done" : "") + '">';
+      h += '<div class="check' + (on ? " on" : "") + '" data-action="itemcheck" data-list="gh" data-key="gh' + i + '">' + (on ? "&#10003;" : "") + "</div>";
+      h += '<div class="grow"><div class="t' + (on ? " done" : "") + '">' + esc(g) + "</div></div></div>";
+    });
+    h += "</div></details>";
+
+    h += "<details><summary>Portfolio checklist</summary><div class='details-body'>";
+    (DATA.checklists2.portfolio || []).forEach(function (p, i) {
+      var on = !!state.checks.pf["pf" + i];
+      h += '<div class="item' + (on ? " done" : "") + '">';
+      h += '<div class="check' + (on ? " on" : "") + '" data-action="itemcheck" data-list="pf" data-key="pf' + i + '">' + (on ? "&#10003;" : "") + "</div>";
+      h += '<div class="grow"><div class="t' + (on ? " done" : "") + '">' + esc(p) + "</div></div></div>";
+    });
+    h += "</div></details>";
+
+    h += '<div class="card"><div class="card-title"><h2>Quick links</h2></div><div class="row">';
+    DATA.links.forEach(function (l) {
+      h += '<span class="btn small ghost" data-action="openlink" data-url="' + esc(l.url) + '">' + esc(l.name) + " &#8599;</span>";
+    });
+    h += "</div></div>";
+
+    document.getElementById("page-checklists").innerHTML = h;
+    save();
+  }
+
+  /* ================================================================ SETTINGS */
+  function renderSettings() {
+    var h = head("me · settings", "Settings &amp; <span class='accent'>backup</span>.", "Data is device ke browser mein save hota hai.");
+
+    h += '<div class="card"><div class="card-title"><h2>Backup &amp; restore</h2></div>';
+    h += '<div class="row"><button class="btn primary" data-action="export">Backup download (JSON)</button>';
+    h += '<button class="btn ghost" data-action="import">Restore from file</button>';
+    h += '<button class="btn danger" data-action="reset">Sab reset</button></div>';
+    h += '<div class="sub">Mahine mein 1 baar backup zaroor lo. Naya device? Wahan pehle offline file kholo, phir ye backup restore karo.</div></div>';
+
+    h += '<div class="card"><div class="card-title"><h2>About</h2></div>';
+    h += listRow("PLATFORM", "MAD — Unfinished By Design · personal learning platform", "");
+    h += listRow("PLAN", "Day " + planDay() + " · 4 Dec 2026 se graduation tak", "");
+    h += listRow("LAST BACKUP", state.lastBackup ? esc(state.lastBackup) + (state.lastBackup === todayKey() ? " (aaj!)" : "") : "kabhi nahi — abhi lo!", "");
+    h += listRow("STREAK", streak() + " din (DSA)", "");
+    h += listRow("SOLVED", totalSolved() + " / 455 problems", "");
+    h += "</div>";
+
+    h += '<div class="sub">Aaj ka mantra: <b>Unfinished By Design</b> — complete hona zaroori nahi, chalta rehna zaroori hai.</div>';
+
+    document.getElementById("page-settings").innerHTML = h;
+    save();
+  }
+
+  /* ================================================================ SEM OVERVIEW */
+  var SEM_RANGES = [
+    ["2026-07", "2026-12"], ["2027-01", "2027-05"], ["2027-05", "2027-07"], ["2027-07", "2027-12"],
+    ["2027-12", "2028-01"], ["2028-01", "2028-05"], ["2028-05", "2028-07"], ["2028-07", "2028-12"],
+    ["2029-01", "2029-05"]
+  ];
+  function semCollect(i) {
+    var r = SEM_RANGES[i] || ["", ""], from = r[0], to = r[1];
+    var projs = DATA.pipeline.filter(function (f) { return f.from <= to && f.to >= from && projStats(f).done < projStats(f).total; });
+    var dls = allDeadlines().filter(function (d) { return d.to >= from && d.from <= to; });
+    var hacks = DATA.hackathons.filter(function (hk) { return !hk.rolling && hk.to && hk.to >= from && hk.from <= to; });
+    var women = (DATA.women || []).filter(function (w) { return w.to && w.to >= from && w.from <= to; });
+    var sks = [];
+    DATA.skills.forEach(function (tr) { tr.items.forEach(function (it) { if (it.from <= to && (it.to || it.from) >= from) sks.push(it.t); }); });
+    return { projs: projs, dls: dls, hacks: hacks, women: women, sks: sks };
+  }
+  function semCard(s, i, isNow) {
+    var col = semCollect(i);
+    var h = '<div class="card' + (isNow ? " focus" : "") + '">';
+    h += '<div class="card-title"><h2>' + esc(s.sem) + '</h2>' + (isNow ? '<span class="now-tag">ABHI CHAL RAHA</span>' : '<span class="tag">' + col.dls.length + " deadlines</span>") + "</div>";
+    h += '<div class="t big-t amber">' + esc(s.phase) + "</div>";
+    h += listRow("DSA TARGET", esc(s.dsa), "");
+    h += listRow("DEV + AIML", esc(s.dev), "");
+    h += listRow("CAREER", esc(s.career), "");
+    h += listRow("NON-NEGOTIABLES", esc(s.rules), "");
+    if (col.projs.length) {
+      h += '<div class="tgroup">IS SEM KE PROJECTS</div>';
+      col.projs.forEach(function (f) {
+        var fs2 = projStats(f);
+        h += listRow(esc(f.from) + " -> " + esc(f.to), esc(f.name), "", '<span class="badge amber">' + fs2.done + "/" + fs2.total + "</span>");
+      });
+    }
+    if (col.dls.length) {
+      h += '<div class="tgroup">IS SEM KI DEADLINES (' + col.dls.length + ")</div>";
+      col.dls.slice(0, 8).forEach(function (d) {
+        h += listRow(esc(d.type) + " · by " + esc(d.to), esc(d.title), "",
+          d.link ? '<span class="btn small ghost" data-action="openlink" data-url="' + esc(d.link) + '">Open &#8599;</span>' : "");
+      });
+      if (col.dls.length > 8) h += '<div class="sub">+' + (col.dls.length - 8) + " aur — Apply page ke calendar mein.</div>";
+    }
+    if (col.hacks.length) {
+      h += '<div class="tgroup">IS SEM KE HACKATHONS</div>';
+      col.hacks.slice(0, 5).forEach(function (hk) {
+        h += listRow(esc(hk.when), esc(hk.name), "",
+          hk.link ? '<span class="btn small ghost" data-action="openlink" data-url="' + esc(hk.link) + '">Open &#8599;</span>' : "");
+      });
+    }
+    if (col.women.length) {
+      h += '<div class="tgroup">WOMEN-ONLY OPPORTUNITIES</div>';
+      col.women.forEach(function (w) {
+        h += listRow(esc(w.by), esc(w.name), "",
+          w.link ? '<span class="btn small ghost" data-action="openlink" data-url="' + esc(w.link) + '">Open &#8599;</span>' : "");
+      });
+    }
+    if (col.sks.length) {
+      h += '<div class="tgroup">SKILLS JO SEEKHNI HAIN</div>';
+      h += '<div class="d">' + esc(col.sks.join("  ·  ")) + "</div>";
+    }
+    h += "</div>";
+    return h;
+  }
+  function renderRoadmap() {
+    var c = curYM();
+    var h = head("plan · sem overview", "Sem-wise <span class='accent'>overview</span>.",
+      "Har semester ka POORA snapshot — targets + deadlines + projects + hackathons + women-only opportunities + skills. Sab data se auto-judta hai.");
+    var curIdx = -1;
+    SEM_RANGES.forEach(function (r, i) { if (r[0] <= c && c <= r[1]) curIdx = i; });
+
+    if (curIdx >= 0) h += semCard(DATA.semesters[curIdx], curIdx, true);
+
+    DATA.semesters.forEach(function (s, i) {
+      if (i === curIdx) return;
+      var col = semCollect(i);
+      h += "<details><summary>" + esc(s.sem) + " · " + esc(s.phase) + " — " + col.dls.length + " deadlines</summary><div class='details-body'>";
+      h += semCard(s, i, false);
+      h += "</div></details>";
+    });
+    h += '<div class="sub">Fallback rule: agar plan 2-3 hafte peeche hai to DSA + apply-karna dono zinda rakho — ye do cheezein kabhi compromise nahi.</div>';
+
+    document.getElementById("page-roadmap").innerHTML = h;
+    save();
+  }
+
+  /* ================================================================ CS CORE */
+  function renderCscore() {
+    var h = head("learn · cs core", "CS <span class='accent'>core</span>.", "Interviews ka ~30% yahin se aata hai. Har subject ke topics tick karo + interview questions practice karo.");
+    var totalDone = 0, totalItems = 0;
+
+    DATA.cs.forEach(function (s, si) {
+      var d = 0;
+      s.topics.forEach(function (t, ti) { if (state.checks.cs["s" + si + "-" + ti]) d++; });
+      totalDone += d; totalItems += s.topics.length;
+      h += '<div class="card"><div class="card-title"><h2>' + esc(s.subj) + '</h2><span class="tag">' + d + "/" + s.topics.length + "</span></div>";
+      h += '<div class="d amber" style="margin-bottom:10px">' + esc(s.why) + "</div>";
+      h += '<div class="bar green"><i style="width:' + Math.round((d / s.topics.length) * 100) + '%"></i></div>';
+      s.topics.forEach(function (t, ti) {
+        var key = "s" + si + "-" + ti, on = !!state.checks.cs[key];
+        h += '<div class="item' + (on ? " done" : "") + '">';
+        h += '<div class="check' + (on ? " on" : "") + '" data-action="itemcheck" data-list="cs" data-key="' + key + '">' + (on ? "&#10003;" : "") + "</div>";
+        h += '<div class="grow"><div class="t' + (on ? " done" : "") + '">' + esc(t) + "</div></div></div>";
+      });
+      h += '<div class="row" style="margin-top:12px"><span class="btn small ghost" data-action="openlink" data-url="' + esc(s.url) + '">' + esc(s.res) + " &#8599;</span></div>";
+      h += '<div class="tgroup">INTERVIEW QUESTIONS — practice</div>';
+      s.qs.forEach(function (q) {
+        h += '<div class="item"><div class="grow"><div class="d">' + esc(q) + "</div></div></div>";
+      });
+      h += "</div>";
+    });
+
+    h += '<div class="hero"><div class="big">CS progress: <span class="accent">' + totalDone + "/" + totalItems + "</span></div>";
+    h += '<div class="bar" style="margin-top:12px"><i style="width:' + Math.round((totalDone / Math.max(1, totalItems)) * 100) + '%"></i></div>';
+    h += '<div class="sub">Revision plan: Oct-Nov 2027 mein OS+CN, Dec mein MCQ sprint. Notes banao — interview se pehle wahi revise hota hai.</div></div>';
+
+    document.getElementById("page-cscore").innerHTML = h;
+    save();
+  }
+
+  /* ================================================================ PPO + NETWORK */
+  function renderPpo() {
+    var h = head("career · ppo & network", "PPO + <span class='accent'>networking</span>.", "Internship se job banane wala playbook + cold DM templates + referral math.");
+
+    h += '<div class="hero"><div class="big">PPO <span class="accent">playbook</span></div>';
+    h += '<div class="sub">PPO = performance (40%) + visibility (30%) + relationships (30%). Sirf code accha kaafi nahi.</div></div>';
+
+    DATA.ppo.phases.forEach(function (ph) {
+      h += '<div class="card"><div class="card-title"><h2>' + esc(ph.ph) + "</h2></div>";
+      ph.tips.forEach(function (tip, i) {
+        h += '<div class="item"><div class="grow"><div class="d">' + esc(tip) + "</div></div></div>";
+      });
+      h += "</div>";
+    });
+
+    h += '<div class="card"><div class="card-title"><h2>DON\'Ts</h2></div>';
+    DATA.ppo.donts.forEach(function (d) {
+      h += '<div class="item"><div class="check" style="cursor:default;background:#2A1414;border-color:#4D2222;color:#FF6B6B">&#10005;</div>';
+      h += '<div class="grow"><div class="d">' + esc(d) + "</div></div></div>";
+    });
+    h += "</div>";
+
+    h += '<div class="card"><div class="card-title"><h2>LinkedIn checklist</h2><span class="tag">tick karo</span></div>';
+    DATA.ppo.linkedin.forEach(function (l, i) {
+      var on = !!state.checks.li["li" + i];
+      h += '<div class="item' + (on ? " done" : "") + '">';
+      h += '<div class="check' + (on ? " on" : "") + '" data-action="itemcheck" data-list="li" data-key="li' + i + '">' + (on ? "&#10003;" : "") + "</div>";
+      h += '<div class="grow"><div class="t' + (on ? " done" : "") + '">' + esc(l) + "</div></div></div>";
+    });
+    h += "</div>";
+
+    h += '<div class="card"><div class="card-title"><h2>Cold DM / email templates</h2><span class="tag">personalize zaroor</span></div>';
+    DATA.ppo.templates.forEach(function (tp) {
+      h += '<div style="margin-top:12px"><div class="row" style="justify-content:space-between">';
+      h += '<div class="t">' + esc(tp.name) + '</div><button class="btn small ghost" data-action="tplcopy" data-name="' + esc(tp.name) + '">Copy</button></div>';
+      h += '<div class="tpl">' + esc(tp.text) + "</div></div>";
+    });
+    h += "</div>";
+
+    h += '<div class="card"><div class="card-title"><h2>Referral math</h2></div>';
+    h += '<div class="d amber">' + esc(DATA.ppo.math) + "</div></div>";
+
+    document.getElementById("page-ppo").innerHTML = h;
+    save();
+  }
+
+  /* ================================================================ router */
+  var TITLES = {
+    home: "Home", sheet: "Sheet · LOGIC.", cscore: "CS Core", skills: "Skills", projects: "Projects · BUILD.",
+    roadmap: "Roadmap", plan: "Plan", review: "Review · FIELD.", ppo: "PPO & Network",
+    apply: "Apply", tracker: "Tracker",
+    hackathons: "Hackathons · ARENA.", opensource: "Open Source · OPEN.", content: "Content · MAD.",
+    checklists: "Checklists", settings: "Settings"
+  };
+  var RENDER = {
+    home: renderHome, sheet: renderSheet, cscore: renderCscore, skills: renderSkills, projects: renderProjects, roadmap: renderRoadmap, ppo: renderPpo,
+    roadmap: renderRoadmap, plan: renderPlan, review: renderReview, cscore: renderCscore, ppo: renderPpo, apply: renderApply, tracker: renderTracker,
+    hackathons: renderHackathons, opensource: renderOpensource, content: renderContent,
+    checklists: renderChecklists, settings: renderSettings
+  };
+  function route() {
+    var name = (location.hash || "#/home").replace("#/", "").split("?")[0];
+    if (!RENDER[name]) name = "home";
+    var pages = document.querySelectorAll(".page"), i;
+    for (i = 0; i < pages.length; i++) pages[i].classList.toggle("on", pages[i].id === "page-" + name);
+    var navs = document.querySelectorAll("[data-nav]");
+    for (i = 0; i < navs.length; i++) navs[i].classList.toggle("active", navs[i].getAttribute("data-nav") === name);
+    var tt = document.getElementById("topTitle");
+    if (tt) tt.textContent = TITLES[name] || "MAD";
+    var sf = document.getElementById("sideFoot");
+    if (sf) sf.innerHTML = '<div class="fl">&#128293; streak <b>' + streak() + '</b> din</div><div class="fl">plan day <b>' + planDay() + "</b></div>";
+    RENDER[name]();
+    window.scrollTo(0, 0);
+  }
+
+  /* ================================================================ events */
+  document.addEventListener("click", function (ev) {
+    if (ev.target.closest("a, select, input, textarea")) return;
+    var t = ev.target.closest("[data-action]");
+    if (!t) return;
+    var a = t.getAttribute("data-action"), k = todayKey(), rec;
+
+    if (a === "togglesidebar") {
+      var sb = document.getElementById("sidebar"), bd = document.getElementById("sideBackdrop");
+      if (sb) sb.classList.toggle("open");
+      if (bd) bd.classList.toggle("show");
+    } else if (a === "closesidebar") {
+      var sb2 = document.getElementById("sidebar"), bd2 = document.getElementById("sideBackdrop");
+      if (sb2) sb2.classList.remove("open");
+      if (bd2) bd2.classList.remove("show");
+    } else if (a === "task") {
+      rec = dayRec(k); var tk = t.getAttribute("data-k");
+      rec.auto[tk] = !rec.auto[tk];
+      save(); renderHome();
+      var allRows = document.querySelectorAll("#page-home .task"), dnRows = document.querySelectorAll("#page-home .task.done");
+      if (allRows.length && allRows.length === dnRows.length) toast("Aaj ke SAARE tasks done! Unfinished By Design!");
+    } else if (a === "prob") {
+      var d = +t.getAttribute("data-d");
+      state.dsa.total = Math.max(0, state.dsa.total + d);
+      rec = dayRec(k); rec.probs = Math.max(0, rec.probs + d);
+      if (d > 0) rec.auto.dsa = true;
+      save(); route();
+    } else if (a === "probcheck") {
+      var pid = t.getAttribute("data-id");
+      var was = !!state.dsa.probs[pid];
+      state.dsa.probs[pid] = !was;
+      if (!state.dsa.solvedDate) state.dsa.solvedDate = {};
+      state.dsa.solvedDate[pid] = !was ? todayKey() : null;
+      state.dsa.total = Math.max(0, state.dsa.total + (was ? -1 : 1));
+      rec = dayRec(k); rec.probs = Math.max(0, rec.probs + (was ? -1 : 1));
+      if (!was) rec.auto.dsa = true;
+      pickOfDay = null;
+      save(); route();
+    } else if (a === "reroll") {
+      pickOfDay = null; renderHome();
+    } else if (a === "contest") {
+      state.dsa.contests++; save(); route(); toast("Contest logged!");
+    } else if (a === "sheetfilter") {
+      sheetFilter = t.getAttribute("data-t"); renderSheet();
+    } else if (a === "stepopen") {
+      var so = +t.getAttribute("data-step");
+      openStep = openStep === so ? 0 : so;
+      renderSheet();
+    } else if (a === "weekdone") {
+      var w = t.getAttribute("data-w");
+      state.weeksDone[w] = !state.weeksDone[w]; save(); renderPlan();
+    } else if (a === "chk") {
+      var list = t.getAttribute("data-list"), ix = t.getAttribute("data-i");
+      state.checks[list][ix] = !state.checks[list][ix]; save(); renderChecklists();
+    } else if (a === "skillcheck") {
+      var skk = t.getAttribute("data-key");
+      var wasSk = !!state.checks.skills[skk];
+      state.checks.skills[skk] = !wasSk;
+      state.checks.skillsTime[skk] = wasSk ? null : todayKey();
+      save(); renderSkills();
+    } else if (a === "buildcheck") {
+      var bkk = t.getAttribute("data-key");
+      state.checks.build[bkk] = !state.checks.build[bkk];
+      save(); renderProjects();
+    } else if (a === "itemcheck") {
+      var ilist = t.getAttribute("data-list"), ikey = t.getAttribute("data-key");
+      state.checks[ilist][ikey] = !state.checks[ilist][ikey];
+      save(); route();
+    } else if (a === "tplcopy") {
+      var tn = t.getAttribute("data-name");
+      DATA.ppo.templates.forEach(function (tp) { if (tp.name === tn) tryCopy(tp.text); });
+    } else if (a === "openlink") {
+      openUrl(t.getAttribute("data-url"));
+    } else if (a === "closelink") {
+      var ovx = document.getElementById("linksheet");
+      if (ovx) ovx.classList.remove("show");
+    } else if (a === "copylink") {
+      tryCopy(t.getAttribute("data-url"));
+    } else if (a === "tryopen") {
+      var u2 = t.getAttribute("data-url"), w2 = null;
+      try { w2 = window.open(u2, "_blank"); } catch (e) {}
+      if (!w2) toast("Viewer block kar raha hai — copy karke real browser mein kholo");
+    } else if (a === "weekpost") {
+      tryCopy(weekPost());
+    } else if (a === "todaypost") {
+      tryCopy(todayPost());
+    } else if (a === "addapp") {
+      var company = ((document.getElementById("fCompany") || {}).value || "").trim();
+      if (!company) { toast("Company naam daalo"); return; }
+      state.apps.unshift({
+        company: company,
+        role: ((document.getElementById("fRole") || {}).value || "").trim() || "-",
+        type: (document.getElementById("fType") || {}).value || "Internship",
+        source: (document.getElementById("fSource") || {}).value || "Career portal",
+        referrer: ((document.getElementById("fRef") || {}).value || "").trim(),
+        notes: ((document.getElementById("fNotes") || {}).value || "").trim(),
+        date: todayKey(),
+        status: "Applied"
+      });
+      save(); renderTracker(); toast("Application added!");
+    } else if (a === "delapp") {
+      state.apps.splice(+t.getAttribute("data-i"), 1); save(); renderTracker();
+    } else if (a === "cyclestatus") {
+      var ai = +t.getAttribute("data-i"), cur = state.apps[ai].status || "Not applied";
+      var idx = STATUS_FLOW.indexOf(cur);
+      state.apps[ai].status = idx === -1 || idx === STATUS_FLOW.length - 1 ? "Applied" : STATUS_FLOW[idx + 1];
+      save(); renderTracker();
+    } else if (a === "post") {
+      state.mad.day++; rec = dayRec(k); rec.auto.mad = true;
+      save(); renderContent(); toast("LOGIC. Day " + state.mad.day + " logged!");
+    } else if (a === "foll") {
+      var f = prompt("LinkedIn followers?", String(state.mad.followers));
+      if (f !== null && !isNaN(+f)) { state.mad.followers = Math.max(0, +f); save(); renderContent(); }
+    } else if (a === "copy") {
+      tryCopy(DATA.mad.templates[+t.getAttribute("data-i")].text);
+    } else if (a === "export") {
+      var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      var url = URL.createObjectURL(blob), link = document.createElement("a");
+      link.href = url; link.download = "mad-backup-" + todayKey() + ".json";
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      state.lastBackup = todayKey(); save();
+      toast("Backup downloaded!");
+    } else if (a === "import") {
+      document.getElementById("importFile").click();
+    } else if (a === "reset") {
+      if (confirm("Sab data delete hoga. Sure?")) { state = seed(); save(); route(); toast("Reset done."); }
+    }
+  });
+
+  document.addEventListener("input", function (ev) {
+    var t = ev.target;
+    if (t.getAttribute && t.getAttribute("data-search") === "1") {
+      searchQ = t.value;
+      renderSheet();
+      var el = document.getElementById("sheetSearch");
+      if (el && el.focus) { el.focus(); var v = el.value; el.value = ""; el.value = v; }
+    }
+  });
+
+  document.addEventListener("change", function (ev) {
+    var t = ev.target;
+    if (t && t.getAttribute && t.getAttribute("data-path")) {
+      setPath(state, t.getAttribute("data-path"), t.value);
+      save();
+      if (t.getAttribute("data-rerender")) route();
+    }
+  });
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var f = document.getElementById("importFile");
+    if (f) {
+      f.addEventListener("change", function (ev) {
+        var file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var next = JSON.parse(reader.result);
+            if (next && next.daily) {
+              state = next;
+              if (!state.dsa.probs) state.dsa.probs = {};
+              if (!state.checks) state.checks = {};
+              ["resume", "edge", "skills", "skillsTime", "build", "cs", "li", "gh", "pf"].forEach(function (kk) { if (!state.checks[kk]) state.checks[kk] = {}; });
+              save(); route(); toast("Backup restored!");
+            } else toast("File sahi nahi");
+          } catch (e) { toast("File sahi nahi"); }
+        };
+        reader.readAsText(file);
+        f.value = "";
+      });
+    }
+    route();
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    }
+  });
+
+  window.addEventListener("hashchange", route);
+})();

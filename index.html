@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MAD — Unfinished By Design</title>
+  <meta name="theme-color" content="#0B0B0D">
+  <meta name="description" content="MAD — personal learning platform. Unfinished By Design.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="side-backdrop" id="sideBackdrop" data-action="closesidebar"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="side-brand">
+      <span class="logo">MAD</span>
+      <div>
+        <div class="side-bname">UNFINISHED BY DESIGN</div>
+        <div class="side-btag">personal platform</div>
+      </div>
+    </div>
+
+    <nav class="side-nav">
+      <div class="side-group">DAILY</div>
+      <a href="#/home" data-nav="home"><i>&#9679;</i>Home</a>
+
+      <div class="side-group">LEARN</div>
+      <a href="#/sheet" data-nav="sheet"><i>&#8801;</i>Sheet<span class="side-tag">LOGIC.</span></a>
+      <a href="#/cscore" data-nav="cscore"><i>&#9638;</i>CS Core</a>
+      <a href="#/skills" data-nav="skills"><i>&#10022;</i>Skills</a>
+      <a href="#/projects" data-nav="projects"><i>&#9889;</i>Projects<span class="side-tag">BUILD.</span></a>
+
+      <div class="side-group">PLAN</div>
+      <a href="#/roadmap" data-nav="roadmap"><i>&#9673;</i>Sem Overview</a>
+      <a href="#/plan" data-nav="plan"><i>&#9636;</i>Plan</a>
+      <a href="#/review" data-nav="review"><i>&#9670;</i>Review<span class="side-tag">FIELD.</span></a>
+
+      <div class="side-group">CAREER</div>
+      <a href="#/apply" data-nav="apply"><i>&#9656;</i>Apply</a>
+      <a href="#/tracker" data-nav="tracker"><i>&#9776;</i>Tracker</a>
+      <a href="#/hackathons" data-nav="hackathons"><i>&#9733;</i>Hackathons<span class="side-tag">ARENA.</span></a>
+      <a href="#/opensource" data-nav="opensource"><i>&#11041;</i>Open Source<span class="side-tag">OPEN.</span></a>
+      <a href="#/ppo" data-nav="ppo"><i>&#10023;</i>PPO &amp; Network</a>
+
+      <div class="side-group">ME</div>
+      <a href="#/content" data-nav="content"><i>&#9998;</i>Content<span class="side-tag">MAD.</span></a>
+      <a href="#/checklists" data-nav="checklists"><i>&#10003;</i>Checklists</a>
+      <a href="#/settings" data-nav="settings"><i>&#9881;</i>Settings</a>
+    </nav>
+
+    <div class="side-foot" id="sideFoot"></div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="top">
+      <button class="iconbtn ham" data-action="togglesidebar">&#9776;</button>
+      <div class="top-title" id="topTitle">Home</div>
+      <div class="top-actions">
+        <button class="iconbtn" data-action="export" title="Backup">&#8681;</button>
+        <input type="file" id="importFile" accept="application/json" hidden>
+      </div>
+    </header>
+
+    <main>
+      <section id="page-home" class="page"></section>
+      <section id="page-sheet" class="page"></section>
+      <section id="page-cscore" class="page"></section>
+      <section id="page-skills" class="page"></section>
+      <section id="page-projects" class="page"></section>
+      <section id="page-roadmap" class="page"></section>
+      <section id="page-plan" class="page"></section>
+      <section id="page-review" class="page"></section>
+      <section id="page-ppo" class="page"></section>
+      <section id="page-apply" class="page"></section>
+      <section id="page-tracker" class="page"></section>
+      <section id="page-hackathons" class="page"></section>
+      <section id="page-opensource" class="page"></section>
+      <section id="page-content" class="page"></section>
+      <section id="page-checklists" class="page"></section>
+      <section id="page-settings" class="page"></section>
+    </main>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="sheetdata.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
