@@ -2401,6 +2401,16 @@ const SHEET_DATA = [{"step":1,"title":"Learn the basics","subs":[{"title":"Thing
     h += '<button class="btn danger" data-action="reset">Sab reset</button></div>';
     h += '<div class="sub">Mahine mein 1 baar backup zaroor lo. Naya device? Wahan pehle offline file kholo, phir ye backup restore karo.</div></div>';
 
+    h += '<div class="card"><div class="card-title"><h2>Cloud sync — phone &#8596; laptop</h2><span class="tag">GitHub Gist</span></div>';
+    h += '<div class="sub">Data browser mein save hota hai — isliye phone aur laptop alag-alag rakhte hain. Cloud sync se dono devices ek jaise rahenge. Ek baar setup, phir 2 taps.</div>';
+    h += '<div class="field"><label>GitHub Personal Access Token (scope: gist)</label><input id="syncToken" type="password" placeholder="ghp_..." value="' + esc(ghToken()) + '"></div>';
+    h += '<div class="sub">Token kaise banayein: github.com/settings/tokens &#8594; "Generate new token (classic)" &#8594; sirf <b>gist</b> scope tick &#8594; copy. Token tumhare device mein hi rehta hai (koi aur nahi dekh sakta).</div>';
+    h += '<div class="row" style="margin-top:12px"><button class="btn small primary" data-action="savesync">Token save</button>';
+    h += '<button class="btn small ghost" data-action="syncpush">Push (cloud pe daalo)</button>';
+    h += '<button class="btn small ghost" data-action="syncpull">Pull (cloud se lao)</button></div>';
+    h += '<div class="d" id="syncStatus" style="margin-top:12px;font-weight:700">' + (state.lastSync ? "Last sync: " + esc(state.lastSync) : "Abhi sync nahi hua.") + "</div>";
+    h += '<div class="sub">Flow: jis device pe abhi kaam kiya hai wahan <b>PUSH</b> &#8594; doosre device pe <b>PULL</b>. Phone ke purane data ko bhi aise hi cloud pe la sakti ho (phone: Push &#8594; laptop: Pull).</div></div>';
+
     h += '<div class="card"><div class="card-title"><h2>About</h2></div>';
     h += listRow("PLATFORM", "MAD — Unfinished By Design · personal learning platform", "");
     h += listRow("PLAN", "Day " + planDay() + " · 4 Dec 2026 se graduation tak", "");
@@ -2578,6 +2588,72 @@ const SHEET_DATA = [{"step":1,"title":"Learn the basics","subs":[{"title":"Thing
     save();
   }
 
+  /* ---------- cloud sync (GitHub Gist) — phone <-> laptop ---------- */
+  function ghToken() { try { return localStorage.getItem("mad-gh-token") || ""; } catch (e) { return ""; } }
+  function setGhToken(t) { try { localStorage.setItem("mad-gh-token", t); } catch (e) {} }
+  function syncStatus(msg, good) {
+    var el = document.getElementById("syncStatus");
+    if (el) { el.textContent = msg; el.style.color = good ? "#FFC531" : ""; }
+  }
+  function ghHeaders(token) {
+    return { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" };
+  }
+  function findGist(token) {
+    return fetch("https://api.github.com/gists?per_page=100", { headers: ghHeaders(token) })
+      .then(function (r) { if (!r.ok) throw new Error("auth"); return r.json(); })
+      .then(function (list) {
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].files && list[i].files["mad-state.json"]) return list[i].id;
+        }
+        return null;
+      });
+  }
+  function syncPush() {
+    var token = ghToken();
+    if (!token) { syncStatus("Pehle token save karo (neeche)."); return; }
+    syncStatus("Push ho raha hai...");
+    var content = JSON.stringify(state, null, 2);
+    findGist(token).then(function (id) {
+      return fetch("https://api.github.com/gists" + (id ? "/" + id : ""), {
+        method: id ? "PATCH" : "POST",
+        headers: ghHeaders(token),
+        body: JSON.stringify({
+          description: "MAD \u2014 Unfinished By Design \u00b7 state backup (auto)",
+          public: false,
+          files: { "mad-state.json": { content: content } }
+        })
+      });
+    }).then(function (r) {
+      if (!r.ok) throw new Error("push");
+      state.lastSync = todayKey(); save();
+      syncStatus("\u2713 Push ho gaya! (cloud backup safe hai \u00b7 " + todayKey() + ")", true);
+    }).catch(function () {
+      syncStatus("Push fail \u2014 token check karo (gist scope hona chahiye).");
+    });
+  }
+  function syncPull() {
+    var token = ghToken();
+    if (!token) { syncStatus("Pehle token save karo (neeche)."); return; }
+    syncStatus("Pull ho raha hai...");
+    findGist(token).then(function (id) {
+      if (!id) throw new Error("none");
+      return fetch("https://api.github.com/gists/" + id, { headers: ghHeaders(token) });
+    }).then(function (r) { if (!r.ok) throw new Error("get"); return r.json(); })
+    .then(function (g) {
+      var next = JSON.parse(g.files["mad-state.json"].content);
+      if (next && next.daily) {
+        state = next;
+        if (!state.dsa.probs) state.dsa.probs = {};
+        if (!state.checks) state.checks = {};
+        ["resume", "edge", "skills", "skillsTime", "build", "cs", "li", "gh", "pf"].forEach(function (kk) { if (!state.checks[kk]) state.checks[kk] = {}; });
+        save(); route();
+        syncStatus("\u2713 Pull ho gaya \u2014 data sync! (" + todayKey() + ")", true);
+      } else throw new Error("bad");
+    }).catch(function (e) {
+      syncStatus(e && e.message === "none" ? "Cloud pe backup nahi mila \u2014 pehle doosre device se PUSH karo." : "Pull fail \u2014 token check karo.");
+    });
+  }
+
   /* ================================================================ router */
   var TITLES = {
     home: "Home", sheet: "Sheet · LOGIC.", cscore: "CS Core", skills: "Skills", projects: "Projects · BUILD.",
@@ -2732,6 +2808,14 @@ const SHEET_DATA = [{"step":1,"title":"Learn the basics","subs":[{"title":"Thing
       toast("Backup downloaded!");
     } else if (a === "import") {
       document.getElementById("importFile").click();
+    } else if (a === "savesync") {
+      var tk = ((document.getElementById("syncToken") || {}).value || "").trim();
+      if (!tk) { toast("Token daalo pehle"); return; }
+      setGhToken(tk); toast("Token save ho gaya!");
+    } else if (a === "syncpush") {
+      syncPush();
+    } else if (a === "syncpull") {
+      syncPull();
     } else if (a === "reset") {
       if (confirm("Sab data delete hoga. Sure?")) { state = seed(); save(); route(); toast("Reset done."); }
     }
