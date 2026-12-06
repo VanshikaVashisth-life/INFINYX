@@ -48,7 +48,10 @@
       dsa: { total: 0, steps: { "1": "Done", "2": "In progress" }, contests: 0, probs: {} },
       apps: [],
       mad: { day: 0, followers: 0 },
-      checks: { resume: {}, edge: {}, skills: {}, skillsTime: {}, build: {} }
+      checks: { resume: {}, edge: {}, skills: {}, skillsTime: {}, build: {} },
+      profile: { year: 2, gradYear: 2029, women: true, cgpaBand: "8" },
+      doneRem: {},
+      dismissedWelcome: false
     };
   }
   var state;
@@ -57,6 +60,8 @@
   if (!state.dsa.probs) state.dsa.probs = {};
   if (!state.checks) state.checks = {};
   ["resume", "edge", "skills", "skillsTime", "build", "cs", "li", "gh", "pf"].forEach(function (k) { if (!state.checks[k]) state.checks[k] = {}; });
+  if (!state.profile) state.profile = { year: 2, gradYear: 2029, women: true, cgpaBand: "8" };
+  if (!state.doneRem) state.doneRem = {};
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
   function dayRec(k) {
@@ -122,8 +127,8 @@
     return DATA.reminders.filter(function (r) { return r.from > c && r.from <= n; });
   }
   function nextDeadline() {
-    var pool = activeReminders().filter(function (r) { return r.type === "APPLY" || r.type === "HACKATHON"; });
-    if (!pool.length) pool = upcomingReminders().filter(function (r) { return r.type === "APPLY" || r.type === "HACKATHON"; });
+    var pool = activeReminders().filter(function (r) { return (r.type === "APPLY" || r.type === "HACKATHON") && isEligible(r.id) && !state.doneRem[r.id]; });
+    if (!pool.length) pool = upcomingReminders().filter(function (r) { return (r.type === "APPLY" || r.type === "HACKATHON") && isEligible(r.id) && !state.doneRem[r.id]; });
     if (!pool.length) return null;
     var r = pool[0];
     var p = (r.to || r.from).split("-");
@@ -137,26 +142,50 @@
     var end = new Date(+p[0], +p[1], 0);
     return Math.round((end.getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000);
   }
+  function eligFor(key) { return (DATA.eligibility || {})[key] || null; }
+  function isEligible(key) {
+    var e = eligFor(key), p = state.profile || {};
+    if (!e) return true;
+    if (e.women && p.women === false) return false;
+    if (e.yrs && p.year && e.yrs.indexOf(+p.year) < 0) return false;
+    if (e.grads && p.gradYear && e.grads.indexOf(+p.gradYear) < 0) return false;
+    if (e.cgpa && p.cgpaBand && +p.cgpaBand < e.cgpa) return false;
+    return true;
+  }
+  function currentStepInfo() {
+    var inProg = null, firstUn = null, fallback = null;
+    DATA.dsaSteps.forEach(function (s) {
+      var pg = stepProgress(s.step).split("/");
+      var dn = +pg[0] >= +pg[1];
+      var stt = (state.dsa.steps || {})[s.step] || "";
+      if (!dn && !firstUn && stt !== "Done" && stt !== "Revised") firstUn = s;
+      if (!dn && !fallback) fallback = s;
+      if (stt === "In progress" && !dn) inProg = s;
+    });
+    var cur = inProg || firstUn || fallback || DATA.dsaSteps[DATA.dsaSteps.length - 1];
+    var pg2 = stepProgress(cur.step).split("/");
+    return { step: cur, remaining: Math.max(0, +pg2[1] - +pg2[0]), done: +pg2[0] >= +pg2[1] };
+  }
   function allDeadlines() {
     var out = [];
     DATA.reminders.forEach(function (r) {
-      out.push({ from: r.from, to: r.to, title: r.task, type: r.type, link: r.link });
+      out.push({ from: r.from, to: r.to, title: r.task, type: r.type, link: r.link, key: r.id });
     });
     DATA.pipeline.forEach(function (f) {
       var s = projStats(f);
-      if (s.done < s.total) out.push({ from: f.to, to: f.to, title: "PROJECT: " + f.name + " — complete ho", type: "BUILD", link: "" });
+      if (s.done < s.total) out.push({ from: f.to, to: f.to, title: "PROJECT: " + f.name + " — complete ho", type: "BUILD", link: "", key: f.name });
     });
     DATA.hackathons.forEach(function (hk) {
       if (hk.rolling || !hk.to) return;
-      out.push({ from: hk.from || hk.to, to: hk.to, title: hk.name, type: "HACKATHON", link: hk.link });
+      out.push({ from: hk.from || hk.to, to: hk.to, title: hk.name, type: "HACKATHON", link: hk.link, key: hk.name });
     });
     (DATA.women || []).forEach(function (w) {
       if (!w.to) return;
-      out.push({ from: w.from || w.to, to: w.to, title: w.name, type: "APPLY", link: w.link });
+      out.push({ from: w.from || w.to, to: w.to, title: w.name, type: "APPLY", link: w.link, key: w.name });
     });
     (DATA.offcampus || []).forEach(function (o) {
       if (!o.to) return;
-      out.push({ from: o.from || o.to, to: o.to, title: o.name, type: "APPLY", link: o.link });
+      out.push({ from: o.from || o.to, to: o.to, title: o.name, type: "APPLY", link: o.link, key: o.name });
     });
     out.sort(function (a, b) { return a.to < b.to ? -1 : a.to > b.to ? 1 : 0; });
     return out;
@@ -450,11 +479,14 @@
     var h = head("home · daily", greet() + "! Aaj ka <span class='accent'>dent</span>.",
       esc(today) + " · LOGIC. Day " + (state.mad.day + 1) + " · Plan day " + planDay());
 
-    var sk = streak();
-    if (totalSolved() === 0 && state.apps.length === 0 && state.mad.day === 0) {
-      h += '<div class="card focus"><div class="t big-t">Welcome! Shuru kahan se karna hai?</div>';
-      h += '<div class="d">1. Neeche "Aaj ka problem" solve karo (tick karo). 2. Deadlines card mein abhi active cheezein check karo (TCS NQT, Infosys form jaise). 3. Sunday ko Review tab \u2014 app khud batayegi kaisa gaya. Bas roz 2-3 ghante, baaki system sambhal lega.</div></div>';
+    if (!state.dismissedWelcome && totalSolved() === 0 && state.apps.length === 0 && state.mad.day === 0) {
+      h += '<div class="card focus"><div class="row" style="justify-content:space-between"><div class="grow">';
+      h += '<div class="t big-t">Welcome! Shuru kahan se?</div>';
+      h += '<div class="d">1. "Aaj ka problem" solve karo (tick). 2. Neeche active kaam dekho. 3. Sunday = Review tab.</div></div>';
+      h += '<button class="btn small ghost" data-action="dismisswelcome">Got it</button></div></div>';
     }
+
+    var sk = streak();
     h += '<div class="stats3">';
     h += '<div class="stat"><div class="n">' + (sk > 2 ? "&#128293; " : "") + sk + '</div><div class="l">DSA streak</div></div>';
     h += '<div class="stat"><div class="n">' + totalSolved() + '</div><div class="l">Solved</div></div>';
@@ -462,11 +494,11 @@
     h += "</div>";
 
     var dl = nextDeadline();
-    if (dl) {
+    if (dl && isEligible(dl.r.id)) {
       h += '<div class="card tight deadline"><div class="row" style="justify-content:space-between">';
       h += '<div class="grow"><div class="m">NEXT DEADLINE · ' + (dl.days <= 7 ? "URGENT" : "coming up") + "</div>";
       h += '<div class="t">' + esc(dl.r.task) + "</div>";
-      h += '<div class="d">' + dl.days + " days left · window: " + esc(dl.r.from) + (dl.r.to !== dl.r.from ? " -> " + esc(dl.r.to) : "") + "</div></div>";
+      h += '<div class="d">' + dl.days + " days left</div></div>";
       if (dl.r.link) h += '<span class="btn small primary" data-action="openlink" data-url="' + esc(dl.r.link) + '">Apply &#8599;</span>';
       h += "</div></div>";
     }
@@ -481,61 +513,53 @@
       LINK_LABELS.forEach(function (L) {
         if (pk.p[L[0]]) h += '<span class="lchip" data-action="openlink" data-url="' + esc(pk.p[L[0]]) + '">' + L[1] + "</span>";
       });
-      h += "</div></div>";
-      h += '<div class="sub">Tick = solved. Poora sheet LEARN > Sheet mein.</div></div>';
+      h += "</div></div></div>";
     }
 
-    var act = activeReminders();
+    /* TASKS — daily + one-time deadline wale kaam */
+    var act = activeReminders().filter(function (r) { return isEligible(r.id) && !state.doneRem[r.id]; });
     var totalN = 4 + act.length, doneN = 0;
     ["dsa", "build", "career", "mad"].forEach(function (key) { if (rec.auto[key]) doneN++; });
-    act.forEach(function (rr) { if (rec.auto["r:" + rr.id]) doneN++; });
+    var ci = currentStepInfo();
     h += '<div class="card"><div class="card-title"><h2>Aaj ke tasks</h2><span class="tag">' + doneN + "/" + totalN + " done</span></div>";
     h += '<div class="bar green"><i style="width:' + Math.round((doneN / totalN) * 100) + '%"></i></div>';
-    h += '<div class="tgroup">LOGIC. · DSA</div>';
-    h += taskRow(rec, "dsa", "LOGIC.", state.week.snap.dsa, "2-3 problems · target " + (state.week.snap.target || "-") + " is hafte", null);
-    h += '<div class="tgroup">BUILD. / CAREER</div>';
+    h += taskRow(rec, "dsa", "LOGIC.", "Step " + ci.step.step + ": " + ci.step.name + " — " + ci.remaining + " problems baaki", "2-3 aaj · target " + (state.week.snap.target || "-") + " is hafte", null);
     h += taskRow(rec, "build", "BUILD.", state.week.snap.dev, "30-45 min", null);
     h += taskRow(rec, "career", "CAREER.", state.week.snap.career, "30-45 min", null);
     if (act.length) {
-      h += '<div class="tgroup">TIME-SENSITIVE · career calendar se</div>';
-      for (var i = 0; i < act.length; i++) {
-        var rr = act[i];
-        h += taskRow(rec, "r:" + rr.id, rr.type, rr.task,
-          rr.from === rr.to ? rr.from : rr.from + " se " + rr.to,
-          [rr.type, TYPE_BADGE[rr.type] || ""], rr.link);
-      }
+      h += '<div class="tgroup">DEADLINE WALE KAAM — tick = permanently done</div>';
+      act.forEach(function (rr) {
+        h += '<div class="task" data-action="remdone" data-id="' + esc(rr.id) + '">';
+        h += '<div class="box"></div>';
+        h += '<div class="txt"><b class="tagline">' + esc(rr.type) + "</b>" + esc(rr.task) + "<small>by " + esc(rr.to) + "</small></div>";
+        if (rr.link) h += '<span class="btn small primary" data-action="openlink" data-url="' + esc(rr.link) + '">Open &#8599;</span>';
+        h += "</div>";
+      });
     }
-    h += '<div class="tgroup">MAD. · daily</div>';
-    h += taskRow(rec, "mad", "FIELD.", "LOGIC. post + 1 connect + 1 problem explain", "10 min · templates ME > Content", null);
-    h += '<div class="row" style="margin-top:10px"><button class="btn small primary" data-action="todaypost">Aaj ka LOGIC. post — auto draft [Copy]</button></div>';
-    h += '<div class="row" style="margin-top:14px">';
-    h += '<button class="btn small primary" data-action="prob" data-d="1">+1 problem</button>';
+    h += taskRow(rec, "mad", "FIELD.", "LOGIC. post + 1 connect + 1 problem explain", "10 min · auto-draft neeche", null);
+    h += '<div class="row" style="margin-top:10px"><button class="btn small primary" data-action="todaypost">Aaj ka post — auto draft [Copy]</button></div>';
+    h += '<div class="field"><label>Aaj ka 1% win</label><input data-path="daily.' + k + '.win" value="' + esc(rec.win) + '" placeholder="Aaj kya jeeta?"></div>';
+    h += '<div class="row" style="margin-top:8px">';
+    h += '<button class="btn small ghost" data-action="prob" data-d="1">+1 problem</button>';
     h += '<button class="btn small ghost" data-action="prob" data-d="-1">undo</button>';
     h += '<span class="badge amber">today: ' + rec.probs + "</span></div>";
-    h += '<div class="field"><label>Aaj ka 1% win</label><input data-path="daily.' + k + '.win" value="' + esc(rec.win) + '" placeholder="Aaj kya jeeta? (post ka material)"></div>';
     h += '<div class="dotstrip">';
     for (var d = 6; d >= 0; d--) {
       var dd = new Date(); dd.setDate(dd.getDate() - d);
       var dr = state.daily[keyOf(dd)];
       h += '<div class="dot' + (dsaDone(dr) ? " on" : "") + (d === 0 ? " today" : "") + '"></div>';
     }
-    h += '<span class="dotlabel">DSA · last 7 days</span></div></div>';
+    h += '<span class="dotlabel">last 7 days</span></div></div>';
 
-    /* DEADLINES — internships + hackathons + projects + sab */
-    var all = allDeadlines(), cc = curYM();
-    var activeDl = all.filter(function (d) { return d.from <= cc && cc <= d.to; });
-    var soonDl = all.filter(function (d) { return d.from > cc; }).slice(0, 8);
-    h += '<div class="card"><div class="card-title"><h2>Deadlines — sab kuch</h2><span class="tag">internships + hackathons + projects</span></div>';
-    if (activeDl.length) {
-      h += '<div class="tgroup">ABHI ACTIVE — inhe pehle</div>';
-      activeDl.forEach(function (d) { h += deadlineRow(d); });
-    }
-    if (soonDl.length) {
-      h += '<div class="tgroup">AGLA — chronological</div>';
-      soonDl.forEach(function (d) { h += deadlineRow(d); });
-    }
-    if (!activeDl.length && !soonDl.length) h += '<div class="sub">Koi deadline nahi — head down, DSA karo.</div>';
-    h += '<div class="row" style="margin-top:12px"><a class="btn small ghost" href="#/apply">Poora calendar &#8594;</a><a class="btn small ghost" href="#/roadmap">Sem-wise roadmap &#8594;</a></div></div>';
+    /* UPCOMING — sirf aane wali (eligible), compact */
+    var c2 = curYM();
+    var soon = allDeadlines().filter(function (d) {
+      return d.from > c2 && isEligible(d.key) && !state.doneRem[d.key];
+    }).slice(0, 6);
+    h += '<div class="card"><div class="card-title"><h2>Aane wali deadlines</h2><a class="btn small ghost" href="#/apply">Poora calendar &#8594;</a></div>';
+    if (!soon.length) h += '<div class="sub">Koi deadline nahi — head down, DSA karo.</div>';
+    soon.forEach(function (d) { h += deadlineRow(d); });
+    h += "</div>";
 
     document.getElementById("page-home").innerHTML = h;
     save();
@@ -868,8 +892,9 @@
     allDeadlines().forEach(function (d) { h += deadlineRow(d); });
     h += "</div>";
 
-    h += '<div class="card"><div class="card-title"><h2>Programs &amp; windows</h2></div>';
-    DATA.apply.forEach(function (ap) {
+    h += '<div class="card"><div class="card-title"><h2>Programs &amp; windows</h2><span class="tag">tumhare profile ke hisaab se</span></div>';
+    var notEligApply = DATA.apply.filter(function (x) { return !isEligible(x.name); });
+    DATA.apply.filter(function (x) { return isEligible(x.name); }).forEach(function (ap) {
       h += '<div class="item"><div class="grow"><div class="m">' + esc(ap.window) + " · BY: " + esc(ap.by) + "</div>";
       h += '<div class="t">' + esc(ap.name) + '</div><div class="d">' + esc(ap.what) + "</div>";
       h += '<div class="d amber">' + esc(ap.strategy) + "</div></div>";
@@ -880,7 +905,7 @@
     h += "</div>";
 
     h += '<div class="card"><div class="card-title"><h2>Women-only opportunities</h2><span class="tag">researched</span></div>';
-    (DATA.women || []).forEach(function (w) {
+    (DATA.women || []).filter(function (w) { return isEligible(w.name); }).forEach(function (w) {
       h += '<div class="item"><div class="grow"><div class="m">' + esc(w.by) + "</div>";
       h += '<div class="t">' + esc(w.name) + '</div><div class="d">' + esc(w.what) + "</div></div>";
       h += '<span class="btn small ghost" data-action="openlink" data-url="' + esc(w.link) + '">Open &#8599;</span>';
@@ -890,7 +915,7 @@
     h += "</div>";
 
     h += '<div class="card"><div class="card-title"><h2>Off-campus drives — Tier-3 reality</h2><span class="tag">researched</span></div>';
-    (DATA.offcampus || []).forEach(function (o) {
+    (DATA.offcampus || []).filter(function (o) { return isEligible(o.name); }).forEach(function (o) {
       h += '<div class="item"><div class="grow"><div class="m">' + esc(o.by) + "</div>";
       h += '<div class="t">' + esc(o.name) + '</div><div class="d">' + esc(o.what) + "</div></div>";
       h += '<span class="btn small ghost" data-action="openlink" data-url="' + esc(o.link) + '">Open &#8599;</span>';
@@ -898,17 +923,27 @@
       h += "</div>";
     });
     h += '<div class="sub">Warning: koi bhi drive fees maange toh SCAM hai (TCS/Infosys kabhi fees nahi lete). Har form ke baad TPO ko inform karo.</div></div>';
+    if (notEligApply.length || (DATA.women || []).some(function (w) { return !isEligible(w.name); }) || (DATA.offcampus || []).some(function (o) { return !isEligible(o.name); })) {
+      h += "<details><summary>Aapke liye abhi eligible NAHI (reference — batch/year ke hisaab se badlega)</summary><div class='details-body'>";
+      notEligApply.forEach(function (x) { h += listRow("NOT NOW", esc(x.name), '<span class="dim">' + esc(x.what) + "</span>"); });
+      (DATA.women || []).filter(function (w) { return !isEligible(w.name); }).forEach(function (w) { h += listRow("NOT NOW", esc(w.name), '<span class="dim">' + esc(w.what) + "</span>"); });
+      (DATA.offcampus || []).filter(function (o) { return !isEligible(o.name); }).forEach(function (o) { h += listRow("NOT NOW", esc(o.name), '<span class="dim">' + esc(o.what) + "</span>"); });
+      h += "</div></details>";
+    }
 
     h += '<div class="card"><div class="card-title"><h2>Career calendar — poora timeline</h2><span class="tag">auto: abhi highlight</span></div>';
     var sorted = DATA.reminders.slice().sort(function (a, b) { return a.from < b.from ? -1 : 1; });
     var c = curYM();
     sorted.forEach(function (r) {
       var active = r.from <= c && c <= r.to;
-      h += '<div class="item' + (active ? "" : "") + '">';
-      h += '<div class="grow"><div class="m">' + esc(r.from === r.to ? r.from : r.from + " -> " + r.to) + " · " + esc(r.type) + (active ? " · ACTIVE ABHI" : "") + "</div>";
-      h += '<div class="t">' + esc(r.task) + "</div></div>";
+      var elig = isEligible(r.id);
+      var doneIt = !!state.doneRem[r.id];
+      h += '<div class="item' + (doneIt ? " done" : "") + '">';
+      h += '<div class="check' + (doneIt ? " on" : "") + '" data-action="remdone" data-id="' + esc(r.id) + '">' + (doneIt ? "&#10003;" : "") + "</div>";
+      h += '<div class="grow"><div class="m">' + esc(r.from === r.to ? r.from : r.from + " -> " + r.to) + " · " + esc(r.type) + (active ? " · ACTIVE ABHI" : "") + (elig ? "" : " · NOT ELIGIBLE (you)") + "</div>";
+      h += '<div class="t' + (doneIt ? " done" : "") + '">' + esc(r.task) + "</div></div>";
       if (r.link) h += '<span class="btn small ghost" data-action="openlink" data-url="' + esc(r.link) + '">Open &#8599;</span>';
-      if (active) h += '<span class="badge amber">NOW</span>';
+      if (active && elig) h += '<span class="badge amber">NOW</span>';
       h += "</div>";
     });
     h += "</div>";
@@ -1128,6 +1163,20 @@
     h += '<button class="btn danger" data-action="reset">Sab reset</button></div>';
     h += '<div class="sub">Mahine mein 1 baar backup zaroor lo. Naya device? Wahan pehle offline file kholo, phir ye backup restore karo.</div></div>';
 
+    h += '<div class="card"><div class="card-title"><h2>Eligibility profile</h2><span class="tag">opportunities filter</span></div>';
+    h += '<div class="sub">Ye decide karta hai ki kaunsi opportunities tumhare liye hain — app sirf wahi dikhayega jisme tum eligible ho.</div>';
+    h += '<div class="grid2"><div class="field"><label>Abhi ka year</label><select id="pfYear">';
+    [1, 2, 3, 4].forEach(function (y) { h += '<option value="' + y + '"' + (+state.profile.year === y ? " selected" : "") + ">Year " + y + "</option>"; });
+    h += '</select></div><div class="field"><label>Graduation year</label><select id="pfGrad">';
+    [2028, 2029, 2030, 2031].forEach(function (g) { h += '<option value="' + g + '"' + (+state.profile.gradYear === g ? " selected" : "") + ">" + g + "</option>"; });
+    h += '</select></div></div>';
+    h += '<div class="grid2"><div class="field"><label>Women-only opportunities chahiye?</label><select id="pfWomen">';
+    h += '<option value="yes"' + (state.profile.women !== false ? " selected" : "") + '>Haan</option><option value="no"' + (state.profile.women === false ? " selected" : "") + ">Nahi</option>";
+    h += '</select></div><div class="field"><label>CGPA band</label><select id="pfCgpa">';
+    [["6", "6-7"], ["7", "7-8"], ["8", "8+"]].forEach(function (cb) { h += '<option value="' + cb[0] + '"' + (String(state.profile.cgpaBand) === cb[0] ? " selected" : "") + ">" + cb[1] + "</option>"; });
+    h += '</select></div></div>';
+    h += '<div class="row" style="margin-top:12px"><button class="btn primary" data-action="saveprofile">Save profile</button></div></div>';
+
     h += '<div class="card"><div class="card-title"><h2>Cloud sync — phone &#8596; laptop</h2><span class="tag">GitHub Gist</span></div>';
     h += '<div class="sub">Data browser mein save hota hai — isliye phone aur laptop alag-alag rakhte hain. Cloud sync se dono devices ek jaise rahenge. Ek baar setup, phir 2 taps.</div>';
     h += '<div class="field"><label>GitHub Personal Access Token (scope: gist)</label><input id="syncToken" type="password" placeholder="ghp_..." value="' + esc(ghToken()) + '"></div>';
@@ -1161,9 +1210,9 @@
   function semCollect(i) {
     var r = SEM_RANGES[i] || ["", ""], from = r[0], to = r[1];
     var projs = DATA.pipeline.filter(function (f) { return f.from <= to && f.to >= from && projStats(f).done < projStats(f).total; });
-    var dls = allDeadlines().filter(function (d) { return d.to >= from && d.from <= to; });
+    var dls = allDeadlines().filter(function (d) { return d.to >= from && d.from <= to && isEligible(d.key) && !state.doneRem[d.key]; });
     var hacks = DATA.hackathons.filter(function (hk) { return !hk.rolling && hk.to && hk.to >= from && hk.from <= to; });
-    var women = (DATA.women || []).filter(function (w) { return w.to && w.to >= from && w.from <= to; });
+    var women = (DATA.women || []).filter(function (w) { return w.to && w.to >= from && w.from <= to && isEligible(w.name); });
     var sks = [];
     DATA.skills.forEach(function (tr) { tr.items.forEach(function (it) { if (it.from <= to && (it.to || it.from) >= from) sks.push(it.t); }); });
     return { projs: projs, dls: dls, hacks: hacks, women: women, sks: sks };
@@ -1448,6 +1497,19 @@
       if (!was) rec.auto.dsa = true;
       pickOfDay = null;
       save(); route();
+    } else if (a === "remdone") {
+      var rid = t.getAttribute("data-id");
+      state.doneRem[rid] = !state.doneRem[rid];
+      save(); route();
+    } else if (a === "dismisswelcome") {
+      state.dismissedWelcome = true; save(); renderHome();
+    } else if (a === "saveprofile") {
+      var yv = (document.getElementById("pfYear") || {}).value || "2";
+      var gv = (document.getElementById("pfGrad") || {}).value || "2029";
+      var wv = (document.getElementById("pfWomen") || {}).value || "yes";
+      var cv = (document.getElementById("pfCgpa") || {}).value || "8";
+      state.profile = { year: +yv, gradYear: +gv, women: wv === "yes", cgpaBand: cv };
+      save(); renderSettings(); toast("Profile updated — ab sirf eligible opportunities dikhengi!");
     } else if (a === "reroll") {
       pickOfDay = null; renderHome();
     } else if (a === "contest") {
