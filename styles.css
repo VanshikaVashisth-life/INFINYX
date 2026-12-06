@@ -276,3 +276,10 @@ details[open] summary{color:var(--amber);border-bottom:1px solid var(--line)}
   table{font-size:13.5px}
   .prow .pt{font-size:13.5px}
 }
+
+/* status dots (feedback) — checkbox nahi hain ye! */
+.fdot{flex:0 0 26px;width:26px;height:26px;border-radius:99px;display:flex;align-items:center;
+  justify-content:center;font-size:12px;font-weight:900}
+.fdot.good{background:#14301F;color:var(--green);border:1px solid #22563A}
+.fdot.warn{background:#33290B;color:var(--amber);border:1px solid #5B4708}
+.fdot.bad{background:#3A1414;color:var(--red);border:1px solid #4D2222}

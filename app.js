@@ -251,10 +251,12 @@
     var out = [];
     if (st.probs >= target) out.push(["good", "DSA target HIT: " + st.probs + "/" + target + " problems. Yahi pace rakhna!"]);
     else out.push(["warn", "DSA: " + st.probs + "/" + target + " (" + Math.round((100 * st.probs) / Math.max(1, target)) + "%). Thoda push — daily 2-3 minimum."]);
-    var applyWindow = activeReminders().some(function (r) { return r.type === "APPLY"; });
+    var applyWindow = activeReminders().some(function (r) {
+      return (r.type === "APPLY" || r.type === "HACKATHON") && isEligible(r.id) && !state.doneRem[r.id] && state.liveRem[r.id] !== false;
+    });
     if (st.apps > 0) out.push(["good", st.apps + " applications is hafte. Numbers game — aise hi chalte raho."]);
-    else if (applyWindow) out.push(["bad", "APPLY WINDOW chal raha hai aur is hafte 0 applications — abhi ye sabse important kaam hai. 3-5 bhejo (CAREER > Tracker)."]);
-    else out.push(["warn", "Applications: 0. Season off ho sakta hai, networking (1-2 DMs/week) kabhi band mat karo."]);
+    else if (applyWindow) out.push(["bad", "LIVE apply window chal raha hai aur is hafte 0 applications — abhi ye sabse important kaam hai. 3-5 bhejo (CAREER > Tracker)."]);
+    else out.push(["warn", "Is hafte koi LIVE application window nahi thi — theek hai. Networking (1-2 DMs/week) chalti rahe."]);
     if (st.posts >= 2) out.push(["good", "MAD: " + st.posts + " posts — consistency = compounding audience."]);
     else out.push(["warn", "MAD: sirf " + st.posts + " post(s). Ek FIELD. week-review post banta hai."]);
     if (st.streak >= 5) out.push(["good", "Streak " + st.streak + " din — solid! Yahi compound karta hai."]);
@@ -913,11 +915,13 @@
     h += monthlyChart();
     h += '<div class="sub">Har month ka total. Consistency hi trend ko upar le jaati hai — spikes nahi, line chahiye.</div></div>';
 
-    h += '<div class="card"><div class="card-title"><h2>App ki raay — auto feedback</h2></div>';
+    h += '<div class="card"><div class="card-title"><h2>App ki raay — auto feedback</h2><span class="tag">ye checkboxes nahi — status hai</span></div>';
+    h += '<div class="sub" style="margin-top:-6px">App khud tumhare pichhle 7 din ke data se analyze karke ye likhti hai — <b>green = theek</b>, <b>amber = dhyan do</b>, <b>red = action chahiye</b>.</div>';
     reviewFeedback(st, target).forEach(function (fb) {
-      var icon = fb[0] === "good" ? "&#10003;" : fb[0] === "warn" ? "!" : "&#10005;";
-      h += '<div class="item"><div class="check' + (fb[0] === "good" ? " on" : "") + '" style="cursor:default">' + icon + "</div>";
-      h += '<div class="grow"><div class="d' + (fb[0] === "bad" ? " amber" : "") + '">' + esc(fb[1]) + "</div></div></div>";
+      var cls = fb[0] === "good" ? "good" : fb[0] === "warn" ? "warn" : "bad";
+      var lbl = fb[0] === "good" ? "ACHHA HAI" : fb[0] === "warn" ? "DHYAN DO" : "ACTION CHAHIYE";
+      h += '<div class="item"><div class="fdot ' + cls + '">' + (fb[0] === "good" ? "&#10003;" : fb[0] === "warn" ? "!" : "&#10005;") + "</div>";
+      h += '<div class="grow"><div class="m">' + lbl + '</div><div class="d">' + esc(fb[1]) + "</div></div></div>";
     });
     h += "</div>";
 
@@ -1397,7 +1401,7 @@
 
     h += '<div class="card"><div class="card-title"><h2>DON\'Ts</h2></div>';
     DATA.ppo.donts.forEach(function (d) {
-      h += '<div class="item"><div class="check" style="cursor:default;background:#2A1414;border-color:#4D2222;color:#FF6B6B">&#10005;</div>';
+      h += '<div class="item"><div class="fdot bad">&#10005;</div>';
       h += '<div class="grow"><div class="d">' + esc(d) + "</div></div></div>";
     });
     h += "</div>";
