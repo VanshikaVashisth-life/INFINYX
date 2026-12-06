@@ -62,6 +62,10 @@
   ["resume", "edge", "skills", "skillsTime", "build", "cs", "li", "gh", "pf"].forEach(function (k) { if (!state.checks[k]) state.checks[k] = {}; });
   if (!state.profile) state.profile = { year: 2, gradYear: 2029, women: true, cgpaBand: "8" };
   if (!state.doneRem) state.doneRem = {};
+  if (!state.liveRem) state.liveRem = {};
+  Object.keys(DATA.liveDefaults || {}).forEach(function (k) {
+    if (state.liveRem[k] === undefined) state.liveRem[k] = DATA.liveDefaults[k];
+  });
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
   function dayRec(k) {
@@ -518,7 +522,15 @@
 
     /* TASKS — daily + one-time deadline wale kaam */
     var act = activeReminders().filter(function (r) { return isEligible(r.id) && !state.doneRem[r.id]; });
-    var totalN = 4 + act.length, doneN = 0;
+    var needsCheck = [], confirmed = [], notLive = [];
+    act.forEach(function (rr) {
+      var lv = state.liveRem[rr.id];
+      var isApp = rr.type === "APPLY" || rr.type === "HACKATHON";
+      if (isApp && lv === false) notLive.push(rr);
+      else if (isApp && lv !== true) needsCheck.push(rr);
+      else confirmed.push(rr);
+    });
+    var totalN = 4 + confirmed.length + needsCheck.length, doneN = 0;
     ["dsa", "build", "career", "mad"].forEach(function (key) { if (rec.auto[key]) doneN++; });
     var ci = currentStepInfo();
     h += '<div class="card"><div class="card-title"><h2>Aaj ke tasks</h2><span class="tag">' + doneN + "/" + totalN + " done</span></div>";
@@ -526,13 +538,36 @@
     h += taskRow(rec, "dsa", "LOGIC.", "Step " + ci.step.step + ": " + ci.step.name + " — " + ci.remaining + " problems baaki", "2-3 aaj · target " + (state.week.snap.target || "-") + " is hafte", null);
     h += taskRow(rec, "build", "BUILD.", state.week.snap.dev, "30-45 min", null);
     h += taskRow(rec, "career", "CAREER.", state.week.snap.career, "30-45 min", null);
-    if (act.length) {
+    if (confirmed.length) {
       h += '<div class="tgroup">DEADLINE WALE KAAM — tick = permanently done</div>';
-      act.forEach(function (rr) {
+      confirmed.forEach(function (rr) {
         h += '<div class="task" data-action="remdone" data-id="' + esc(rr.id) + '">';
         h += '<div class="box"></div>';
         h += '<div class="txt"><b class="tagline">' + esc(rr.type) + "</b>" + esc(rr.task) + "<small>by " + esc(rr.to) + "</small></div>";
         if (rr.link) h += '<span class="btn small primary" data-action="openlink" data-url="' + esc(rr.link) + '">Open &#8599;</span>';
+        h += "</div>";
+      });
+    }
+    if (needsCheck.length) {
+      h += '<div class="tgroup">LIVE HAI YA NAHI? — link kholke check karo, phir batayo</div>';
+      needsCheck.forEach(function (rr) {
+        h += '<div class="task" data-action="remdone" data-id="' + esc(rr.id) + '">';
+        h += '<div class="box"></div>';
+        h += '<div class="txt"><b class="tagline">' + esc(rr.type) + "</b>" + esc(rr.task) + "<small>by " + esc(rr.to) + " · expected window</small></div>";
+        h += '<div class="row"><button class="btn small ghost" data-action="openlink" data-url="' + esc(rr.link) + '">Check &#8599;</button>';
+        h += '<button class="btn small primary" data-action="liveyes" data-id="' + esc(rr.id) + '">Live hai!</button>';
+        h += '<button class="btn small danger" data-action="liveno" data-id="' + esc(rr.id) + '">Abhi nahi</button></div>';
+        h += "</div>";
+      });
+    }
+    if (notLive.length) {
+      h += '<div class="tgroup">JAB LIVE AAYE TABHI — abhi apply khula nahi</div>';
+      notLive.forEach(function (rr) {
+        h += '<div class="task" style="opacity:.55" data-action="remdone" data-id="' + esc(rr.id) + '">';
+        h += '<div class="box"></div>';
+        h += '<div class="txt"><b class="tagline">' + esc(rr.type) + " · NOT LIVE YET</b>" + esc(rr.task) + "<small>expected: " + esc(rr.from) + " · jab live ho tabhi apply karna</small></div>";
+        h += '<div class="row"><button class="btn small ghost" data-action="openlink" data-url="' + esc(rr.link) + '">Check &#8599;</button>';
+        h += '<button class="btn small primary" data-action="liveyes" data-id="' + esc(rr.id) + '">Live hai!</button></div>';
         h += "</div>";
       });
     }
@@ -1501,6 +1536,11 @@
       var rid = t.getAttribute("data-id");
       state.doneRem[rid] = !state.doneRem[rid];
       save(); route();
+      if (state.doneRem[rid]) toast("Done — permanently! Kal phir nahi dikhega.");
+    } else if (a === "liveyes") {
+      state.liveRem[t.getAttribute("data-id")] = true; save(); route(); toast("Theek hai — ab ye actionable list mein hai!");
+    } else if (a === "liveno") {
+      state.liveRem[t.getAttribute("data-id")] = false; save(); route(); toast("OK — jab live aayega tabhi dikhega.");
     } else if (a === "dismisswelcome") {
       state.dismissedWelcome = true; save(); renderHome();
     } else if (a === "saveprofile") {

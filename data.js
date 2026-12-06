@@ -210,7 +210,7 @@ const DATA = {
   /* ELIGIBILITY — key = reminder id ya opportunity ka exact naam */
   eligibility: {
     "step27": { yrs: [1, 2] },
-    "icts": { yrs: [2, 3, 4] },
+    "icts": { yrs: [3, 4] },
     "jncasr": { yrs: [2, 3, 4] },
     "nqt": { grads: [2027, 2028] },
     "infyse": { grads: [2027] },
@@ -236,7 +236,7 @@ const DATA = {
     "★ Microsoft Engage (2nd-yr women)": { women: true, yrs: [2], grads: [2029] },
     "★ Google Girl Hackathon": { women: true, grads: [2027, 2028, 2029] },
     "★ Generation Google Scholarship (APAC)": { women: true, yrs: [2, 3] },
-    "★ ICTS-TIFR Fellowship (Bengaluru)": { yrs: [2, 3, 4] },
+    "★ ICTS-TIFR Fellowship (Bengaluru)": { yrs: [3, 4] },
     "★ JNCASR SRFP (Bengaluru)": { yrs: [2, 3, 4] },
     "IIT summer research (SRFP/SFP/SURGE/UGRIA)": { yrs: [2, 3] },
     "CMU RISS / Charpak / Viterbi": { yrs: [3, 4] },
@@ -254,6 +254,16 @@ const DATA = {
     "Flipkart GRiD 9.0": { grads: [2028, 2029, 2030] },
     "HackOn with Amazon S7": { grads: [2028, 2029] },
     "Smart India Hackathon 2027": { grads: [2028, 2029, 2030] }
+  },
+
+  /* LIVE STATUS — kya abhi sach mein apply khula hai? (verified Dec 2026) */
+  liveDefaults: {
+    "step27": false,
+    "codevita": true,
+    "icts": true,
+    "jncasr": true,
+    "nqt": true,
+    "infyse": true
   },
 
   /* CAREER CALENDAR — dashboard inhe apne month mein khud inject karta hai */
