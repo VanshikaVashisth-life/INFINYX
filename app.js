@@ -66,6 +66,17 @@
   Object.keys(DATA.liveDefaults || {}).forEach(function (k) {
     if (state.liveRem[k] === undefined) state.liveRem[k] = DATA.liveDefaults[k];
   });
+  Object.keys(state.daily).forEach(function (dk) {
+    var rrec = state.daily[dk];
+    if (rrec.auto) Object.keys(rrec.auto).forEach(function (k2) {
+      if (k2.indexOf("r:") === 0 && rrec.auto[k2]) {
+        var rid2 = k2.slice(2);
+        DATA.reminders.forEach(function (r) {
+          if (r.id === rid2 && r.type === "RESUME") state.doneRem[rid2] = true;
+        });
+      }
+    });
+  });
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
   function dayRec(k) {
@@ -533,11 +544,39 @@
     var totalN = 4 + confirmed.length + needsCheck.length, doneN = 0;
     ["dsa", "build", "career", "mad"].forEach(function (key) { if (rec.auto[key]) doneN++; });
     var ci = currentStepInfo();
+    var isSunday = new Date().getDay() === 0;
+    totalN += isSunday ? 1 : 0;
+
+    /* BUILD — active project ka agla task (pipeline se, dynamic) */
+    var bProj = null;
+    DATA.pipeline.forEach(function (f) { if (!bProj && projStatus(f) === "active") bProj = f; });
+    if (!bProj) DATA.pipeline.forEach(function (f) { if (!bProj && projStatus(f) === "upcoming") bProj = f; });
+    var bNext = "Projects tab mein dekho — pipeline ready hai", bName = "Project pipeline";
+    if (bProj) {
+      bName = bProj.name;
+      var found = false;
+      bProj.phases.forEach(function (ph, pi) {
+        ph.tasks.forEach(function (tt, ti) {
+          if (!found && !state.checks.build[bProj.id + "-" + pi + "-" + ti]) { bNext = tt; found = true; }
+        });
+      });
+      if (!found) bNext = "Poora project DONE — agla project start karo!";
+    }
+
+    /* CAREER — live opportunities se dynamic */
+    var cText, cSub;
+    if (confirmed.length) { cText = confirmed.length + " LIVE opportunities neeche hain — apply/track karo"; cSub = "20-30 min"; }
+    else if (needsCheck.length) { cText = "Expected opportunities: links kholke dekho (neeche)"; cSub = "jab live aaye tabhi apply"; }
+    else { cText = "Networking: 1 connect + 1 DM + resume polish"; cSub = "15 min"; }
+
     h += '<div class="card"><div class="card-title"><h2>Aaj ke tasks</h2><span class="tag">' + doneN + "/" + totalN + " done</span></div>";
     h += '<div class="bar green"><i style="width:' + Math.round((doneN / totalN) * 100) + '%"></i></div>';
     h += taskRow(rec, "dsa", "LOGIC.", "Step " + ci.step.step + ": " + ci.step.name + " — " + ci.remaining + " problems baaki", "2-3 aaj · target " + (state.week.snap.target || "-") + " is hafte", null);
-    h += taskRow(rec, "build", "BUILD.", state.week.snap.dev, "30-45 min", null);
-    h += taskRow(rec, "career", "CAREER.", state.week.snap.career, "30-45 min", null);
+    h += taskRow(rec, "build", "BUILD.", bName + " — " + bNext, "30-45 min", null);
+    h += taskRow(rec, "career", "CAREER.", cText, cSub, null);
+    if (isSunday) {
+      h += taskRow(rec, "sunday", "SUNDAY BATCH", "GitHub weekly push + Review tab + MAD content plan", "1 ghanta · sirf Sunday ko dikhta hai", null);
+    }
     if (confirmed.length) {
       h += '<div class="tgroup">DEADLINE WALE KAAM — tick = permanently done</div>';
       confirmed.forEach(function (rr) {
@@ -548,26 +587,14 @@
         h += "</div>";
       });
     }
-    if (needsCheck.length) {
-      h += '<div class="tgroup">LIVE HAI YA NAHI? — link kholke check karo, phir batayo</div>';
-      needsCheck.forEach(function (rr) {
-        h += '<div class="task" data-action="remdone" data-id="' + esc(rr.id) + '">';
+    var expected = needsCheck.concat(notLive);
+    if (expected.length) {
+      h += '<div class="tgroup">EXPECTED — auto-check daily chal raha hai (backend)</div>';
+      expected.forEach(function (rr) {
+        h += '<div class="task" style="opacity:.6" data-action="remdone" data-id="' + esc(rr.id) + '">';
         h += '<div class="box"></div>';
-        h += '<div class="txt"><b class="tagline">' + esc(rr.type) + "</b>" + esc(rr.task) + "<small>by " + esc(rr.to) + " · expected window</small></div>";
-        h += '<div class="row"><button class="btn small ghost" data-action="openlink" data-url="' + esc(rr.link) + '">Check &#8599;</button>';
-        h += '<button class="btn small primary" data-action="liveyes" data-id="' + esc(rr.id) + '">Live hai!</button>';
-        h += '<button class="btn small danger" data-action="liveno" data-id="' + esc(rr.id) + '">Abhi nahi</button></div>';
-        h += "</div>";
-      });
-    }
-    if (notLive.length) {
-      h += '<div class="tgroup">JAB LIVE AAYE TABHI — abhi apply khula nahi</div>';
-      notLive.forEach(function (rr) {
-        h += '<div class="task" style="opacity:.55" data-action="remdone" data-id="' + esc(rr.id) + '">';
-        h += '<div class="box"></div>';
-        h += '<div class="txt"><b class="tagline">' + esc(rr.type) + " · NOT LIVE YET</b>" + esc(rr.task) + "<small>expected: " + esc(rr.from) + " · jab live ho tabhi apply karna</small></div>";
-        h += '<div class="row"><button class="btn small ghost" data-action="openlink" data-url="' + esc(rr.link) + '">Check &#8599;</button>';
-        h += '<button class="btn small primary" data-action="liveyes" data-id="' + esc(rr.id) + '">Live hai!</button></div>';
+        h += '<div class="txt"><b class="tagline">' + esc(rr.type) + " · ABHI LIVE NAHI</b>" + esc(rr.task) + "<small>expected: " + esc(rr.from) + " · live hote hi upar aa jaayegi (khud se)</small></div>";
+        if (rr.link) h += '<span class="btn small ghost" data-action="openlink" data-url="' + esc(rr.link) + '">Dekho &#8599;</span>';
         h += "</div>";
       });
     }
@@ -1693,6 +1720,16 @@
       });
     }
     route();
+    fetch("livedata.json?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).then(function (ld) {
+      if (!ld) return;
+      var changed = false;
+      Object.keys(ld).forEach(function (k) {
+        if (ld[k] && typeof ld[k].live === "boolean" && state.liveRem[k] !== ld[k].live) {
+          state.liveRem[k] = ld[k].live; changed = true;
+        }
+      });
+      if (changed) { save(); route(); }
+    }).catch(function () {});
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js").catch(function () {});
     }
