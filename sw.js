@@ -1,5 +1,5 @@
-/* MAD — service worker: offline app shell */
-var CACHE = "mad-shell-v11";
+/* MAD — service worker: NETWORK-FIRST (updates instant, offline fallback) */
+var CACHE = "mad-shell-v12";
 var ASSETS = [
   "./",
   "./index.html",
@@ -29,16 +29,15 @@ self.addEventListener("activate", function (e) {
 self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET") return;
   e.respondWith(
-    caches.match(e.request).then(function (hit) {
-      if (hit) return hit;
-      return fetch(e.request).then(function (res) {
-        if (res && res.status === 200 && res.type === "basic") {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
-        }
-        return res;
-      }).catch(function () {
-        return caches.match("./index.html");
+    fetch(e.request).then(function (res) {
+      if (res && res.status === 200 && res.type === "basic") {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+      }
+      return res;
+    }).catch(function () {
+      return caches.match(e.request).then(function (hit) {
+        return hit || caches.match("./index.html");
       });
     })
   );
