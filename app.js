@@ -1675,59 +1675,95 @@
     SHEET.forEach(function (s) { s.subs.forEach(function (sub) { sub.problems.forEach(function (p) { if (p.id === pid) found = { p: p, step: s.title, sub: sub.title }; }); }); });
     return found;
   }
+  var activeTest = 0;
+  function allProblemIds() {
+    var ids = [];
+    SHEET.forEach(function (s) { s.subs.forEach(function (sub) { sub.problems.forEach(function (p) { ids.push(p.id); }); }); });
+    return ids;
+  }
   function renderCodeArena() {
-    if (!state.codePick || !findProblem(state.codePick)) {
-      var pk0 = pickProblem();
-      state.codePick = pk0 ? pk0.p.id : SHEET[0].subs[0].problems[0].id;
-    }
-    var info = findProblem(state.codePick);
-    var rec = codeRec(state.codePick);
-    var h = head("loop. · code arena", "Code <span class='accent'>arena</span>.",
-      "TUF jaisa: question + editor + run + test cases. Code save hota hai. Run ke liye internet chahiye (Piston engine). Ctrl+Enter = run.");
-    h += navChips("loop", "codearena");
+    try {
+      if (!state.codePick || !findProblem(state.codePick)) {
+        var pk0 = pickProblem();
+        state.codePick = pk0 ? pk0.p.id : SHEET[0].subs[0].problems[0].id;
+      }
+      var info = findProblem(state.codePick);
+      var rec = codeRec(state.codePick);
+      if (activeTest >= rec.tests.length) activeTest = 0;
+      var solved = !!state.dsa.probs[state.codePick];
 
-    h += '<div class="card"><div class="card-title"><h2>Problem</h2><span class="tag">' + (info ? esc(info.step) : "") + "</span></div>";
-    h += '<div class="field"><label>Problem chuno (455 mein se)</label><select data-arena="1">';
-    SHEET.forEach(function (s) {
-      h += '<optgroup label="Step ' + s.step + ': ' + esc(s.title) + '">';
-      s.subs.forEach(function (sub) { sub.problems.forEach(function (p) {
-        h += '<option value="' + esc(p.id) + '"' + (p.id === state.codePick ? " selected" : "") + ">" + esc(p.t) + "</option>";
-      }); });
-      h += "</optgroup>";
-    });
-    h += "</select></div>";
-    if (info) {
-      h += '<div class="t big-t" style="margin-top:12px">' + esc(info.p.t) + (info.p.d ? ' <span class="diff diff-' + esc(info.p.d) + '">' + esc(info.p.d) + "</span>" : "") + "</div>";
+      var h = head("loop. · code arena", "Code <span class='accent'>arena</span>.",
+        "Left = problem. Right = code + tests. Ctrl+Enter = run. Execution Piston engine se hota hai (internet chahiye).");
+      h += navChips("loop", "codearena");
+
+      /* toolbar */
+      h += '<div class="card tight"><div class="row" style="justify-content:space-between">';
+      h += '<div class="row"><button class="btn small ghost" data-action="prevproblem">&#8249; Prev</button>';
+      h += '<select data-arena="1" style="max-width:320px">';
+      SHEET.forEach(function (s) {
+        h += '<optgroup label="Step ' + s.step + '">';
+        s.subs.forEach(function (sub) { sub.problems.forEach(function (p) {
+          h += '<option value="' + esc(p.id) + '"' + (p.id === state.codePick ? " selected" : "") + ">" + esc(p.t) + "</option>";
+        }); });
+        h += "</optgroup>";
+      });
+      h += "</select>";
+      h += '<button class="btn small ghost" data-action="nextproblem">Next &#8250;</button></div>';
+      h += '<div class="row"><button class="btn ghost" data-action="runtests">&#9654; Run</button>';
+      h += '<button class="btn primary" data-action="submitcode">Submit &#10003;</button></div></div></div>';
+
+      /* split layout */
+      h += '<div class="arena-grid">';
+      /* LEFT — problem */
+      h += '<div class="panel">';
+      h += '<div class="m">PROBLEM &#183; ' + esc(info.step) + " &#183; " + esc(info.sub) + "</div>";
+      h += '<div class="arena-title">' + esc(info.p.t) + (info.p.d ? ' <span class="diff diff-' + esc(info.p.d) + '">' + esc(info.p.d) + "</span>" : "") + "</div>";
       h += '<div class="row" style="margin-top:10px">';
       LINK_LABELS.forEach(function (L) { if (info.p[L[0]]) h += '<span class="lchip" data-action="openlink" data-url="' + esc(info.p[L[0]]) + '">' + L[1] + "</span>"; });
-      h += '<span class="btn small ' + (state.dsa.probs[info.p.id] ? "ghost" : "primary") + '" data-action="probcheck" data-id="' + esc(info.p.id) + '">' + (state.dsa.probs[info.p.id] ? "Solved ✓ — untick?" : "Mark solved ✓") + "</span></div>";
+      h += '<span class="btn small ' + (solved ? "ghost" : "primary") + '" data-action="probcheck" data-id="' + esc(info.p.id) + '">' + (solved ? "Solved ✓" : "Mark solved") + "</span></div>";
+      h += '<div class="field"><label>Statement / notes — question links se padho, key points yahan likho</label>';
+      h += '<textarea class="stmt" data-path="code.' + esc(state.codePick) + '.stmt">' + esc(rec.stmt || "") + "</textarea></div>";
+      h += '<div class="m">EXAMPLES &#183; test cases se auto</div>';
+      rec.tests.forEach(function (tc, ti) {
+        h += '<div class="example"><div class="m">Example ' + (ti + 1) + "</div>";
+        h += '<div class="d"><b>Input:</b></div><pre>' + esc(tc.inp || "(empty)") + "</pre>";
+        h += '<div class="d" style="margin-top:6px"><b>Output:</b></div><pre>' + esc(tc.exp || "(empty)") + "</pre></div>";
+      });
+      h += "</div>";
+
+      /* RIGHT — editor + tests */
+      h += '<div class="panel">';
+      h += '<div class="editor-head"><span class="tab">Tab-1</span>';
+      h += '<select data-path="code.' + esc(state.codePick) + '.lang" data-rerender="1">';
+      LANGS.forEach(function (L) { h += '<option value="' + L.id + '"' + (rec.lang === L.id ? " selected" : "") + ">" + L.label + "</option>"; });
+      h += "</select>";
+      h += '<span class="grow"></span>';
+      h += '<button class="btn small ghost" data-action="resetcode">Template</button>';
+      h += '<button class="btn small ghost" data-action="runtests">&#9654; Run</button>';
+      h += '<button class="btn small primary" data-action="submitcode">Submit &#10003;</button></div>';
+      h += '<textarea class="editor" data-path="code.' + esc(state.codePick) + '.src" spellcheck="false">' + esc(rec.src) + "</textarea>";
+      h += '<div class="testbar"><div class="m">TEST CASES</div><div class="chips">';
+      rec.tests.forEach(function (tc, ti) {
+        h += '<span class="chip' + (ti === activeTest ? " on" : "") + '" data-action="picktest" data-i="' + ti + '">Test ' + (ti + 1) + "</span>";
+      });
+      h += '<span class="chip" data-action="addtest">+ Add</span></div>';
+      var tc = rec.tests[activeTest] || { inp: "", exp: "" };
+      h += '<div class="grid2"><div class="field"><label>Input (stdin)</label><textarea data-testfield="inp" data-i="' + activeTest + '" data-pid="' + esc(state.codePick) + '" style="min-height:70px">' + esc(tc.inp || "") + "</textarea></div>";
+      h += '<div class="field"><label>Expected output</label><textarea data-testfield="exp" data-i="' + activeTest + '" data-pid="' + esc(state.codePick) + '" style="min-height:70px">' + esc(tc.exp || "") + "</textarea></div></div>";
+      h += '<div class="row"><button class="btn small danger" data-action="deltest" data-i="' + activeTest + '">Test remove</button>';
+      h += '<button class="btn small ghost" data-action="runsingle">Custom input se run</button></div>';
+      h += '<div class="field"><label>Custom input (stdin)</label><textarea id="arenaInput" style="min-height:54px"></textarea></div>';
+      h += '<div id="runOut"></div>';
+      h += "</div></div>";
+
+      document.getElementById("page-codearena").innerHTML = h;
+      save();
+    } catch (e) {
+      var el = document.getElementById("page-codearena");
+      if (el) el.innerHTML = navChips("loop", "codearena") + '<div class="card"><div class="sub">Load problem: ' + esc(e.message) + " — page refresh karo (Ctrl+Shift+R).</div></div>";
     }
-    h += '<div class="field"><label>Question / notes (link se padho, phir yahan key points)</label><textarea data-path="code.' + esc(state.codePick) + '.stmt" style="min-height:70px">' + esc(rec.stmt || "") + "</textarea></div>";
-    h += "</div>";
-
-    h += '<div class="card"><div class="card-title"><h2>Code</h2><div class="row">';
-    h += '<select data-path="code.' + esc(state.codePick) + '.lang" data-rerender="1">';
-    LANGS.forEach(function (L) { h += '<option value="' + L.id + '"' + (rec.lang === L.id ? " selected" : "") + ">" + L.label + "</option>"; });
-    h += "</select>";
-    h += '<button class="btn small ghost" data-action="resetcode">Reset template</button></div></div>';
-    h += '<textarea class="editor" data-path="code.' + esc(state.codePick) + '.src" spellcheck="false">' + esc(rec.src) + "</textarea>";
-    h += '<div class="field"><label>Custom input (stdin) — single run ke liye</label><textarea id="arenaInput" style="min-height:56px"></textarea></div>';
-    h += '<div class="row" style="margin-top:12px"><button class="btn primary" data-action="runtests">▶ Run all tests</button>';
-    h += '<button class="btn ghost" data-action="runsingle">Run (custom input)</button></div>';
-    h += '<div id="runOut"></div></div>';
-
-    h += '<div class="card"><div class="card-title"><h2>Test cases</h2><button class="btn small primary" data-action="addtest">+ Add test</button></div>';
-    rec.tests.forEach(function (tc, ti) {
-      h += '<div class="item" style="display:block"><div class="m">TEST ' + (ti + 1) + "</div>";
-      h += '<div class="grid2"><div class="field"><label>Input (stdin)</label><textarea data-testfield="inp" data-i="' + ti + '" data-pid="' + esc(state.codePick) + '" style="min-height:64px">' + esc(tc.inp || "") + "</textarea></div>";
-      h += '<div class="field"><label>Expected output</label><textarea data-testfield="exp" data-i="' + ti + '" data-pid="' + esc(state.codePick) + '" style="min-height:64px">' + esc(tc.exp || "") + "</textarea></div></div>";
-      h += '<button class="btn small danger" data-action="deltest" data-i="' + ti + '">Remove test</button></div>';
-    });
-    h += '<div class="sub">Output expected se exactly match hona chahiye (extra whitespace ignore hota hai). Example cases TUF/LC links se copy kar sakti ho.</div></div>';
-
-    document.getElementById("page-codearena").innerHTML = h;
-    save();
   }
+
   function pistonRun(src, lang, stdin) {
     var L = { id: "c++", name: "main.cpp" };
     LANGS.forEach(function (x) { if (x.id === lang) L = x; });
@@ -1740,7 +1776,7 @@
   function normOut(s) {
     return String(s || "").replace(/\r/g, "").split("\n").map(function (l) { return l.replace(/\s+$/, ""); }).join("\n").trim();
   }
-  function runTests(single) {
+  function runTests(single, andSubmit) {
     var pid = state.codePick, rec = codeRec(pid);
     var out = document.getElementById("runOut");
     if (out) out.innerHTML = '<div class="sub">Run ho raha hai... (Piston engine)</div>';
@@ -1776,6 +1812,20 @@
         if (r.exp !== null && r.exp !== undefined) hh += '<div class="d" style="margin-top:8px"><b>Expected:</b></div><div class="tpl">' + esc(r.exp) + "</div>";
         hh += "</div>";
       });
+      if (andSubmit && real.length && real.every(function (r) { return r.pass; })) {
+        var info2 = findProblem(state.codePick);
+        if (info2 && !state.dsa.probs[state.codePick]) {
+          state.dsa.probs[state.codePick] = true;
+          state.dsa.total = Math.max(0, state.dsa.total + 1);
+          var recS = dayRec(todayKey());
+          recS.probs = (recS.probs || 0) + 1;
+          recS.auto.dsa = true;
+          save();
+          toast("SUBMIT PASSED ✓ — problem solved! Sheet mein tick ho gaya.");
+        } else {
+          toast("SUBMIT PASSED ✓ — already solved tha!");
+        }
+      }
       if (out) out.innerHTML = hh;
     });
   }
@@ -1825,6 +1875,73 @@
     hackathons: renderHackathons, opensource: renderOpensource, content: renderContent,
     checklists: renderChecklists, settings: renderSettings
   };
+  var NAV_TREE = [
+    { icon: "&#9679;", label: "Home", href: "#/home", key: "home" },
+    { group: "LEARN" },
+    { icon: "&#8734;", label: "Learn", children: [
+      { label: "Sheet", href: "#/sheet", key: "sheet" },
+      { label: "Code Arena", href: "#/codearena", key: "codearena" },
+      { label: "CS Core", href: "#/cscore", key: "cscore" },
+      { label: "ML & AIML", href: "#/aiml", key: "aiml" },
+      { label: "GenAI", href: "#/genai", key: "genai" },
+      { label: "Agentic AI", href: "#/agents", key: "agents" },
+      { label: "RAG", href: "#/rag", key: "rag" },
+      { label: "Sys Design", href: "#/sysd", key: "sysd" },
+      { label: "HR", href: "#/hrprep", key: "hrprep" }
+    ]},
+    { icon: "&#9889;", label: "Build", children: [
+      { label: "Projects", href: "#/projects", key: "projects" },
+      { label: "Skills", href: "#/skills", key: "skills" }
+    ]},
+    { group: "GROW" },
+    { icon: "&#9656;", label: "Career", children: [
+      { label: "Apply", href: "#/apply", key: "apply" },
+      { label: "Prep", href: "#/prep", key: "prep" },
+      { label: "Tracker", href: "#/tracker", key: "tracker" },
+      { label: "PPO & Network", href: "#/ppo", key: "ppo" }
+    ]},
+    { icon: "&#9733;", label: "Events", children: [
+      { label: "Hackathons", href: "#/hackathons", key: "hackathons" },
+      { label: "Open Source", href: "#/opensource", key: "opensource" }
+    ]},
+    { group: "PLAN & ME" },
+    { icon: "&#9636;", label: "Plan", children: [
+      { label: "Roadmap", href: "#/roadmap", key: "roadmap" },
+      { label: "Plan", href: "#/plan", key: "plan" },
+      { label: "Review", href: "#/review", key: "review" }
+    ]},
+    { icon: "&#9998;", label: "Me", children: [
+      { label: "Content", href: "#/content", key: "content" },
+      { label: "Checklists", href: "#/checklists", key: "checklists" },
+      { label: "Settings", href: "#/settings", key: "settings" }
+    ]}
+  ];
+  var navOpen = {};
+  function renderSideNav(activeKey) {
+    var el = document.getElementById("sideNav");
+    if (!el) return;
+    var h = "";
+    NAV_TREE.forEach(function (item, gi) {
+      if (item.group) { h += '<div class="side-group">' + esc(item.group) + "</div>"; return; }
+      if (!item.children) {
+        h += '<a class="side-item' + (activeKey === item.key ? " active" : "") + '" href="' + item.href + '"><i>' + item.icon + "</i>" + esc(item.label) + "</a>";
+        return;
+      }
+      var hasActive = item.children.some(function (c) { return c.key === activeKey; });
+      var open = navOpen[gi] === undefined ? hasActive : navOpen[gi];
+      h += '<div class="side-parent' + (hasActive ? " active-parent" : "") + '" data-action="navtoggle" data-g="' + gi + '">';
+      h += "<i>" + item.icon + "</i>" + esc(item.label) + '<span class="chev2">' + (open ? "&#9652;" : "&#9662;") + "</span></div>";
+      if (open) {
+        h += '<div class="side-children">';
+        item.children.forEach(function (c) {
+          h += '<a class="side-item child' + (activeKey === c.key ? " active" : "") + '" href="' + c.href + '">' + esc(c.label) + "</a>";
+        });
+        h += "</div>";
+      }
+    });
+    el.innerHTML = h;
+  }
+
   var PAGE_GROUP = { sheet: "loop", codearena: "loop", cscore: "loop", aiml: "loop", genai: "loop", agents: "loop", rag: "loop", sysd: "loop", hrprep: "loop", projects: "forge", skills: "forge", apply: "career", prep: "career", tracker: "career", ppo: "career", roadmap: "plan", plan: "plan", review: "plan", content: "me", checklists: "me", settings: "me" };
   function route() {
     var name = (location.hash || "#/home").replace("#/", "").split("?")[0];
@@ -1840,7 +1957,11 @@
     if (tt) tt.textContent = TITLES[name] || "INFINYX";
     var sf = document.getElementById("sideFoot");
     if (sf) sf.innerHTML = '<div class="fl">&#128293; streak <b>' + streak() + '</b> din</div><div class="fl">plan day <b>' + planDay() + "</b></div>";
-    RENDER[name]();
+    try { RENDER[name](); } catch (e) {
+      var errEl = document.getElementById("page-" + name) || document.getElementById("page-track");
+      if (errEl) errEl.innerHTML = '<div class="card"><div class="sub">Load issue: ' + esc(e.message) + " — Ctrl+Shift+R se refresh karo.</div></div>";
+    }
+    renderSideNav(name);
     var pgEl = document.getElementById("page-" + name) || document.getElementById("page-track");
     if (pgEl && PAGE_GROUP[name] && pgEl.insertAdjacentHTML) {
       pgEl.insertAdjacentHTML("afterbegin", navChips(PAGE_GROUP[name], name));
@@ -1936,6 +2057,22 @@
       timerRunning = false; timerSec = 1500;
       if (timerIv) { clearInterval(timerIv); timerIv = null; }
       renderHome();
+    } else if (a === "navtoggle") {
+      var gi = +t.getAttribute("data-g");
+      var curOpen = navOpen[gi] === undefined ? true : navOpen[gi];
+      navOpen[gi] = !curOpen;
+      renderSideNav((location.hash || "").replace("#/", "").split("?")[0]);
+    } else if (a === "picktest") {
+      activeTest = +t.getAttribute("data-i"); renderCodeArena();
+    } else if (a === "prevproblem" || a === "nextproblem") {
+      var ids2 = allProblemIds(), idx2 = ids2.indexOf(state.codePick);
+      idx2 += (a === "nextproblem" ? 1 : -1);
+      if (idx2 < 0) idx2 = ids2.length - 1;
+      if (idx2 >= ids2.length) idx2 = 0;
+      state.codePick = ids2[idx2]; activeTest = 0;
+      renderCodeArena();
+    } else if (a === "submitcode") {
+      runTests(false, true);
     } else if (a === "runtests") {
       runTests(false);
     } else if (a === "runsingle") {
