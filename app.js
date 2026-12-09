@@ -1635,8 +1635,174 @@
     });
   }
 
+  /* ================= NAV CHIPS (verticals ke sub-tabs) ================= */
+  var NAV_CHIPS = {
+    loop: [["sheet", "Sheet"], ["codearena", "Code Arena"], ["cscore", "CS Core"], ["aiml", "ML & AIML"], ["genai", "GenAI"], ["agents", "Agents"], ["rag", "RAG"], ["sysd", "Sys Design"], ["hrprep", "HR"]],
+    forge: [["projects", "Projects"], ["skills", "Skills"]],
+    career: [["apply", "Apply"], ["prep", "Prep"], ["tracker", "Tracker"], ["ppo", "PPO & Network"]],
+    plan: [["roadmap", "Roadmap"], ["plan", "Plan"], ["review", "Review"]],
+    me: [["content", "Content"], ["checklists", "Checklists"], ["settings", "Settings"]]
+  };
+  function navChips(group, active) {
+    var items = NAV_CHIPS[group] || [];
+    var h = '<div class="chips subnav">';
+    items.forEach(function (it) {
+      h += '<a class="chip' + (active === it[0] ? " on" : "") + '" href="#/' + it[0] + '">' + esc(it[1]) + "</a>";
+    });
+    return h + "</div>";
+  }
+
+  /* ================= CODE ARENA — TUF-style practice ================= */
+  var LANGS = [
+    { id: "c++", label: "C++ 17", name: "main.cpp" },
+    { id: "python", label: "Python 3", name: "main.py" },
+    { id: "java", label: "Java", name: "Main.java" },
+    { id: "javascript", label: "JavaScript", name: "main.js" }
+  ];
+  var TEMPLATES = {
+    "c++": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false); cin.tie(nullptr);\n    // your code here\n    return 0;\n}\n",
+    "python": "import sys\ninput = sys.stdin.readline\n\n# your code here\n\ndef main():\n    pass\n\nif __name__ == '__main__':\n    main()\n",
+    "java": "import java.util.*;\nimport java.io.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner sc = new Scanner(System.in);\n        // your code here\n    }\n}\n",
+    "javascript": "const readline = require('readline');\nconst rl = readline.createInterface({ input: process.stdin });\nconst lines = [];\nrl.on('line', (l) => lines.push(l));\nrl.on('close', () => {\n    // your code here\n});\n"
+  };
+  function codeRec(pid) {
+    if (!state.code) state.code = {};
+    if (!state.code[pid]) state.code[pid] = { lang: "c++", src: TEMPLATES["c++"], stmt: "", tests: [{ inp: "", exp: "" }] };
+    return state.code[pid];
+  }
+  function findProblem(pid) {
+    var found = null;
+    SHEET.forEach(function (s) { s.subs.forEach(function (sub) { sub.problems.forEach(function (p) { if (p.id === pid) found = { p: p, step: s.title, sub: sub.title }; }); }); });
+    return found;
+  }
+  function renderCodeArena() {
+    if (!state.codePick || !findProblem(state.codePick)) {
+      var pk0 = pickProblem();
+      state.codePick = pk0 ? pk0.p.id : SHEET[0].subs[0].problems[0].id;
+    }
+    var info = findProblem(state.codePick);
+    var rec = codeRec(state.codePick);
+    var h = head("loop. · code arena", "Code <span class='accent'>arena</span>.",
+      "TUF jaisa: question + editor + run + test cases. Code save hota hai. Run ke liye internet chahiye (Piston engine). Ctrl+Enter = run.");
+    h += navChips("loop", "codearena");
+
+    h += '<div class="card"><div class="card-title"><h2>Problem</h2><span class="tag">' + (info ? esc(info.step) : "") + "</span></div>";
+    h += '<div class="field"><label>Problem chuno (455 mein se)</label><select data-arena="1">';
+    SHEET.forEach(function (s) {
+      h += '<optgroup label="Step ' + s.step + ': ' + esc(s.title) + '">';
+      s.subs.forEach(function (sub) { sub.problems.forEach(function (p) {
+        h += '<option value="' + esc(p.id) + '"' + (p.id === state.codePick ? " selected" : "") + ">" + esc(p.t) + "</option>";
+      }); });
+      h += "</optgroup>";
+    });
+    h += "</select></div>";
+    if (info) {
+      h += '<div class="t big-t" style="margin-top:12px">' + esc(info.p.t) + (info.p.d ? ' <span class="diff diff-' + esc(info.p.d) + '">' + esc(info.p.d) + "</span>" : "") + "</div>";
+      h += '<div class="row" style="margin-top:10px">';
+      LINK_LABELS.forEach(function (L) { if (info.p[L[0]]) h += '<span class="lchip" data-action="openlink" data-url="' + esc(info.p[L[0]]) + '">' + L[1] + "</span>"; });
+      h += '<span class="btn small ' + (state.dsa.probs[info.p.id] ? "ghost" : "primary") + '" data-action="probcheck" data-id="' + esc(info.p.id) + '">' + (state.dsa.probs[info.p.id] ? "Solved ✓ — untick?" : "Mark solved ✓") + "</span></div>";
+    }
+    h += '<div class="field"><label>Question / notes (link se padho, phir yahan key points)</label><textarea data-path="code.' + esc(state.codePick) + '.stmt" style="min-height:70px">' + esc(rec.stmt || "") + "</textarea></div>";
+    h += "</div>";
+
+    h += '<div class="card"><div class="card-title"><h2>Code</h2><div class="row">';
+    h += '<select data-path="code.' + esc(state.codePick) + '.lang" data-rerender="1">';
+    LANGS.forEach(function (L) { h += '<option value="' + L.id + '"' + (rec.lang === L.id ? " selected" : "") + ">" + L.label + "</option>"; });
+    h += "</select>";
+    h += '<button class="btn small ghost" data-action="resetcode">Reset template</button></div></div>';
+    h += '<textarea class="editor" data-path="code.' + esc(state.codePick) + '.src" spellcheck="false">' + esc(rec.src) + "</textarea>";
+    h += '<div class="field"><label>Custom input (stdin) — single run ke liye</label><textarea id="arenaInput" style="min-height:56px"></textarea></div>';
+    h += '<div class="row" style="margin-top:12px"><button class="btn primary" data-action="runtests">▶ Run all tests</button>';
+    h += '<button class="btn ghost" data-action="runsingle">Run (custom input)</button></div>';
+    h += '<div id="runOut"></div></div>';
+
+    h += '<div class="card"><div class="card-title"><h2>Test cases</h2><button class="btn small primary" data-action="addtest">+ Add test</button></div>';
+    rec.tests.forEach(function (tc, ti) {
+      h += '<div class="item" style="display:block"><div class="m">TEST ' + (ti + 1) + "</div>";
+      h += '<div class="grid2"><div class="field"><label>Input (stdin)</label><textarea data-testfield="inp" data-i="' + ti + '" data-pid="' + esc(state.codePick) + '" style="min-height:64px">' + esc(tc.inp || "") + "</textarea></div>";
+      h += '<div class="field"><label>Expected output</label><textarea data-testfield="exp" data-i="' + ti + '" data-pid="' + esc(state.codePick) + '" style="min-height:64px">' + esc(tc.exp || "") + "</textarea></div></div>";
+      h += '<button class="btn small danger" data-action="deltest" data-i="' + ti + '">Remove test</button></div>';
+    });
+    h += '<div class="sub">Output expected se exactly match hona chahiye (extra whitespace ignore hota hai). Example cases TUF/LC links se copy kar sakti ho.</div></div>';
+
+    document.getElementById("page-codearena").innerHTML = h;
+    save();
+  }
+  function pistonRun(src, lang, stdin) {
+    var L = { id: "c++", name: "main.cpp" };
+    LANGS.forEach(function (x) { if (x.id === lang) L = x; });
+    return fetch("https://emkc.org/api/v2/piston/execute", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ language: L.id, version: "*", files: [{ name: L.name, content: src }], stdin: stdin || "" })
+    }).then(function (r) { return r.json(); });
+  }
+  function normOut(s) {
+    return String(s || "").replace(/\r/g, "").split("\n").map(function (l) { return l.replace(/\s+$/, ""); }).join("\n").trim();
+  }
+  function runTests(single) {
+    var pid = state.codePick, rec = codeRec(pid);
+    var out = document.getElementById("runOut");
+    if (out) out.innerHTML = '<div class="sub">Run ho raha hai... (Piston engine)</div>';
+    var stdin = single ? ((document.getElementById("arenaInput") || {}).value || "") : null;
+    var tests = single ? [{ inp: stdin, exp: null }] : rec.tests;
+    var results = [];
+    var chain = Promise.resolve();
+    tests.forEach(function (tc, ti) {
+      chain = chain.then(function () {
+        return pistonRun(rec.src, rec.lang, tc.inp || "").then(function (res) {
+          var compileErr = res.compile && res.compile.stderr;
+          var stdout = res.run ? res.run.stdout : "";
+          var stderr = (res.run && res.run.stderr) || compileErr || "";
+          var code = res.run ? res.run.code : 1;
+          var pass = (tc.exp === null || tc.exp === undefined) ? null : (normOut(stdout) === normOut(tc.exp) && code === 0 && !compileErr);
+          results.push({ ti: ti, pass: pass, stdout: stdout, stderr: stderr, exp: tc.exp });
+        }).catch(function () {
+          results.push({ ti: ti, pass: false, stdout: "", stderr: "Network/engine error — internet connection check karo.", exp: tc.exp });
+        });
+      });
+    });
+    chain.then(function () {
+      var hh = "";
+      var real = results.filter(function (r) { return r.pass !== null; });
+      var allPass = real.length > 0 && real.every(function (r) { return r.pass; });
+      var verdict = single ? "OUTPUT" : (allPass ? "ALL TESTS PASSED" : real.length ? "KUCH TESTS FAIL" : "NO TESTS");
+      hh += '<div class="item"><div class="grow"><div class="t">' + verdict + (allPass ? " ✓" : "") + "</div></div>";
+      hh += '<span class="badge ' + (allPass ? "green" : single ? "" : "red") + '">' + (single ? "custom run" : results.filter(function (r) { return r.pass === true; }).length + "/" + real.length + " passed") + "</span></div>";
+      results.forEach(function (r) {
+        hh += '<div class="item" style="display:block"><div class="m">TEST ' + (r.ti + 1) + " · " + (r.pass === null ? "OUTPUT" : r.pass ? "PASS" : "FAIL") + "</div>";
+        if (r.stderr) hh += '<div class="d amber" style="margin-top:6px">Error: ' + esc(String(r.stderr).slice(0, 500)) + "</div>";
+        hh += '<div class="d" style="margin-top:6px"><b>Output:</b></div><div class="tpl">' + esc(r.stdout || "(empty)") + "</div>";
+        if (r.exp !== null && r.exp !== undefined) hh += '<div class="d" style="margin-top:8px"><b>Expected:</b></div><div class="tpl">' + esc(r.exp) + "</div>";
+        hh += "</div>";
+      });
+      if (out) out.innerHTML = hh;
+    });
+  }
+
+  /* ================= OPPORTUNITY PREP ================= */
+  function renderPrep() {
+    var h = head("career · prep", "Apply <span class='accent'>prep</span>.",
+      "Har opportunity ka poora sach: kaise hota hai, kya padhna hai, kya tips. Dashboard saaf — sab kuch yahan hai.");
+    h += navChips("career", "prep");
+    DATA.prep.forEach(function (g) {
+      h += "<details><summary>" + esc(g.name) + " &#183; " + esc(g.when) + "</summary><div class='details-body'>";
+      h += '<div class="tgroup">PROCESS — kaise hota hai</div>';
+      g.rounds.forEach(function (r2, i2) { h += listRow("ROUND " + (i2 + 1), esc(r2), ""); });
+      h += '<div class="tgroup">KYA PADHNA HAI</div>';
+      g.study.forEach(function (s2) { h += listRow("", esc(s2), ""); });
+      h += '<div class="tgroup">TIPS</div>';
+      g.tips.forEach(function (tp2) { h += listRow("", esc(tp2), ""); });
+      h += "</div></details>";
+    });
+    h += '<div class="sub">Aur kisi opportunity ka prep chahiye toh bolo — add kar deti hoon!</div>';
+    document.getElementById("page-prep").innerHTML = h;
+    save();
+  }
+
   /* ================================================================ router */
   var TITLES = {
+    codearena: "Code Arena", prep: "Apply Prep",
     aiml: "ML & AIML", genai: "Generative AI", agents: "Agentic AI", rag: "RAG Engineering",
     sysd: "System Design + LLD", hrprep: "HR & Behavioral",
     home: "Home", sheet: "Sheet · LOOP.", cscore: "CS Core", skills: "Skills", projects: "Projects · FORGE.",
@@ -1646,6 +1812,8 @@
     checklists: "Checklists", settings: "Settings"
   };
   var RENDER = {
+    codearena: renderCodeArena,
+    prep: renderPrep,
     aiml: function () { renderTrack("aiml"); },
     genai: function () { renderTrack("genai"); },
     agents: function () { renderTrack("agents"); },
@@ -1657,6 +1825,7 @@
     hackathons: renderHackathons, opensource: renderOpensource, content: renderContent,
     checklists: renderChecklists, settings: renderSettings
   };
+  var PAGE_GROUP = { sheet: "loop", codearena: "loop", cscore: "loop", aiml: "loop", genai: "loop", agents: "loop", rag: "loop", sysd: "loop", hrprep: "loop", projects: "forge", skills: "forge", apply: "career", prep: "career", tracker: "career", ppo: "career", roadmap: "plan", plan: "plan", review: "plan", content: "me", checklists: "me", settings: "me" };
   function route() {
     var name = (location.hash || "#/home").replace("#/", "").split("?")[0];
     if (!RENDER[name]) name = "home";
@@ -1672,6 +1841,10 @@
     var sf = document.getElementById("sideFoot");
     if (sf) sf.innerHTML = '<div class="fl">&#128293; streak <b>' + streak() + '</b> din</div><div class="fl">plan day <b>' + planDay() + "</b></div>";
     RENDER[name]();
+    var pgEl = document.getElementById("page-" + name) || document.getElementById("page-track");
+    if (pgEl && PAGE_GROUP[name] && pgEl.insertAdjacentHTML) {
+      pgEl.insertAdjacentHTML("afterbegin", navChips(PAGE_GROUP[name], name));
+    }
     window.scrollTo(0, 0);
   }
 
@@ -1763,6 +1936,20 @@
       timerRunning = false; timerSec = 1500;
       if (timerIv) { clearInterval(timerIv); timerIv = null; }
       renderHome();
+    } else if (a === "runtests") {
+      runTests(false);
+    } else if (a === "runsingle") {
+      runTests(true);
+    } else if (a === "addtest") {
+      codeRec(state.codePick).tests.push({ inp: "", exp: "" });
+      renderCodeArena();
+    } else if (a === "deltest") {
+      codeRec(state.codePick).tests.splice(+t.getAttribute("data-i"), 1);
+      renderCodeArena();
+    } else if (a === "resetcode") {
+      var rc = codeRec(state.codePick);
+      rc.src = TEMPLATES[rc.lang] || TEMPLATES["c++"];
+      renderCodeArena(); toast("Template reset.");
     } else if (a === "reroll") {
       pickOfDay = null; renderHome();
     } else if (a === "contest") {
@@ -1882,6 +2069,15 @@
 
   document.addEventListener("change", function (ev) {
     var t = ev.target;
+    if (t && t.getAttribute && t.getAttribute("data-arena") === "1") {
+      state.codePick = t.value; renderCodeArena(); return;
+    }
+    if (t && t.getAttribute && t.getAttribute("data-testfield")) {
+      var pid2 = t.getAttribute("data-pid"), i2 = +t.getAttribute("data-i"), f2 = t.getAttribute("data-testfield");
+      var rec2 = codeRec(pid2);
+      if (rec2.tests[i2]) rec2.tests[i2][f2] = t.value;
+      save(); return;
+    }
     if (t && t.getAttribute && t.getAttribute("data-path")) {
       setPath(state, t.getAttribute("data-path"), t.value);
       save();
@@ -1925,6 +2121,12 @@
     }).catch(function () {});
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js").catch(function () {});
+    }
+  });
+
+  document.addEventListener("keydown", function (ev) {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter" && (location.hash || "").indexOf("codearena") >= 0) {
+      ev.preventDefault(); runTests(false);
     }
   });
 

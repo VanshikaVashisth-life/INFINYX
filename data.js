@@ -490,6 +490,117 @@ const DATA = {
     }
   ],
 
+  /* OPPORTUNITY PREP — kya padhna hai, kaise kya hota hai (alag tab, dashboard saaf) */
+  prep: [
+    { name: "Google STEP / SWE Intern", when: "Apply: Aug-Oct (SWE) / Nov-Dec (STEP)", rounds: [
+      "Resume screening (CGPA + projects + DSA signal)",
+      "Online assessment: 2 DSA problems, 90 min (LC medium)",
+      "Technical interview 1: DSA (45 min, medium-hard)",
+      "Technical interview 2: DSA + Googleyness (45 min)",
+      "Hiring committee review"
+    ], study: [
+      "A2Z Steps 3-16 complete (arrays se DP tak) — LC medium 250+",
+      "Patterns: sliding window, binary search, trees, graphs, DP",
+      "Communication: approach bolte hue solve karo (voice-out-loud practice)",
+      "Googleyness: teamwork STAR stories ready rakho"
+    ], tips: [
+      "Har problem mein: clarify -> approach -> code -> test -> optimize",
+      "2-3 mock interviews zaroor (Pramp/peers) before the real one",
+      "Resume projects ke architecture khud explain kar sako aise ready rakho"
+    ] },
+    { name: "Microsoft Engage (2nd-yr women)", when: "Registration: ~April", rounds: [
+      "Resume screening (CGPA 6+, no backlogs)",
+      "Test 1: MCQ — DSA, debugging, C++, logical reasoning",
+      "Test 2: maths puzzle / descriptive",
+      "4-week mentorship + project",
+      "Final: direct SWE intern interview ya internship (performance pe)"
+    ], study: [
+      "A2Z Steps 1-7 strong (basics + arrays + LL + recursion)",
+      "MCQ practice: output-based C++, OOP, time complexity",
+      "Aptitude: series, puzzles, probability basics",
+      "Project pitch ready rakho (InterviewOS jaisa)"
+    ], tips: [
+      "Registration April mein TURANT bharo — sirf 2nd-year women ke liye, one-time chance",
+      "Mentorship phase mein visible raho — wahi interview ka raasta hai"
+    ] },
+    { name: "TCS CodeVita", when: "Season ~Nov-Dec (pre-qualifier)", rounds: [
+      "Round 1 (3 hrs): 6 problems, C/C++/Java/Python only",
+      "MockVita (practice round)",
+      "Grand finale: live contest"
+    ], study: [
+      "CP-style DSA: sorting, greedy, strings, number theory, backtracking",
+      "Speed practice: purani CodeVita problems solve karo",
+      "Time management: easy problems pehle, 30 min rule"
+    ], tips: [
+      "Top performers ko TCS hiring interview ka shortcut",
+      "Eligibility: 2027-2030 grads — tum eligible ho!"
+    ] },
+    { name: "TCS iON NQT / Off-campus drives", when: "Cycles year-round (paid NQT ₹599-999)", rounds: [
+      "Cognitive: verbal + reasoning + numerical (120 min)",
+      "IT: coding + CS MCQs (varies)",
+      "Interview: technical + HR"
+    ], study: [
+      "Aptitude daily 30 min (percentages, series, P&C)",
+      "CS core MCQs: OS/DBMS/OOP (CS Core tab!)",
+      "Coding: 2 problems in 60 min speed practice",
+      "TCS NextStep profile pehle se banao"
+    ], tips: [
+      "Score 2 saal valid rehta hai — ek baar do, multiple drives mein use",
+      "60% / 6.0 CGPA usual cutoff — resume mein sahi likho"
+    ] },
+    { name: "HackWithInfy (Infosys)", when: "Registration ~Feb (pre-final year)", rounds: [
+      "Coding round 1 (3 hrs) + Round 2 (3 hrs) — DSA",
+      "Grand Finale: 40-hour hackathon (top 100)",
+      "Power Programmer / DSE roles pipeline"
+    ], study: [
+      "LC medium-hard: graphs, DP, trees — 150+ problems",
+      "Speed: 2 medium in 60 min",
+      "Hackathon skills: MVP scope + demo (ORBIT tab!)"
+    ], tips: [
+      "TPO ke through registration — Feb mein link maangwao",
+      "Finale mein idea + demo matter karta hai sirf code nahi"
+    ] },
+    { name: "GSoC (BEYOND tab se linked)", when: "Proposals: March", rounds: [
+      "Org selection + contribution period (Feb-Mar)",
+      "Proposal + mentor feedback",
+      "Selection -> coding period (May-Aug)"
+    ], study: [
+      "Git/GitHub mastery + ek org ki codebase samajhna",
+      "Proposal writing: goals, timeline, deliverables",
+      "Ek tech stack deep (C++/Python/JS)"
+    ], tips: [
+      "Mentor se PEHLE baat = sabse bada factor",
+      "Rejected? Free feedback — agle saal record ke saath wapas"
+    ] },
+    { name: "Hackathons general (SIH, Imagine Cup, ORBIT)", when: "Year-round", rounds: [
+      "Registration + idea submission",
+      "MVP build (24-48 hrs)",
+      "Demo + judging"
+    ], study: [
+      "20/60/20 rule: problem selection, build, demo",
+      "Pitch practice: 3-min demo video",
+      "Tech: one stack fast build karne ki aadat"
+    ], tips: [
+      "Demo bekar = project bekar — practice karo",
+      "Team: builder + designer + pitcher (ORBIT tab mein formula)"
+    ] },
+    { name: "Technical Interviews (generic)", when: "Placement season + internships", rounds: [
+      "OA: 2 DSA problems (60-90 min) + MCQs",
+      "Tech round 1: DSA + CS core (OS/DBMS/CN/OOP)",
+      "Tech round 2: projects deep-dive + LLD",
+      "HR: STAR stories + why-us"
+    ], study: [
+      "DSA: 650+ problems + revision (Striver 79)",
+      "CS Core tab: OS/DBMS/CN/OOP — interviews ka 30%",
+      "Projects: 15-min architecture explanation ready",
+      "HR tab: STAR stories bank"
+    ], tips: [
+      "Approach loud bolo — silence = rejection risk",
+      "Har round ke baad feedback note karo (review tab mein)",
+      "Mock interviews: mahine mein 1, season mein weekly"
+    ] }
+  ],
+
   /* ELIGIBILITY — key = reminder id ya opportunity ka exact naam */
   eligibility: {
     "step27": { yrs: [1, 2] },
