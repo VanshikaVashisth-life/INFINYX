@@ -62,6 +62,7 @@
   ["resume", "edge", "skills", "skillsTime", "build", "cs", "li", "gh", "pf", "tracks"].forEach(function (k) { if (!state.checks[k]) state.checks[k] = {}; });
   if (!state.profile) state.profile = { year: 2, gradYear: 2029, women: true, cgpaBand: "8" };
   if (!state.doneRem) state.doneRem = {};
+  if (!state.notes) state.notes = {};
   if (!state.liveRem) state.liveRem = {};
   Object.keys(DATA.liveDefaults || {}).forEach(function (k) {
     if (state.liveRem[k] === undefined) state.liveRem[k] = DATA.liveDefaults[k];
@@ -1527,6 +1528,8 @@
           h += '<div class="check' + (on ? " on" : "") + '" data-action="trackcheck" data-key="' + key + '">' + (on ? "&#10003;" : "") + "</div>";
           h += '<div class="pt">' + esc(tt) + ' <span class="diff diff-M">TOPIC</span></div></div>';
         });
+        h += '<div class="field"><label>Notes — short revision notes yahan likho (auto-save)</label>';
+        h += '<textarea data-path="notes.ap-' + si + "-" + gi + '" style="min-height:64px">' + esc((state.notes["ap-" + si + "-" + gi]) || "") + "</textarea></div>";
         h += "</div>";
       });
       var trk = trackById({ "02": "aiml", "03": "genai", "04": "genai", "05": "agents", "06": "rag", "07": "agents", "08": "agents", "09": "sysd" }[st.no] || "");
@@ -1568,6 +1571,8 @@
         h += '<div class="check' + (on ? " on" : "") + '" data-action="itemcheck" data-list="cs" data-key="' + key + '">' + (on ? "&#10003;" : "") + "</div>";
         h += '<div class="grow"><div class="t' + (on ? " done" : "") + '">' + esc(t) + "</div></div></div>";
       });
+      h += '<div class="field"><label>Notes — ' + esc(s.subj) + ' revision notes</label>';
+      h += '<textarea data-path="notes.cs-' + si + '" style="min-height:64px">' + esc((state.notes["cs-" + si]) || "") + "</textarea></div>";
       h += '<div class="row" style="margin-top:12px"><span class="btn small ghost" data-action="openlink" data-url="' + esc(s.url) + '">' + esc(s.res) + " &#8599;</span></div>";
       h += '<div class="tgroup">INTERVIEW QUESTIONS — practice</div>';
       s.qs.forEach(function (q) {
