@@ -1484,8 +1484,10 @@ const SHEET_DATA = [{"step":1,"title":"Learn the basics","subs":[{"title":"Thing
     return DATA.reminders.filter(function (r) { return r.from > c && r.from <= n; });
   }
   function nextDeadline() {
-    var pool = activeReminders().filter(function (r) { return (r.type === "APPLY" || r.type === "HACKATHON") && isEligible(r.id) && !state.doneRem[r.id]; });
-    if (!pool.length) pool = upcomingReminders().filter(function (r) { return (r.type === "APPLY" || r.type === "HACKATHON") && isEligible(r.id) && !state.doneRem[r.id]; });
+    function isLiveOrTask(r) { return r.type !== "APPLY" && r.type !== "HACKATHON" ? true : state.liveRem[r.id] === true; }
+    var pool = activeReminders().filter(function (r) { return (r.type === "APPLY" || r.type === "HACKATHON") && isEligible(r.id) && !state.doneRem[r.id] && isLiveOrTask(r); });
+    if (!pool.length) pool = upcomingReminders().filter(function (r) { return (r.type === "APPLY" || r.type === "HACKATHON") && isEligible(r.id) && !state.doneRem[r.id] && isLiveOrTask(r); });
+    if (!pool.length) pool = activeReminders().filter(function (r) { return isEligible(r.id) && !state.doneRem[r.id]; });
     if (!pool.length) return null;
     var r = pool[0];
     var p = (r.to || r.from).split("-");
