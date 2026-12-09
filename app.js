@@ -1837,8 +1837,11 @@
       state.apps[ai].status = idx === -1 || idx === STATUS_FLOW.length - 1 ? "Applied" : STATUS_FLOW[idx + 1];
       save(); renderTracker();
     } else if (a === "post") {
-      state.mad.day++; rec = dayRec(k); rec.auto.mad = true;
-      save(); renderContent(); toast("LOOP. Day " + state.mad.day + " logged!");
+      rec = dayRec(k);
+      if (!rec.postCounted) rec.postCounted = true;
+      rec.auto.mad = true;
+      state.mad.day++;
+      save(); route(); toast("Post count badha! Ab " + state.mad.day + " posts.");
     } else if (a === "foll") {
       var f = prompt("LinkedIn followers?", String(state.mad.followers));
       if (f !== null && !isNaN(+f)) { state.mad.followers = Math.max(0, +f); save(); renderContent(); }
