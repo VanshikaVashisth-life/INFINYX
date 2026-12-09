@@ -1529,9 +1529,23 @@
         });
         h += "</div>";
       });
+      var trk = trackById({ 1: "", 2: "aiml", 3: "genai", 4: "genai", 5: "agents", 6: "rag", 7: "agents", 8: "agents", 9: "sysd" }[st.no] || "");
+      if (trk && trk.res && trk.res.length) {
+        h += '<div class="tgroup">IS STAGE KE RESOURCES</div><div class="row">';
+        trk.res.forEach(function (r2) {
+          h += '<span class="btn small ghost" data-action="openlink" data-url="' + esc(r2.url) + '">' + esc(r2.name) + " &#8599;</span>";
+        });
+        h += "</div>";
+      }
+      if (trk && trk.qs && trk.qs.length) {
+        h += '<div class="tgroup">INTERVIEW QUESTIONS — practice</div>';
+        trk.qs.forEach(function (q2) {
+          h += '<div class="item"><div class="grow"><div class="d">' + esc(q2) + "</div></div></div>";
+        });
+      }
       h += "</div></details>";
     });
-    h += '<div class="sub">Tip: ek stage kholo -> topics padhte jao -> tick. Jab stage complete ho, uska deep-dive tab (GenAI/Agents/RAG) revise kar lo.</div>';
+    h += '<div class="sub">Tip: ek stage kholo -> topics padhte jao -> tick. Resources + interview questions har stage ke andar hain.</div>';
     document.getElementById("page-aipath").innerHTML = h;
     save();
   }
@@ -1684,7 +1698,7 @@
 
   /* ================= NAV CHIPS (verticals ke sub-tabs) ================= */
   var NAV_CHIPS = {
-    loop: [["sheet", "Sheet"], ["aipath", "AI Path"], ["cscore", "CS Core"], ["aiml", "ML & AIML"], ["genai", "GenAI"], ["agents", "Agents"], ["rag", "RAG"], ["sysd", "Sys Design"], ["hrprep", "HR"]],
+    loop: [["sheet", "Sheet"], ["aipath", "AI Path"], ["cscore", "CS Core"], ["sysd", "Sys Design"], ["hrprep", "HR"]],
     forge: [["projects", "Projects"], ["skills", "Skills"]],
     career: [["apply", "Apply"], ["prep", "Prep"], ["tracker", "Tracker"], ["ppo", "PPO & Network"]],
     plan: [["roadmap", "Roadmap"], ["plan", "Plan"], ["review", "Review"]],
@@ -1930,10 +1944,6 @@
       { label: "Sheet", href: "#/sheet", key: "sheet" },
       { label: "AI Path", href: "#/aipath", key: "aipath" },
       { label: "CS Core", href: "#/cscore", key: "cscore" },
-      { label: "ML & AIML", href: "#/aiml", key: "aiml" },
-      { label: "GenAI", href: "#/genai", key: "genai" },
-      { label: "Agentic AI", href: "#/agents", key: "agents" },
-      { label: "RAG", href: "#/rag", key: "rag" },
       { label: "Sys Design", href: "#/sysd", key: "sysd" },
       { label: "HR", href: "#/hrprep", key: "hrprep" }
     ]},
