@@ -1,4 +1,4 @@
-/* INFINYX — Track · Cover · Niche · platform v3 (sidebar IA) */
+/* INFINYX — Endless by design · platform v3 (sidebar IA) */
 (function () {
   "use strict";
 
@@ -48,7 +48,7 @@
       dsa: { total: 0, steps: { "1": "Done", "2": "In progress" }, contests: 0, probs: {} },
       apps: [],
       mad: { day: 0, followers: 0 },
-      checks: { resume: {}, edge: {}, skills: {}, skillsTime: {}, build: {} },
+      checks: { resume: {}, edge: {}, skills: {}, skillsTime: {}, build: {}, tracks: {} },
       profile: { year: 2, gradYear: 2029, women: true, cgpaBand: "8" },
       doneRem: {},
       dismissedWelcome: false
@@ -59,7 +59,7 @@
   if (!state.daily || !state.week) state = seed();
   if (!state.dsa.probs) state.dsa.probs = {};
   if (!state.checks) state.checks = {};
-  ["resume", "edge", "skills", "skillsTime", "build", "cs", "li", "gh", "pf"].forEach(function (k) { if (!state.checks[k]) state.checks[k] = {}; });
+  ["resume", "edge", "skills", "skillsTime", "build", "cs", "li", "gh", "pf", "tracks"].forEach(function (k) { if (!state.checks[k]) state.checks[k] = {}; });
   if (!state.profile) state.profile = { year: 2, gradYear: 2029, women: true, cgpaBand: "8" };
   if (!state.doneRem) state.doneRem = {};
   if (!state.liveRem) state.liveRem = {};
@@ -298,11 +298,11 @@
       return "Day " + (state.mad.day + 1) + " | " + lvl + " problem down.\n" +
         "Today: " + first.p.t + " (" + first.step + ").\n" +
         "Solved " + list.length + " today \u00b7 " + totalSolved() + " total on the A2Z journey.\n" +
-        "One pattern at a time. Track · Cover · Niche.\n[LOOP.] #DSA #100DaysOfCode";
+        "One pattern at a time. Endless by design.\n[LOOP.] #DSA #100DaysOfCode";
     }
     return "Day " + (state.mad.day + 1) + " | Aaj ka problem solve kiya \u2014 pattern: [yahan likho].\n" +
       "Trap: [edge case]. Lesson: [1 line].\n" +
-      totalSolved() + " total on the A2Z journey. Track · Cover · Niche.\n[LOOP.] #DSA #100DaysOfCode";
+      totalSolved() + " total on the A2Z journey. Endless by design.\n[LOOP.] #DSA #100DaysOfCode";
   }
   function monthlyChart() {
     var months = [], i;
@@ -1125,7 +1125,7 @@
 
   /* ================================================================ CONTENT */
   function renderContent() {
-    var h = head("mad. · brand", "Content <span class='accent'>system</span>.", "Track · Cover · Niche. Daily LOOP. = engine; baaki verticals roadmap se feed hote hain.");
+    var h = head("mad. · brand", "Content <span class='accent'>system</span>.", "Endless by design. Daily LOOP. = engine; baaki verticals roadmap se feed hote hain.");
 
     h += '<div class="hero"><div class="big">LOOP. <span class="accent">Day ' + (state.mad.day + 1) + "</span> · streak " + streak() + "</div>";
     h += '<div class="row" style="margin-top:12px">';
@@ -1256,14 +1256,14 @@
     h += '<div class="sub">Flow: jis device pe abhi kaam kiya hai wahan <b>PUSH</b> &#8594; doosre device pe <b>PULL</b>. Phone ke purane data ko bhi aise hi cloud pe la sakti ho (phone: Push &#8594; laptop: Pull).</div></div>';
 
     h += '<div class="card"><div class="card-title"><h2>About</h2></div>';
-    h += listRow("PLATFORM", "INFINYX — Track · Cover · Niche · personal learning platform", "");
+    h += listRow("PLATFORM", "INFINYX — Endless by design · personal learning platform", "");
     h += listRow("PLAN", "Day " + planDay() + " · 4 Dec 2026 se graduation tak", "");
     h += listRow("LAST BACKUP", state.lastBackup ? esc(state.lastBackup) + (state.lastBackup === todayKey() ? " (aaj!)" : "") : "kabhi nahi — abhi lo!", "");
     h += listRow("STREAK", streak() + " din (DSA)", "");
     h += listRow("SOLVED", totalSolved() + " / 455 problems", "");
     h += "</div>";
 
-    h += '<div class="sub">Aaj ka mantra: <b>Track · Cover · Niche</b> — complete hona zaroori nahi, chalta rehna zaroori hai.</div>';
+    h += '<div class="sub">Aaj ka mantra: <b>Endless by design</b> — complete hona zaroori nahi, chalta rehna zaroori hai.</div>';
 
     document.getElementById("page-settings").innerHTML = h;
     save();
@@ -1349,6 +1349,57 @@
     h += '<div class="sub">Fallback rule: agar plan 2-3 hafte peeche hai to DSA + apply-karna dono zinda rakho — ye do cheezein kabhi compromise nahi.</div>';
 
     document.getElementById("page-roadmap").innerHTML = h;
+    save();
+  }
+
+
+  /* ================= LEARNING TRACK PAGES ================= */
+  var TRACK_IDS = ["aiml", "genai", "agents", "rag", "sysd", "hrprep"];
+  function trackById(id) { var t = null; (DATA.tracks || []).forEach(function (x) { if (x.id === id) t = x; }); return t; }
+  function renderTrack(id) {
+    var t = trackById(id);
+    var el = document.getElementById("page-track");
+    if (!t || !el) return;
+    var done = 0, tot = 0, gi = 0;
+    t.sections.forEach(function (s) { tot += s.topics.length; });
+    t.sections.forEach(function (s) { s.topics.forEach(function () { gi++; }); });
+    t.sections.forEach(function (s, si) {
+      s.topics.forEach(function (tt, ti) { if (state.checks.tracks[id + "-" + si + "-" + ti]) done++; });
+    });
+    var h = head(t.kicker, esc(t.name), esc(t.why) + " <b>Window: " + esc(t.from) + " -> " + esc(t.to) + "</b>");
+    h += '<div class="hero"><div class="big">Progress: <span class="accent">' + done + "/" + tot + "</span></div>";
+    h += '<div class="bar" style="margin-top:12px"><i style="width:' + Math.round((done / Math.max(1, tot)) * 100) + '%"></i></div>';
+    h += '<div class="row" style="margin-top:12px"><span class="badge amber">' + esc(t.from) + " -> " + esc(t.to) + '</span><span class="badge green">checklist track</span></div></div>';
+
+    t.sections.forEach(function (s, si) {
+      var sdone = 0;
+      s.topics.forEach(function (tt, ti) { if (state.checks.tracks[id + "-" + si + "-" + ti]) sdone++; });
+      h += '<div class="card"><div class="card-title"><h2>' + esc(s.title) + '</h2><span class="tag">' + sdone + "/" + s.topics.length + "</span></div>";
+      s.topics.forEach(function (tt, ti) {
+        var key = id + "-" + si + "-" + ti, on = !!state.checks.tracks[key];
+        h += '<div class="item' + (on ? " done" : "") + '">';
+        h += '<div class="check' + (on ? " on" : "") + '" data-action="trackcheck" data-key="' + key + '">' + (on ? "&#10003;" : "") + "</div>";
+        h += '<div class="grow"><div class="t' + (on ? " done" : "") + '">' + esc(tt) + "</div></div></div>";
+      });
+      h += "</div>";
+    });
+
+    if (t.res && t.res.length) {
+      h += '<div class="card"><div class="card-title"><h2>Resources</h2></div><div class="row">';
+      t.res.forEach(function (r) {
+        h += '<span class="btn small ghost" data-action="openlink" data-url="' + esc(r.url) + '">' + esc(r.name) + " &#8599;</span>";
+      });
+      h += "</div></div>";
+    }
+    if (t.qs && t.qs.length) {
+      h += '<div class="card"><div class="card-title"><h2>Interview questions — practice</h2></div>';
+      t.qs.forEach(function (q) {
+        h += '<div class="item"><div class="grow"><div class="d">' + esc(q) + "</div></div></div>";
+      });
+      h += "</div>";
+    }
+    h += '<div class="sub">Tip: jab is track ka window aaye (upar date dekho), tab is checklist ko shuru karo — pehle topics, phir questions.</div>';
+    el.innerHTML = h;
     save();
   }
 
@@ -1489,7 +1540,7 @@
         state = next;
         if (!state.dsa.probs) state.dsa.probs = {};
         if (!state.checks) state.checks = {};
-        ["resume", "edge", "skills", "skillsTime", "build", "cs", "li", "gh", "pf"].forEach(function (kk) { if (!state.checks[kk]) state.checks[kk] = {}; });
+        ["resume", "edge", "skills", "skillsTime", "build", "cs", "li", "gh", "pf", "tracks"].forEach(function (kk) { if (!state.checks[kk]) state.checks[kk] = {}; });
         save(); route();
         syncStatus("\u2713 Pull ho gaya \u2014 data sync! (" + todayKey() + ")", true);
       } else throw new Error("bad");
@@ -1500,6 +1551,8 @@
 
   /* ================================================================ router */
   var TITLES = {
+    aiml: "ML & AIML", genai: "Generative AI", agents: "Agentic AI", rag: "RAG Engineering",
+    sysd: "System Design + LLD", hrprep: "HR & Behavioral",
     home: "Home", sheet: "Sheet · LOOP.", cscore: "CS Core", skills: "Skills", projects: "Projects · FORGE.",
     roadmap: "Roadmap", plan: "Plan", review: "Review · DRIFT.", ppo: "PPO & Network",
     apply: "Apply", tracker: "Tracker",
@@ -1507,6 +1560,12 @@
     checklists: "Checklists", settings: "Settings"
   };
   var RENDER = {
+    aiml: function () { renderTrack("aiml"); },
+    genai: function () { renderTrack("genai"); },
+    agents: function () { renderTrack("agents"); },
+    rag: function () { renderTrack("rag"); },
+    sysd: function () { renderTrack("sysd"); },
+    hrprep: function () { renderTrack("hrprep"); },
     home: renderHome, sheet: renderSheet, cscore: renderCscore, skills: renderSkills, projects: renderProjects, roadmap: renderRoadmap, ppo: renderPpo,
     roadmap: renderRoadmap, plan: renderPlan, review: renderReview, cscore: renderCscore, ppo: renderPpo, apply: renderApply, tracker: renderTracker,
     hackathons: renderHackathons, opensource: renderOpensource, content: renderContent,
@@ -1516,7 +1575,10 @@
     var name = (location.hash || "#/home").replace("#/", "").split("?")[0];
     if (!RENDER[name]) name = "home";
     var pages = document.querySelectorAll(".page"), i;
-    for (i = 0; i < pages.length; i++) pages[i].classList.toggle("on", pages[i].id === "page-" + name);
+    for (i = 0; i < pages.length; i++) {
+      var isTrackPage = pages[i].id === "page-track" && TRACK_IDS.indexOf(name) >= 0;
+      pages[i].classList.toggle("on", isTrackPage || pages[i].id === "page-" + name);
+    }
     var navs = document.querySelectorAll("[data-nav]");
     for (i = 0; i < navs.length; i++) navs[i].classList.toggle("active", navs[i].getAttribute("data-nav") === name);
     var tt = document.getElementById("topTitle");
@@ -1547,7 +1609,7 @@
       rec.auto[tk] = !rec.auto[tk];
       save(); renderHome();
       var allRows = document.querySelectorAll("#page-home .task"), dnRows = document.querySelectorAll("#page-home .task.done");
-      if (allRows.length && allRows.length === dnRows.length) toast("Aaj ke SAARE tasks done! Track · Cover · Niche!");
+      if (allRows.length && allRows.length === dnRows.length) toast("Aaj ke SAARE tasks done! Endless by design!");
     } else if (a === "prob") {
       var d = +t.getAttribute("data-d");
       state.dsa.total = Math.max(0, state.dsa.total + d);
@@ -1599,6 +1661,10 @@
     } else if (a === "chk") {
       var list = t.getAttribute("data-list"), ix = t.getAttribute("data-i");
       state.checks[list][ix] = !state.checks[list][ix]; save(); renderChecklists();
+    } else if (a === "trackcheck") {
+      var tkey = t.getAttribute("data-key");
+      state.checks.tracks[tkey] = !state.checks.tracks[tkey];
+      save(); route();
     } else if (a === "skillcheck") {
       var skk = t.getAttribute("data-key");
       var wasSk = !!state.checks.skills[skk];
@@ -1716,7 +1782,7 @@
               state = next;
               if (!state.dsa.probs) state.dsa.probs = {};
               if (!state.checks) state.checks = {};
-              ["resume", "edge", "skills", "skillsTime", "build", "cs", "li", "gh", "pf"].forEach(function (kk) { if (!state.checks[kk]) state.checks[kk] = {}; });
+              ["resume", "edge", "skills", "skillsTime", "build", "cs", "li", "gh", "pf", "tracks"].forEach(function (kk) { if (!state.checks[kk]) state.checks[kk] = {}; });
               save(); route(); toast("Backup restored!");
             } else toast("File sahi nahi");
           } catch (e) { toast("File sahi nahi"); }

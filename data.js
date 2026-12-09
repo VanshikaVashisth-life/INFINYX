@@ -1,6 +1,6 @@
-/* INFINYX — Track Cover Niche · Track · Cover · Niche · seed data (v2) */
+/* INFINYX — Endless by design · Endless by design · seed data (v2) */
 const DATA = {
-  tagline: "Track · Cover · Niche",
+  tagline: "Endless by design",
   sheet: { name: "Striver A2Z (old sheet)", url: "https://bugaddr.github.io/a2z_old_sheet/" },
 
   rules: [
@@ -207,6 +207,276 @@ const DATA = {
     "STARTUP TEST: kya koi ise paise dekar kharidega?"
   ],
 
+  /* ================= LEARNING TRACKS — har cheez ki apni sheet ================= */
+  tracks: [
+    {
+      id: "aiml", name: "ML & AIML Models", kicker: "track · models", from: "2027-05", to: "2027-09",
+      why: "Interviews mein ML fundamentals + AIML roles ki base. Summer 2027 se DSA ke saath parallel.",
+      res: [
+        { name: "Andrew Ng — ML Specialization", url: "https://www.coursera.org/specializations/machine-learning-introduction" },
+        { name: "StatQuest (YouTube)", url: "https://www.youtube.com/@statquest" },
+        { name: "Kaggle Learn", url: "https://www.kaggle.com/learn" },
+        { name: "Hands-On ML (book)", url: "https://www.oreilly.com/library/view/hands-on-machine-learning/9781098125967/" }
+      ],
+      sections: [
+        { title: "CLASSICAL ML", topics: [
+          "Linear regression + gradient descent + cost functions",
+          "Logistic regression + sigmoid + decision boundary",
+          "Bias-variance tradeoff + underfit/overfit",
+          "Regularization: Ridge (L2), Lasso (L1), elastic net",
+          "Decision trees: entropy, gini, pruning",
+          "Random forests + bagging",
+          "Gradient boosting: XGBoost, LightGBM, CatBoost",
+          "SVM: margin, kernel trick, when to use",
+          "KNN + Naive Bayes (kab use karein)",
+          "Clustering: K-means, hierarchical, DBSCAN",
+          "Dimensionality reduction: PCA, t-SNE intuition",
+          "Evaluation: accuracy/precision/recall/F1, ROC-AUC, confusion matrix",
+          "Cross-validation + learning curves",
+          "Feature engineering + handling imbalanced data",
+          "Hyperparameter tuning: grid/random/Bayesian"
+        ]},
+        { title: "DEEP LEARNING", topics: [
+          "Neural nets: forward pass, backpropagation intuition",
+          "Activation functions: sigmoid/ReLU/GELU + vanishing gradient",
+          "Optimizers: SGD, momentum, Adam — kya kab",
+          "Regularization: dropout, batch norm, early stopping",
+          "CNNs: convolutions, pooling, ResNet/EfficientNet",
+          "RNN/LSTM/GRU — sequence modeling + limitations",
+          "Transformers intuition: self-attention, positional encoding",
+          "Transfer learning + fine-tuning strategies"
+        ]},
+        { title: "APPLIED ML", topics: [
+          "EDA workflow: pandas + visualization + insights",
+          "sklearn pipelines + ColumnTransformer",
+          "Model serialization + basic deployment (FastAPI)",
+          "End-to-end project: problem -> data -> model -> metrics -> deploy"
+        ]}
+      ],
+      qs: [
+        "Bias-variance tradeoff explain karo?",
+        "Random forest vs XGBoost — kab kya?",
+        "Precision vs recall — kab kaunsa matter?",
+        "Vanishing gradient problem aur solutions?",
+        "Batch normalization kyun use karte hain?",
+        "K-means mein K kaise choose karte ho?",
+        "L1 vs L2 regularization difference?"
+      ]
+    },
+    {
+      id: "genai", name: "Generative AI & LLMs", kicker: "track · llm", from: "2027-10", to: "2028-02",
+      why: "2028 interviews ka hottest topic — LLM internals se lekar production tak.",
+      res: [
+        { name: "Karpathy — Neural Networks: Zero to Hero", url: "https://karpathy.ai/zero-to-hero.html" },
+        { name: "Karpathy — Intro to LLMs (video)", url: "https://www.youtube.com/watch?v=zjkBMFhNj_g" },
+        { name: "HuggingFace NLP Course", url: "https://huggingface.co/learn/nlp-course" },
+        { name: "Anthropic/OpenAI docs", url: "https://docs.anthropic.com" }
+      ],
+      sections: [
+        { title: "LLM FOUNDATIONS", topics: [
+          "Transformer architecture: attention, encoder vs decoder",
+          "Tokenization: BPE, vocab, context window",
+          "Pretraining vs fine-tuning vs in-context learning",
+          "Scaling laws + why bigger helps",
+          "Decoding: greedy, beam, sampling, temperature, top-p",
+          "KV cache + inference optimization basics"
+        ]},
+        { title: "PROMPT ENGINEERING", topics: [
+          "Zero-shot, few-shot, role prompting",
+          "Chain-of-thought + self-consistency",
+          "Structured outputs / JSON mode / function calling",
+          "Prompt attacks + guardrails basics"
+        ]},
+        { title: "FINE-TUNING & ALIGNMENT", topics: [
+          "SFT (supervised fine-tuning) — data quality",
+          "LoRA / QLoRA — kaise kaam karta hai",
+          "RLHF / DPO basics — alignment intuition",
+          "Evaluation: benchmarks, LLM-as-judge, golden sets"
+        ]},
+        { title: "PRODUCTION LLM", topics: [
+          "APIs: OpenAI/Anthropic — streaming, errors, retries",
+          "Embeddings: models, similarity metrics",
+          "Cost & latency: caching, batching, quantization (GGUF)",
+          "Serving basics: vLLM, rate limits",
+          "Observability: logging prompts, eval dashboards"
+        ]}
+      ],
+      qs: [
+        "Self-attention mechanism explain karo?",
+        "Transformer vs RNN — kyun jeeta?",
+        "Temperature aur top-p kya karte hain?",
+        "LoRA kaise kaam karta hai internally?",
+        "Hallucination reduce kaise karte ho?",
+        "LLM ka evaluation kaise karoge?",
+        "Fine-tuning vs RAG — kab kya?"
+      ]
+    },
+    {
+      id: "agents", name: "Agentic AI", kicker: "track · agents", from: "2028-01", to: "2028-05",
+      why: "InterviewOS type projects + AI engineering roles ka core. 2028 ka next wave.",
+      res: [
+        { name: "Anthropic — Building Effective Agents", url: "https://www.anthropic.com/research/building-effective-agents" },
+        { name: "LangGraph Docs", url: "https://langchain-ai.github.io/langgraph/" },
+        { name: "DeepLearning.AI Short Courses", url: "https://www.deeplearning.ai/short-courses/" },
+        { name: "OpenAI Agents SDK", url: "https://openai.github.io/openai-agents-python/" }
+      ],
+      sections: [
+        { title: "AGENT FUNDAMENTALS", topics: [
+          "Agent vs chatbot vs workflow — definitions",
+          "ReAct pattern: reason + act loop",
+          "Planning: task decomposition, plan-and-execute",
+          "Tool use / function calling — schemas, validation",
+          "Memory: short-term (context) vs long-term (vector/store)",
+          "Reflection + self-critique patterns"
+        ]},
+        { title: "ORCHESTRATION", topics: [
+          "Multi-agent patterns: supervisor, swarm, hierarchical",
+          "State machines for agents (LangGraph mental model)",
+          "Human-in-the-loop + approval gates",
+          "Guardrails: input/output validation, tool permissions",
+          "MCP (Model Context Protocol) — kya aur kyun"
+        ]},
+        { title: "ENGINEERING AGENTS", topics: [
+          "Streaming + async tool execution",
+          "Retries, timeouts, failure recovery",
+          "Agent evaluation: task success rate, traces",
+          "Cost control + observability",
+          "Real project: InterviewOS agent loop"
+        ]}
+      ],
+      qs: [
+        "Agent vs simple LLM chain — difference?",
+        "ReAct pattern kya hai — example do?",
+        "Agent ko infinite loop se kaise bachaoge?",
+        "Multi-agent kab zaroori hai?",
+        "Agent ka evaluation kaise karoge?",
+        "Function calling ke failure modes?"
+      ]
+    },
+    {
+      id: "rag", name: "RAG Engineering", kicker: "track · retrieval", from: "2028-02", to: "2028-05",
+      why: "Har AI interview mein RAG poochha jaata hai — aur projects ka backbone.",
+      res: [
+        { name: "RAGAS Docs", url: "https://docs.ragas.io" },
+        { name: "Pinecone Learning Center", url: "https://www.pinecone.io/learn/" },
+        { name: "LangChain RAG Docs", url: "https://python.langchain.com/docs/tutorials/rag/" },
+        { name: "HuggingFace RAG tutorial", url: "https://huggingface.co/learn/rag-course" }
+      ],
+      sections: [
+        { title: "RAG BASICS", topics: [
+          "RAG kyun: hallucination control + fresh knowledge",
+          "Architecture: ingest -> retrieve -> generate",
+          "Chunking strategies: fixed, semantic, recursive",
+          "Embeddings: models, similarity metrics (cosine/dot)",
+          "Vector DBs: Chroma, pgvector, Pinecone — tradeoffs"
+        ]},
+        { title: "RETRIEVAL QUALITY", topics: [
+          "Dense vs sparse vs hybrid search (BM25 + vectors)",
+          "Reranking: cross-encoders, Cohere rerank",
+          "Metadata filtering + namespaces",
+          "Query transformation: HyDE, query expansion",
+          "Advanced: GraphRAG, agentic RAG, CRAG"
+        ]},
+        { title: "PRODUCTION RAG", topics: [
+          "Evaluation: RAGAS, recall@k, groundedness, answer relevancy",
+          "Citations + source attribution",
+          "Latency: caching, streaming, pre-computation",
+          "Guardrails + fallbacks (tabular, summarization)",
+          "InterviewOS mein RAG integration"
+        ]}
+      ],
+      qs: [
+        "RAG vs fine-tuning — kab kya?",
+        "Chunk size kaise choose karoge?",
+        "Hybrid search kyun use karte hain?",
+        "RAG pipeline ka evaluation kaise?",
+        "Hallucination RAG ke baad bhi aaye toh?",
+        "Retrieval achha nahi — debug kaise karoge?"
+      ]
+    },
+    {
+      id: "sysd", name: "System Design + LLD", kicker: "track · design", from: "2027-11", to: "2028-05",
+      why: "Placements ke design rounds + internship interviews. LLD se LLD+HLD tak.",
+      res: [
+        { name: "Gaurav Sen (YouTube)", url: "https://www.youtube.com/c/GauravSensei" },
+        { name: "ByteByteGo", url: "https://bytebytego.com" },
+        { name: "Concept & Coding — LLD", url: "https://www.youtube.com/results?search_query=low+level+design+concept+and+coding" },
+        { name: "Grokking the System Design Interview", url: "https://www.educative.io/courses/grokking-the-system-design-interview" }
+      ],
+      sections: [
+        { title: "LLD (pehle ye)", topics: [
+          "SOLID principles + examples",
+          "Design patterns: singleton, factory, observer, strategy, decorator",
+          "UML basics: class + sequence diagrams",
+          "Case study: Parking lot system",
+          "Case study: BookMyShow / Splitwise",
+          "Case study: Elevator / Chat system",
+          "Case study: Rate limiter (implement karo)"
+        ]},
+        { title: "HLD BUILDING BLOCKS", topics: [
+          "Scalability: vertical vs horizontal, load balancing",
+          "Caching: Redis, CDN, eviction policies",
+          "Databases: SQL vs NoSQL, sharding, replication, indexing",
+          "Queues: Kafka/RabbitMQ, async processing",
+          "Rate limiting + consistent hashing",
+          "CAP theorem + eventual consistency"
+        ]},
+        { title: "CASE STUDIES", topics: [
+          "URL shortener (design + scale)",
+          "Instagram feed / Twitter timeline",
+          "WhatsApp messaging (delivery guarantees)",
+          "Uber ride matching",
+          "YouTube video streaming",
+          "Apne InterviewOS ka design document likho"
+        ]}
+      ],
+      qs: [
+        "URL shortener design karo — 100M URLs.",
+        "Rate limiter implement karo (sliding window).",
+        "Cache eviction policies — kaunsa kab?",
+        "SQL vs NoSQL — decision framework?",
+        "Feed system ko scale kaise karoge?",
+        "Consistent hashing kyun use karte hain?"
+      ]
+    },
+    {
+      id: "hrprep", name: "HR & Behavioral", kicker: "track · people", from: "2027-12", to: "2029-05",
+      why: "Interview ka wo 30% jo log ignore karte hain — aur offer yahin se final hota hai.",
+      res: [
+        { name: "STAR method guide", url: "https://www.themuse.com/advice/star-interview-method" },
+        { name: "Pramp — mock interviews", url: "https://www.pramp.com" }
+      ],
+      sections: [
+        { title: "STORIES BANK (STAR)", topics: [
+          "Intro pitch: 60-second version (practice out loud)",
+          "STAR story 1: toughest challenge / failure",
+          "STAR story 2: team conflict / leadership",
+          "STAR story 3: deadline pressure / prioritization",
+          "STAR story 4: learned something quickly",
+          "STAR story 5: biggest achievement (project se)"
+        ]},
+        { title: "CLASSIC QUESTIONS", topics: [
+          "Tell me about yourself (crisp version)",
+          "Strengths & weaknesses (honest + improving)",
+          "Why this company? (researched answer)",
+          "Where do you see yourself in 5 years?",
+          "Questions to ask THEM (5 prepared)"
+        ]},
+        { title: "NEGOTIATION + OFFERS", topics: [
+          "Offer comparison framework (CTC vs role vs learning)",
+          "Negotiation basics: never accept first number",
+          "PPO discussion script (internship ke baad)"
+        ]}
+      ],
+      qs: [
+        "60-sec intro — record karke suno!",
+        "Failure wala STAR story ready hai?",
+        "'Why this company' — 3 customized answers?",
+        "Unse kya poochhoge? (5 questions)"
+      ]
+    }
+  ],
+
   /* ELIGIBILITY — key = reminder id ya opportunity ka exact naam */
   eligibility: {
     "step27": { yrs: [1, 2] },
@@ -301,6 +571,12 @@ const DATA = {
     { id: "mocks", from: "2027-11", to: "2027-12", type: "LEARN", task: "Mock interviews biweekly + starred problems revision" },
     { id: "gsoc28orgs", from: "2028-02", to: "2028-02", type: "OPEN", task: "GSoC 2028 orgs — contribute + proposal plan" },
     { id: "gsoc28prop", from: "2028-03", to: "2028-03", type: "APPLY", task: "GSoC 2028 proposal submit" },
+    { id: "tr-aiml", from: "2027-05", to: "2027-09", type: "LEARN", task: "ML & AIML track chalu — models + DL (checklist: LEARN > ML & AIML)" },
+    { id: "tr-sysd", from: "2027-11", to: "2028-05", type: "LEARN", task: "System Design + LLD track chalu (checklist: LEARN > Sys Design)" },
+    { id: "tr-hr", from: "2027-12", to: "2029-05", type: "LEARN", task: "HR & Behavioral prep — STAR stories bank banao" },
+    { id: "tr-genai", from: "2027-10", to: "2028-02", type: "LEARN", task: "GENERATIVE AI track chalu — transformers + LLMs (checklist: LEARN > GenAI)" },
+    { id: "tr-agents", from: "2028-01", to: "2028-05", type: "LEARN", task: "AGENTIC AI track chalu — ReAct + tools (checklist: LEARN > Agents)" },
+    { id: "tr-rag", from: "2028-02", to: "2028-05", type: "LEARN", task: "RAG Engineering track chalu (checklist: LEARN > RAG)" },
     { id: "placement", from: "2028-07", to: "2028-10", type: "APPLY", task: "PLACEMENT SEASON — 15-20 apps/week + referrals + mocks" },
     { id: "resumevf", from: "2028-07", to: "2028-07", type: "RESUME", task: "Resume v-final (placement version) + portfolio polish" },
     { id: "sk-web", from: "2027-01", to: "2027-02", type: "LEARN", task: "Web dev basics complete (HTML/CSS/JS) — Project 1 ki base" },
@@ -645,7 +921,7 @@ const DATA = {
       topics: ["Classes, objects, constructors, destructors", "Inheritance: types + diamond problem", "Polymorphism: compile-time vs run-time", "Abstraction vs encapsulation", "Virtual functions + vtable", "Abstract classes vs interfaces", "SOLID principles (5)", "Design patterns: singleton, factory, observer, strategy", "Rule of 3/5 + smart pointers", "STL deep: vector internals, map vs unordered_map", "Copy vs move semantics (basics)", "Exception handling"],
       qs: ["Virtual function kaise kaam karta hai internally?", "SOLID ka S explain karo example se.", "Vector vs list — kab kya?", "Singleton ka downside?", "Overloading vs overriding?"] },
     { subj: "Aptitude + CS MCQs", why: "OAs mein pehla filter (esp. India drives)", res: "GFG quizzes + IndiaBix", url: "https://www.geeksforgeeks.org",
-      topics: ["Quant: percentages, ratios, probability, series", "Logical reasoning + puzzles", "CS MCQs: OS/DBMS/CN/OOP mix daily 10", "Output-based C++ questions", "Time + work, speed-distance (frequent)"],
+      topics: ["Quant: percentages, ratios, probability, series", "Logical reasoning + puzzles", "CS MCQs: OS/DBMS/CN/OOP mix daily 10", "Output-based C++ questions", "SQL practice: 20 queries (joins + window functions)", "Memory hierarchy: cache levels, locality", "Time + work, speed-distance (frequent)"],
       qs: ["Daily 10 MCQs — 1 month streak.", "Har OA se pehle 2 timed mocks."] }
   ],
 
@@ -757,7 +1033,7 @@ const DATA = {
           "Stack decide: React + Vercel (ya lightweight HTML)"
         ]},
         { ph: "BUILD", tasks: [
-          "Hero + about (INFINYX story — Track · Cover · Niche)",
+          "Hero + about (INFINYX story — Endless by design)",
           "Projects section (cards: live link + code link)",
           "Skills + timeline + resume download button",
           "Dark mode + fully responsive"
@@ -906,7 +1182,7 @@ const DATA = {
 
   mad: {
     verticals: [
-      { name: "INFINYX.", tag: "Track · Cover · Niche", pillar: "Mission + identity", series: "The Dent", cadence: "2/month" },
+      { name: "INFINYX.", tag: "Endless by design", pillar: "Mission + identity", series: "The Dent", cadence: "2/month" },
       { name: "LOOP.", tag: "On algorithms, patterns and everything in between.", pillar: "DSA journey", series: "Pattern of the Day", cadence: "DAILY" },
       { name: "ORBIT.", tag: "On hackathons, deadlines and everything in between.", pillar: "Hackathons", series: "48 Hours", cadence: "Events" },
       { name: "FORGE.", tag: "On projects, making and everything in between.", pillar: "Projects", series: "Ship Log", cadence: "1-2/week" },
@@ -924,7 +1200,7 @@ const DATA = {
       { name: "QUEST question", text: "Been wondering: [question].\nWhat I read: [...].\nMy current answer: [...].\nWhat am I missing?\n[QUEST.]" }
     ],
     calendar: [
-      { m: "Dec 2026", logic: "Basics + sorting", second: "FIELD: 'Why INFINYX — Track · Cover · Niche'" },
+      { m: "Dec 2026", logic: "Basics + sorting", second: "FIELD: 'Why INFINYX — Endless by design'" },
       { m: "Jan 2027", logic: "Arrays", second: "BUILD: portfolio launch" },
       { m: "Feb 2027", logic: "Binary search + strings", second: "OPEN: 'My first open-source PR'" },
       { m: "Mar 2027", logic: "LL + recursion", second: "OPEN: 'GSoC proposal submitted'" },
