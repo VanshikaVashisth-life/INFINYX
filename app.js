@@ -107,6 +107,11 @@
   function monthLabel() {
     return new Date().toLocaleString("en-US", { month: "short" }) + " " + new Date().getFullYear();
   }
+  function journeyDay() {
+    var now = new Date(); now.setHours(0, 0, 0, 0);
+    var d = Math.round((now - PLAN_START) / 86400000) + 1;
+    return d < 1 ? 0 : d;
+  }
   function planDay() {
     var now = new Date(); now.setHours(0, 0, 0, 0);
     var total = Math.round((PLAN_END - PLAN_START) / 86400000) + 1;
@@ -229,7 +234,7 @@
         probs += (rec.probs || 0);
         if (rec.win && String(rec.win).trim()) wins++;
         if (rec.auto) {
-          ["dsa", "build", "career", "mad"].forEach(function (kk) { if (rec.auto[kk]) tasksDone++; });
+          ["dsa", "career", "mad"].forEach(function (kk) { if (rec.auto[kk]) tasksDone++; });
           if (rec.auto.mad) posts++;
         }
       }
@@ -247,7 +252,7 @@
       var diff2 = (Date.now() - dt2.getTime()) / 86400000;
       if (diff2 >= 0 && diff2 < 7) skills++;
     });
-    return { probs: probs, tasksDone: tasksDone, tasksTot: days * 4, posts: posts, wins: wins, apps: apps, skills: skills, streak: streak(), days: days };
+    return { probs: probs, tasksDone: tasksDone, tasksTot: days * 3, posts: posts, wins: wins, apps: apps, skills: skills, streak: streak(), days: days };
   }
   function reviewFeedback(st, target) {
     var out = [];
@@ -295,12 +300,12 @@
     if (list.length) {
       var first = list[0];
       var lvl = first.p.d === "H" ? "Hard" : first.p.d === "M" ? "Medium" : "Easy";
-      return "Day " + (state.mad.day + 1) + " | " + lvl + " problem down.\n" +
+      return "Day " + journeyDay() + " | " + lvl + " problem down.\n" +
         "Today: " + first.p.t + " (" + first.step + ").\n" +
         "Solved " + list.length + " today \u00b7 " + totalSolved() + " total on the A2Z journey.\n" +
         "One pattern at a time. Endless by design.\n[LOOP.] #DSA #100DaysOfCode";
     }
-    return "Day " + (state.mad.day + 1) + " | Aaj ka problem solve kiya \u2014 pattern: [yahan likho].\n" +
+    return "Day " + journeyDay() + " | Aaj ka problem solve kiya \u2014 pattern: [yahan likho].\n" +
       "Trap: [edge case]. Lesson: [1 line].\n" +
       totalSolved() + " total on the A2Z journey. Endless by design.\n[LOOP.] #DSA #100DaysOfCode";
   }
@@ -491,11 +496,36 @@
   }
 
   /* ================================================================ HOME */
+  function buildDaily() {
+    var k = todayKey();
+    if (!state.buildAssign) state.buildAssign = { last: "", queue: [] };
+    if (state.buildAssign.last === k) return state.buildAssign.queue;
+    var bProj = null;
+    DATA.pipeline.forEach(function (f) { if (!bProj && projStatus(f) === "active") bProj = f; });
+    if (!bProj) DATA.pipeline.forEach(function (f) { if (!bProj && projStatus(f) === "upcoming") bProj = f; });
+    if (!bProj) return state.buildAssign.queue;
+    var assigned = state.buildAssign.queue;
+    var used = {};
+    assigned.forEach(function (q) { used[q.key] = true; });
+    var newly = 0;
+    bProj.phases.forEach(function (ph, pi) {
+      ph.tasks.forEach(function (tt, ti) {
+        var key = bProj.id + "-" + pi + "-" + ti;
+        if (newly < 1 && !state.checks.build[key] && !used[key]) {
+          assigned.push({ key: key, name: bProj.name, task: tt, date: k });
+          used[key] = true;
+          newly++;
+        }
+      });
+    });
+    state.buildAssign.last = k;
+    return assigned;
+  }
   function renderHome() {
     var k = todayKey(), rec = dayRec(k);
     var today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
 
-    var h = head("home · daily", greet() + "! Aaj ka <span class='accent'>dent</span>.",
+    var h = head("home · daily", greet() + "! Aaj ka <span class='accent'>next step</span>.",
       esc(today) + " · LOOP. Day " + (state.mad.day + 1) + " · Plan day " + planDay());
 
     if (!state.dismissedWelcome && totalSolved() === 0 && state.apps.length === 0 && state.mad.day === 0) {
@@ -545,27 +575,14 @@
       else if (isApp && lv !== true) needsCheck.push(rr);
       else confirmed.push(rr);
     });
-    var totalN = 4 + confirmed.length + needsCheck.length, doneN = 0;
-    ["dsa", "build", "career", "mad"].forEach(function (key) { if (rec.auto[key]) doneN++; });
+    var bQueue = buildDaily();
+    var totalN = 3 + bQueue.length + confirmed.length + needsCheck.length, doneN = 0;
+    ["dsa", "career", "mad"].forEach(function (key) { if (rec.auto[key]) doneN++; });
     var ci = currentStepInfo();
     var isSunday = new Date().getDay() === 0;
     totalN += isSunday ? 1 : 0;
 
-    /* BUILD — active project ka agla task (pipeline se, dynamic) */
-    var bProj = null;
-    DATA.pipeline.forEach(function (f) { if (!bProj && projStatus(f) === "active") bProj = f; });
-    if (!bProj) DATA.pipeline.forEach(function (f) { if (!bProj && projStatus(f) === "upcoming") bProj = f; });
-    var bNext = "Projects tab mein dekho — pipeline ready hai", bName = "Project pipeline";
-    if (bProj) {
-      bName = bProj.name;
-      var found = false;
-      bProj.phases.forEach(function (ph, pi) {
-        ph.tasks.forEach(function (tt, ti) {
-          if (!found && !state.checks.build[bProj.id + "-" + pi + "-" + ti]) { bNext = tt; found = true; }
-        });
-      });
-      if (!found) bNext = "Poora project DONE — agla project start karo!";
-    }
+    /* BUILD — daily rotating tasks with carry-over (buildDaily se) */
 
     /* CAREER — live opportunities se dynamic */
     var cText, cSub;
@@ -576,7 +593,17 @@
     h += '<div class="card"><div class="card-title"><h2>Aaj ke tasks</h2><span class="tag">' + doneN + "/" + totalN + " done</span></div>";
     h += '<div class="bar green"><i style="width:' + Math.round((doneN / totalN) * 100) + '%"></i></div>';
     h += taskRow(rec, "dsa", "LOOP.", "Step " + ci.step.step + ": " + ci.step.name + " — " + ci.remaining + " problems baaki", "2-3 aaj · target " + (state.week.snap.target || "-") + " is hafte", null);
-    h += taskRow(rec, "build", "FORGE.", bName + " — " + bNext, "30-45 min", null);
+    h += '<div class="tgroup">FORGE · daily build — missed tasks add up hoke aate hain</div>';
+    if (!bQueue.length) {
+      h += '<div class="item"><div class="grow"><div class="d">Aaj ke build tasks khatam — Projects tab mein pipeline dekho!</div></div></div>';
+    }
+    bQueue.forEach(function (q) {
+      var carried = q.date !== todayKey();
+      h += '<div class="task" data-action="buildtask" data-key="' + esc(q.key) + '">';
+      h += '<div class="box"></div>';
+      h += '<div class="txt"><b class="tagline">FORGE. · ' + (carried ? "PENDING (carry-over)" : "AAJ KA TASK") + "</b>" + esc(q.task) + "<small>" + esc(q.name) + "</small></div>";
+      h += "</div>";
+    });
     h += taskRow(rec, "career", "CAREER.", cText, cSub, null);
     if (isSunday) {
       h += taskRow(rec, "sunday", "SUNDAY BATCH", "GitHub weekly push + Review tab + INFINYX content plan", "1 ghanta · sirf Sunday ko dikhta hai", null);
@@ -902,7 +929,7 @@
       (st.apps > 0 ? 20 : 0));
     var grade = score >= 80 ? "A — on fire!" : score >= 60 ? "B — solid week" : score >= 40 ? "C — thoda push karo" : "D — fresh start karo";
 
-    var h = head("field. · sunday ritual", "Week <span class='accent'>review</span>.", "App tumhare ASLI data se khud review karti hai — numbers haath se nahi bharne.");
+    var h = head("drift. · sunday ritual", "Week <span class='accent'>review</span>.", "3 hisse: (1) numbers khud aa jayenge (2) app bataayegi kahan ho (3) tum 2 min mein apni baat likho. Bas.");
 
     h += '<div class="hero"><div class="big">Week score: <span class="accent">' + score + "/100</span></div>";
     h += '<div class="sub" style="margin-top:8px"><b>' + esc(grade) + "</b> — pichhle 7 din ke tasks + problems + posts + applications se.</div></div>";
@@ -917,7 +944,7 @@
     h += monthlyChart();
     h += '<div class="sub">Har month ka total. Consistency hi trend ko upar le jaati hai — spikes nahi, line chahiye.</div></div>';
 
-    h += '<div class="card"><div class="card-title"><h2>App ki raay — auto feedback</h2><span class="tag">ye checkboxes nahi — status hai</span></div>';
+    h += '<div class="card"><div class="card-title"><h2>2. Kahan ho tum — app ki raay</h2><span class="tag">green = theek, amber = dhyan, red = action</span></div>';
     h += '<div class="sub" style="margin-top:-6px">App khud tumhare pichhle 7 din ke data se analyze karke ye likhti hai — <b>green = theek</b>, <b>amber = dhyan do</b>, <b>red = action chahiye</b>.</div>';
     reviewFeedback(st, target).forEach(function (fb) {
       var cls = fb[0] === "good" ? "good" : fb[0] === "warn" ? "warn" : "bad";
@@ -928,13 +955,13 @@
     h += "</div>";
 
     var qs = ["Is week ka biggest win?", "Kya nahi hua — asli reason?", "Next week ka #1 priority (sirf ek!)", "Kya seekha jo yaad rahega?"];
-    h += '<div class="card"><div class="card-title"><h2>Apni reflection — 2 min</h2></div>';
+    h += '<div class="card"><div class="card-title"><h2>3. Apni baat — sirf 2 min</h2></div>';
     for (var i = 0; i < qs.length; i++) {
       h += '<div class="field"><label>' + esc(qs[i]) + '</label><input data-path="week.review.q' + (i + 1) + '" value="' + esc((state.week.review || {})["q" + (i + 1)] || "") + '"></div>';
     }
     h += "</div>";
 
-    h += '<div class="card"><div class="card-title"><h2>INFINYX week post — auto drafted</h2><button class="btn small primary" data-action="weekpost">Copy post</button></div>';
+    h += '<div class="card"><div class="card-title"><h2>4. INFINYX week post — auto drafted</h2><button class="btn small primary" data-action="weekpost">Copy post</button></div>';
     h += '<div class="tpl">' + esc(weekPost()) + "</div>";
     h += '<div class="sub">DRIFT. template tumhare data se bhara hai — copy karke LinkedIn pe daal do.</div></div>';
 
@@ -1127,7 +1154,7 @@
   function renderContent() {
     var h = head("mad. · brand", "Content <span class='accent'>system</span>.", "Endless by design. Daily LOOP. = engine; baaki verticals roadmap se feed hote hain.");
 
-    h += '<div class="hero"><div class="big">LOOP. <span class="accent">Day ' + (state.mad.day + 1) + "</span> · streak " + streak() + "</div>";
+    h += '<div class="hero"><div class="big">LOOP. <span class="accent">Day ' + journeyDay() + "</span> · posts " + state.mad.day + "</div>";
     h += '<div class="row" style="margin-top:12px">';
     h += '<button class="btn small primary" data-action="post">Aaj ki post done +1</button>';
     h += '<button class="btn small ghost" data-action="foll">Followers: ' + state.mad.followers + "</button></div></div>";
@@ -1360,26 +1387,37 @@
     var t = trackById(id);
     var el = document.getElementById("page-track");
     if (!t || !el) return;
-    var done = 0, tot = 0, gi = 0;
-    t.sections.forEach(function (s) { tot += s.topics.length; });
-    t.sections.forEach(function (s) { s.topics.forEach(function () { gi++; }); });
+    var done = 0, tot = 0;
+    t.sections.forEach(function (s) { s.subs.forEach(function (sub) { tot += sub.problems.length; }); });
     t.sections.forEach(function (s, si) {
-      s.topics.forEach(function (tt, ti) { if (state.checks.tracks[id + "-" + si + "-" + ti]) done++; });
+      s.subs.forEach(function (sub, ssi) {
+        sub.problems.forEach(function (pr, pi) { if (state.checks.tracks[id + "-" + si + "-" + ssi + "-" + pi]) done++; });
+      });
     });
     var h = head(t.kicker, esc(t.name), esc(t.why) + " <b>Window: " + esc(t.from) + " -> " + esc(t.to) + "</b>");
     h += '<div class="hero"><div class="big">Progress: <span class="accent">' + done + "/" + tot + "</span></div>";
     h += '<div class="bar" style="margin-top:12px"><i style="width:' + Math.round((done / Math.max(1, tot)) * 100) + '%"></i></div>';
-    h += '<div class="row" style="margin-top:12px"><span class="badge amber">' + esc(t.from) + " -> " + esc(t.to) + '</span><span class="badge green">checklist track</span></div></div>';
+    h += '<div class="row" style="margin-top:12px"><span class="badge amber">' + esc(t.from) + " -> " + esc(t.to) + '</span><span class="badge green">subtopics + subproblems</span></div></div>';
 
     t.sections.forEach(function (s, si) {
-      var sdone = 0;
-      s.topics.forEach(function (tt, ti) { if (state.checks.tracks[id + "-" + si + "-" + ti]) sdone++; });
-      h += '<div class="card"><div class="card-title"><h2>' + esc(s.title) + '</h2><span class="tag">' + sdone + "/" + s.topics.length + "</span></div>";
-      s.topics.forEach(function (tt, ti) {
-        var key = id + "-" + si + "-" + ti, on = !!state.checks.tracks[key];
-        h += '<div class="item' + (on ? " done" : "") + '">';
-        h += '<div class="check' + (on ? " on" : "") + '" data-action="trackcheck" data-key="' + key + '">' + (on ? "&#10003;" : "") + "</div>";
-        h += '<div class="grow"><div class="t' + (on ? " done" : "") + '">' + esc(tt) + "</div></div></div>";
+      var sdone = 0, stot = 0;
+      s.subs.forEach(function (sub, ssi) {
+        sub.problems.forEach(function (pr, pi) { stot++; if (state.checks.tracks[id + "-" + si + "-" + ssi + "-" + pi]) sdone++; });
+      });
+      h += '<div class="card"><div class="card-title"><h2>' + esc(s.title) + '</h2><span class="tag">' + sdone + "/" + stot + " done</span></div>";
+      h += '<div class="bar green"><i style="width:' + Math.round((sdone / Math.max(1, stot)) * 100) + '%"></i></div>';
+      s.subs.forEach(function (sub, ssi) {
+        h += '<div class="subsec"><div class="m">' + esc(sub.title) + "</div>";
+        h += '<div class="d" style="margin-bottom:8px">' + esc(sub.topics) + "</div>";
+        sub.problems.forEach(function (pr, pi) {
+          var key = id + "-" + si + "-" + ssi + "-" + pi, on = !!state.checks.tracks[key];
+          h += '<div class="prow' + (on ? " done" : "") + '">';
+          h += '<div class="check' + (on ? " on" : "") + '" data-action="trackcheck" data-key="' + key + '">' + (on ? "&#10003;" : "") + "</div>";
+          h += '<div class="pt">' + esc(pr.n) + (pr.tag ? ' <span class="diff diff-M">CHALLENGE</span>' : "") + "</div>";
+          if (pr.l) h += '<div class="plinks"><span class="lchip" data-action="openlink" data-url="' + esc(pr.l) + '">OPEN</span></div>';
+          h += "</div>";
+        });
+        h += "</div>";
       });
       h += "</div>";
     });
@@ -1398,7 +1436,7 @@
       });
       h += "</div>";
     }
-    h += '<div class="sub">Tip: jab is track ka window aaye (upar date dekho), tab is checklist ko shuru karo — pehle topics, phir questions.</div>';
+    h += '<div class="sub">Flow: subtopics samjho -> subproblems solve karo (tick!) -> questions practice. Jab window aaye tab shuru karo.</div>';
     el.innerHTML = h;
     save();
   }
@@ -1645,6 +1683,11 @@
       var cv = (document.getElementById("pfCgpa") || {}).value || "8";
       state.profile = { year: +yv, gradYear: +gv, women: wv === "yes", cgpaBand: cv };
       save(); renderSettings(); toast("Profile updated — ab sirf eligible opportunities dikhengi!");
+    } else if (a === "buildtask") {
+      var bk = t.getAttribute("data-key");
+      state.checks.build[bk] = true;
+      if (state.buildAssign) state.buildAssign.queue = state.buildAssign.queue.filter(function (q) { return q.key !== bk; });
+      save(); route(); toast("Build task done! Kal naya chhota task aa jaayega.");
     } else if (a === "reroll") {
       pickOfDay = null; renderHome();
     } else if (a === "contest") {

@@ -218,41 +218,6 @@ const DATA = {
         { name: "Kaggle Learn", url: "https://www.kaggle.com/learn" },
         { name: "Hands-On ML (book)", url: "https://www.oreilly.com/library/view/hands-on-machine-learning/9781098125967/" }
       ],
-      sections: [
-        { title: "CLASSICAL ML", topics: [
-          "Linear regression + gradient descent + cost functions",
-          "Logistic regression + sigmoid + decision boundary",
-          "Bias-variance tradeoff + underfit/overfit",
-          "Regularization: Ridge (L2), Lasso (L1), elastic net",
-          "Decision trees: entropy, gini, pruning",
-          "Random forests + bagging",
-          "Gradient boosting: XGBoost, LightGBM, CatBoost",
-          "SVM: margin, kernel trick, when to use",
-          "KNN + Naive Bayes (kab use karein)",
-          "Clustering: K-means, hierarchical, DBSCAN",
-          "Dimensionality reduction: PCA, t-SNE intuition",
-          "Evaluation: accuracy/precision/recall/F1, ROC-AUC, confusion matrix",
-          "Cross-validation + learning curves",
-          "Feature engineering + handling imbalanced data",
-          "Hyperparameter tuning: grid/random/Bayesian"
-        ]},
-        { title: "DEEP LEARNING", topics: [
-          "Neural nets: forward pass, backpropagation intuition",
-          "Activation functions: sigmoid/ReLU/GELU + vanishing gradient",
-          "Optimizers: SGD, momentum, Adam — kya kab",
-          "Regularization: dropout, batch norm, early stopping",
-          "CNNs: convolutions, pooling, ResNet/EfficientNet",
-          "RNN/LSTM/GRU — sequence modeling + limitations",
-          "Transformers intuition: self-attention, positional encoding",
-          "Transfer learning + fine-tuning strategies"
-        ]},
-        { title: "APPLIED ML", topics: [
-          "EDA workflow: pandas + visualization + insights",
-          "sklearn pipelines + ColumnTransformer",
-          "Model serialization + basic deployment (FastAPI)",
-          "End-to-end project: problem -> data -> model -> metrics -> deploy"
-        ]}
-      ],
       qs: [
         "Bias-variance tradeoff explain karo?",
         "Random forest vs XGBoost — kab kya?",
@@ -261,45 +226,52 @@ const DATA = {
         "Batch normalization kyun use karte hain?",
         "K-means mein K kaise choose karte ho?",
         "L1 vs L2 regularization difference?"
+      ],
+      sections: [
+        { title: "CLASSICAL ML", subs: [
+          { title: "1. Regression family", topics: "Linear regression · gradient descent · cost functions · logistic regression · decision boundary", problems: [
+            { n: "Andrew Ng — Weeks 1-2 assignments", l: "https://www.coursera.org/specializations/machine-learning-introduction" },
+            { n: "StatQuest: Linear regression + gradient descent", l: "https://www.youtube.com/@statquest" },
+            { n: "CHALLENGE: Linear regression from scratch (numpy)", tag: "challenge" }
+          ]},
+          { title: "2. Trees & ensembles", topics: "Decision trees (entropy/gini/pruning) · random forest · bagging · XGBoost · LightGBM · CatBoost", problems: [
+            { n: "StatQuest: Decision trees, forests, XGBoost", l: "https://www.youtube.com/@statquest" },
+            { n: "Kaggle: Intro to Machine Learning course", l: "https://www.kaggle.com/learn/intro-to-machine-learning" },
+            { n: "XGBoost: official get-started tutorial", l: "https://xgboost.readthedocs.io/en/stable/get_started.html" }
+          ]},
+          { title: "3. Core algorithms", topics: "SVM + kernel trick · KNN · Naive Bayes · K-means · hierarchical · DBSCAN · PCA · t-SNE", problems: [
+            { n: "StatQuest: SVM, K-means, PCA", l: "https://www.youtube.com/@statquest" },
+            { n: "Kaggle: Intermediate Machine Learning", l: "https://www.kaggle.com/learn/intermediate-machine-learning" },
+            { n: "CHALLENGE: K-means clustering from scratch", tag: "challenge" }
+          ]},
+          { title: "4. Evaluation & practice", topics: "Metrics (precision/recall/F1/ROC-AUC) · cross-validation · learning curves · feature engineering · imbalanced data · hyperparameter tuning", problems: [
+            { n: "Kaggle: Feature Engineering course", l: "https://www.kaggle.com/learn/feature-engineering" },
+            { n: "sklearn: model evaluation docs", l: "https://scikit-learn.org/stable/modules/model_evaluation.html" },
+            { n: "CHALLENGE: End-to-end Kaggle notebook (EDA -> model -> metrics)", tag: "challenge" }
+          ]}
+        ]},
+        { title: "DEEP LEARNING", subs: [
+          { title: "5. Neural net fundamentals", topics: "Forward/backprop · activations (ReLU/GELU) · optimizers (SGD/Adam) · dropout · batch norm · early stopping", problems: [
+            { n: "3Blue1Brown: Neural networks series", l: "https://www.3blue1brown.com/topics/neural-networks" },
+            { n: "Karpathy: micrograd (backprop engine)", l: "https://github.com/karpathy/micrograd" },
+            { n: "CHALLENGE: 2-layer NN from scratch (numpy)", tag: "challenge" }
+          ]},
+          { title: "6. Architectures", topics: "CNNs (ResNet/EfficientNet) · RNN/LSTM/GRU · transformers intuition · positional encoding · transfer learning", problems: [
+            { n: "CS231n: CNN course notes", l: "https://cs231n.stanford.edu/" },
+            { n: "Karpathy: Let's build GPT (transformer intuition)", l: "https://karpathy.ai/zero-to-hero.html" },
+            { n: "CHALLENGE: Fine-tune a pretrained CNN on a custom dataset", tag: "challenge" }
+          ]}
+        ]}
       ]
     },
     {
       id: "genai", name: "Generative AI & LLMs", kicker: "track · llm", from: "2027-10", to: "2028-02",
       why: "2028 interviews ka hottest topic — LLM internals se lekar production tak.",
       res: [
-        { name: "Karpathy — Neural Networks: Zero to Hero", url: "https://karpathy.ai/zero-to-hero.html" },
-        { name: "Karpathy — Intro to LLMs (video)", url: "https://www.youtube.com/watch?v=zjkBMFhNj_g" },
+        { name: "Karpathy — Zero to Hero", url: "https://karpathy.ai/zero-to-hero.html" },
+        { name: "Karpathy — Intro to LLMs", url: "https://www.youtube.com/watch?v=zjkBMFhNj_g" },
         { name: "HuggingFace NLP Course", url: "https://huggingface.co/learn/nlp-course" },
-        { name: "Anthropic/OpenAI docs", url: "https://docs.anthropic.com" }
-      ],
-      sections: [
-        { title: "LLM FOUNDATIONS", topics: [
-          "Transformer architecture: attention, encoder vs decoder",
-          "Tokenization: BPE, vocab, context window",
-          "Pretraining vs fine-tuning vs in-context learning",
-          "Scaling laws + why bigger helps",
-          "Decoding: greedy, beam, sampling, temperature, top-p",
-          "KV cache + inference optimization basics"
-        ]},
-        { title: "PROMPT ENGINEERING", topics: [
-          "Zero-shot, few-shot, role prompting",
-          "Chain-of-thought + self-consistency",
-          "Structured outputs / JSON mode / function calling",
-          "Prompt attacks + guardrails basics"
-        ]},
-        { title: "FINE-TUNING & ALIGNMENT", topics: [
-          "SFT (supervised fine-tuning) — data quality",
-          "LoRA / QLoRA — kaise kaam karta hai",
-          "RLHF / DPO basics — alignment intuition",
-          "Evaluation: benchmarks, LLM-as-judge, golden sets"
-        ]},
-        { title: "PRODUCTION LLM", topics: [
-          "APIs: OpenAI/Anthropic — streaming, errors, retries",
-          "Embeddings: models, similarity metrics",
-          "Cost & latency: caching, batching, quantization (GGUF)",
-          "Serving basics: vLLM, rate limits",
-          "Observability: logging prompts, eval dashboards"
-        ]}
+        { name: "Anthropic Docs", url: "https://docs.anthropic.com" }
       ],
       qs: [
         "Self-attention mechanism explain karo?",
@@ -309,40 +281,51 @@ const DATA = {
         "Hallucination reduce kaise karte ho?",
         "LLM ka evaluation kaise karoge?",
         "Fine-tuning vs RAG — kab kya?"
+      ],
+      sections: [
+        { title: "LLM FOUNDATIONS", subs: [
+          { title: "1. Transformer deep-dive", topics: "Self-attention · multi-head attention · encoder vs decoder · positional encoding · KV cache", problems: [
+            { n: "Jay Alammar: The Illustrated Transformer", l: "https://jalammar.github.io/illustrated-transformer/" },
+            { n: "3Blue1Brown: Attention & transformers", l: "https://www.3blue1brown.com/topics/neural-networks" },
+            { n: "CHALLENGE: Mini self-attention implement karo (numpy)", tag: "challenge" }
+          ]},
+          { title: "2. Tokenization & training", topics: "BPE tokenization · vocab · context window · pretraining vs fine-tuning vs in-context learning · scaling laws", problems: [
+            { n: "Karpathy: Let's build GPT (full video)", l: "https://karpathy.ai/zero-to-hero.html" },
+            { n: "HuggingFace: Tokenizers chapter", l: "https://huggingface.co/learn/nlp-course" },
+            { n: "Karpathy: Intro to LLMs (1 hr)", l: "https://www.youtube.com/watch?v=zjkBMFhNj_g" }
+          ]},
+          { title: "3. Decoding & inference", topics: "Greedy/beam/sampling · temperature · top-p/top-k · KV cache · batching · quantization (GGUF)", problems: [
+            { n: "HuggingFace: Generation strategies", l: "https://huggingface.co/docs/transformers/generation_strategies" },
+            { n: "CHALLENGE: Sampling comparison notebook (temp/top-p sweep)", tag: "challenge" }
+          ]}
+        ]},
+        { title: "PROMPTING + ALIGNMENT", subs: [
+          { title: "4. Prompt engineering", topics: "Zero/few-shot · chain-of-thought · structured outputs · function calling · prompt injection defence", problems: [
+            { n: "Anthropic: Prompt engineering docs", l: "https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering" },
+            { n: "OpenAI: Prompting guide", l: "https://platform.openai.com/docs/guides/prompt-engineering" },
+            { n: "CHALLENGE: JSON-output quiz app (function calling)", tag: "challenge" }
+          ]},
+          { title: "5. Fine-tuning & alignment", topics: "SFT · LoRA/QLoRA · RLHF/DPO intuition · data quality · eval golden sets", problems: [
+            { n: "HuggingFace: Fine-tuning chapter", l: "https://huggingface.co/learn/nlp-course" },
+            { n: "HuggingFace PEFT: LoRA docs", l: "https://huggingface.co/docs/peft" },
+            { n: "CHALLENGE: Fine-tune small model on custom dataset (LoRA)", tag: "challenge" }
+          ]},
+          { title: "6. Production LLM", topics: "Streaming · retries · cost control · caching · LLM-as-judge · observability · guardrails", problems: [
+            { n: "Anthropic: Building with Claude docs", l: "https://docs.anthropic.com" },
+            { n: "CHALLENGE: Streaming chat UI + token cost counter", tag: "challenge" },
+            { n: "CHALLENGE: Eval harness — golden set + scoring", tag: "challenge" }
+          ]}
+        ]}
       ]
     },
     {
       id: "agents", name: "Agentic AI", kicker: "track · agents", from: "2028-01", to: "2028-05",
       why: "InterviewOS type projects + AI engineering roles ka core. 2028 ka next wave.",
       res: [
-        { name: "Anthropic — Building Effective Agents", url: "https://www.anthropic.com/research/building-effective-agents" },
+        { name: "Anthropic: Building Effective Agents", url: "https://www.anthropic.com/research/building-effective-agents" },
         { name: "LangGraph Docs", url: "https://langchain-ai.github.io/langgraph/" },
         { name: "DeepLearning.AI Short Courses", url: "https://www.deeplearning.ai/short-courses/" },
         { name: "OpenAI Agents SDK", url: "https://openai.github.io/openai-agents-python/" }
-      ],
-      sections: [
-        { title: "AGENT FUNDAMENTALS", topics: [
-          "Agent vs chatbot vs workflow — definitions",
-          "ReAct pattern: reason + act loop",
-          "Planning: task decomposition, plan-and-execute",
-          "Tool use / function calling — schemas, validation",
-          "Memory: short-term (context) vs long-term (vector/store)",
-          "Reflection + self-critique patterns"
-        ]},
-        { title: "ORCHESTRATION", topics: [
-          "Multi-agent patterns: supervisor, swarm, hierarchical",
-          "State machines for agents (LangGraph mental model)",
-          "Human-in-the-loop + approval gates",
-          "Guardrails: input/output validation, tool permissions",
-          "MCP (Model Context Protocol) — kya aur kyun"
-        ]},
-        { title: "ENGINEERING AGENTS", topics: [
-          "Streaming + async tool execution",
-          "Retries, timeouts, failure recovery",
-          "Agent evaluation: task success rate, traces",
-          "Cost control + observability",
-          "Real project: InterviewOS agent loop"
-        ]}
       ],
       qs: [
         "Agent vs simple LLM chain — difference?",
@@ -351,6 +334,31 @@ const DATA = {
         "Multi-agent kab zaroori hai?",
         "Agent ka evaluation kaise karoge?",
         "Function calling ke failure modes?"
+      ],
+      sections: [
+        { title: "AGENT FUNDAMENTALS", subs: [
+          { title: "1. Core patterns", topics: "Agent vs chatbot vs workflow · ReAct · planning + decomposition · reflection", problems: [
+            { n: "Anthropic: Building Effective Agents (blog)", l: "https://www.anthropic.com/research/building-effective-agents" },
+            { n: "CHALLENGE: ReAct agent from scratch (LLM API + 2 tools)", tag: "challenge" },
+            { n: "LangGraph: Quickstart tutorial", l: "https://langchain-ai.github.io/langgraph/" }
+          ]},
+          { title: "2. Tools & memory", topics: "Function calling schemas · tool validation · short-term vs long-term memory · context management", problems: [
+            { n: "OpenAI: Function calling guide", l: "https://platform.openai.com/docs/guides/function-calling" },
+            { n: "CHALLENGE: Tool-using agent with 3 tools + memory", tag: "challenge" }
+          ]}
+        ]},
+        { title: "ORCHESTRATION + ENGINEERING", subs: [
+          { title: "3. Multi-agent systems", topics: "Supervisor/swarm patterns · state machines · human-in-the-loop · guardrails · MCP protocol", problems: [
+            { n: "LangGraph: Multi-agent concepts", l: "https://langchain-ai.github.io/langgraph/concepts/" },
+            { n: "MCP: official docs", l: "https://modelcontextprotocol.io" },
+            { n: "CHALLENGE: Supervisor agent with 2 sub-agents", tag: "challenge" }
+          ]},
+          { title: "4. Production agents", topics: "Streaming · retries/timeouts · failure recovery · cost control · task-success evaluation", problems: [
+            { n: "OpenAI Agents SDK docs", l: "https://openai.github.io/openai-agents-python/" },
+            { n: "CHALLENGE: Agent eval harness (10 tasks, success rate)", tag: "challenge" },
+            { n: "CHALLENGE: InterviewOS ka agent loop banao", tag: "challenge" }
+          ]}
+        ]}
       ]
     },
     {
@@ -359,31 +367,8 @@ const DATA = {
       res: [
         { name: "RAGAS Docs", url: "https://docs.ragas.io" },
         { name: "Pinecone Learning Center", url: "https://www.pinecone.io/learn/" },
-        { name: "LangChain RAG Docs", url: "https://python.langchain.com/docs/tutorials/rag/" },
-        { name: "HuggingFace RAG tutorial", url: "https://huggingface.co/learn/rag-course" }
-      ],
-      sections: [
-        { title: "RAG BASICS", topics: [
-          "RAG kyun: hallucination control + fresh knowledge",
-          "Architecture: ingest -> retrieve -> generate",
-          "Chunking strategies: fixed, semantic, recursive",
-          "Embeddings: models, similarity metrics (cosine/dot)",
-          "Vector DBs: Chroma, pgvector, Pinecone — tradeoffs"
-        ]},
-        { title: "RETRIEVAL QUALITY", topics: [
-          "Dense vs sparse vs hybrid search (BM25 + vectors)",
-          "Reranking: cross-encoders, Cohere rerank",
-          "Metadata filtering + namespaces",
-          "Query transformation: HyDE, query expansion",
-          "Advanced: GraphRAG, agentic RAG, CRAG"
-        ]},
-        { title: "PRODUCTION RAG", topics: [
-          "Evaluation: RAGAS, recall@k, groundedness, answer relevancy",
-          "Citations + source attribution",
-          "Latency: caching, streaming, pre-computation",
-          "Guardrails + fallbacks (tabular, summarization)",
-          "InterviewOS mein RAG integration"
-        ]}
+        { name: "LangChain RAG Tutorial", url: "https://python.langchain.com/docs/tutorials/rag/" },
+        { name: "HuggingFace RAG Course", url: "https://huggingface.co/learn/rag-course" }
       ],
       qs: [
         "RAG vs fine-tuning — kab kya?",
@@ -392,43 +377,46 @@ const DATA = {
         "RAG pipeline ka evaluation kaise?",
         "Hallucination RAG ke baad bhi aaye toh?",
         "Retrieval achha nahi — debug kaise karoge?"
+      ],
+      sections: [
+        { title: "RAG BASICS", subs: [
+          { title: "1. Ingestion pipeline", topics: "RAG architecture · chunking strategies · embeddings · vector DBs (Chroma/pgvector/Pinecone)", problems: [
+            { n: "LangChain: RAG tutorial (end-to-end)", l: "https://python.langchain.com/docs/tutorials/rag/" },
+            { n: "HuggingFace: RAG course (free)", l: "https://huggingface.co/learn/rag-course" },
+            { n: "CHALLENGE: PDF Q&A bot (ingest -> retrieve -> answer)", tag: "challenge" }
+          ]},
+          { title: "2. Embeddings & similarity", topics: "Embedding models · cosine vs dot · normalization · dimensional tradeoffs", problems: [
+            { n: "Pinecone: What are embeddings", l: "https://www.pinecone.io/learn/vector-embeddings-for-beginners/" },
+            { n: "CHALLENGE: Similarity search benchmark notebook", tag: "challenge" }
+          ]}
+        ]},
+        { title: "RETRIEVAL QUALITY", subs: [
+          { title: "3. Search strategies", topics: "Dense vs sparse · BM25 · hybrid search · reranking (cross-encoders) · metadata filters", problems: [
+            { n: "Pinecone: Hybrid search guide", l: "https://www.pinecone.io/learn/hybrid-search-intro/" },
+            { n: "CHALLENGE: Hybrid search + reranker comparison", tag: "challenge" }
+          ]},
+          { title: "4. Advanced retrieval", topics: "HyDE · query expansion · GraphRAG · agentic RAG · CRAG", problems: [
+            { n: "LangGraph: Agentic RAG tutorial", l: "https://langchain-ai.github.io/langgraph/tutorials/rag/langgraph_agentic_rag/" },
+            { n: "CHALLENGE: Query transformation ablation study", tag: "challenge" }
+          ]}
+        ]},
+        { title: "PRODUCTION RAG", subs: [
+          { title: "5. Evaluation + ops", topics: "RAGAS metrics · recall@k · groundedness · citations · caching · latency · guardrails", problems: [
+            { n: "RAGAS: evaluation docs", l: "https://docs.ragas.io" },
+            { n: "Anthropic: Contextual retrieval blog", l: "https://www.anthropic.com/news/contextual-retrieval" },
+            { n: "CHALLENGE: Cited-answers RAG + RAGAS eval report", tag: "challenge" }
+          ]}
+        ]}
       ]
     },
     {
       id: "sysd", name: "System Design + LLD", kicker: "track · design", from: "2027-11", to: "2028-05",
-      why: "Placements ke design rounds + internship interviews. LLD se LLD+HLD tak.",
+      why: "Placements ke design rounds + internship interviews. LLD se HLD tak.",
       res: [
         { name: "Gaurav Sen (YouTube)", url: "https://www.youtube.com/c/GauravSensei" },
         { name: "ByteByteGo", url: "https://bytebytego.com" },
         { name: "Concept & Coding — LLD", url: "https://www.youtube.com/results?search_query=low+level+design+concept+and+coding" },
-        { name: "Grokking the System Design Interview", url: "https://www.educative.io/courses/grokking-the-system-design-interview" }
-      ],
-      sections: [
-        { title: "LLD (pehle ye)", topics: [
-          "SOLID principles + examples",
-          "Design patterns: singleton, factory, observer, strategy, decorator",
-          "UML basics: class + sequence diagrams",
-          "Case study: Parking lot system",
-          "Case study: BookMyShow / Splitwise",
-          "Case study: Elevator / Chat system",
-          "Case study: Rate limiter (implement karo)"
-        ]},
-        { title: "HLD BUILDING BLOCKS", topics: [
-          "Scalability: vertical vs horizontal, load balancing",
-          "Caching: Redis, CDN, eviction policies",
-          "Databases: SQL vs NoSQL, sharding, replication, indexing",
-          "Queues: Kafka/RabbitMQ, async processing",
-          "Rate limiting + consistent hashing",
-          "CAP theorem + eventual consistency"
-        ]},
-        { title: "CASE STUDIES", topics: [
-          "URL shortener (design + scale)",
-          "Instagram feed / Twitter timeline",
-          "WhatsApp messaging (delivery guarantees)",
-          "Uber ride matching",
-          "YouTube video streaming",
-          "Apne InterviewOS ka design document likho"
-        ]}
+        { name: "Grokking System Design", url: "https://www.educative.io/courses/grokking-the-system-design-interview" }
       ],
       qs: [
         "URL shortener design karo — 100M URLs.",
@@ -437,6 +425,34 @@ const DATA = {
         "SQL vs NoSQL — decision framework?",
         "Feed system ko scale kaise karoge?",
         "Consistent hashing kyun use karte hain?"
+      ],
+      sections: [
+        { title: "LLD (PEHLE YE)", subs: [
+          { title: "1. Principles + patterns", topics: "SOLID · singleton/factory/observer/strategy/decorator · UML class + sequence diagrams", problems: [
+            { n: "Concept & Coding: LLD playlist", l: "https://www.youtube.com/results?search_query=low+level+design+concept+and+coding" },
+            { n: "CHALLENGE: Rate limiter implement karo (sliding window)", tag: "challenge" },
+            { n: "CHALLENGE: 5 patterns ke examples repo banao", tag: "challenge" }
+          ]},
+          { title: "2. LLD case studies", topics: "Parking lot · BookMyShow · Splitwise · Elevator · Chat system", problems: [
+            { n: "CHALLENGE: Parking lot — class diagram + code", tag: "challenge" },
+            { n: "CHALLENGE: Splitwise — design + implementation", tag: "challenge" },
+            { n: "CHALLENGE: Elevator system — state machine", tag: "challenge" }
+          ]}
+        ]},
+        { title: "HLD BUILDING BLOCKS", subs: [
+          { title: "3. Scaling primitives", topics: "Load balancing · caching (Redis/CDN) · SQL vs NoSQL · sharding · replication · queues (Kafka) · rate limiting · consistent hashing · CAP", problems: [
+            { n: "Gaurav Sen: System design basics", l: "https://www.youtube.com/c/GauravSensei" },
+            { n: "ByteByteGo: System design handbook", l: "https://bytebytego.com/courses/system-design-interview" },
+            { n: "Redis docs: eviction policies", l: "https://redis.io/docs/latest/develop/reference/eviction/" }
+          ]}
+        ]},
+        { title: "CASE STUDIES", subs: [
+          { title: "4. Classic designs", topics: "URL shortener · Instagram feed · WhatsApp messaging · Uber matching · YouTube streaming", problems: [
+            { n: "ByteByteGo: URL shortener design", l: "https://bytebytego.com" },
+            { n: "CHALLENGE: Instagram feed design doc likho", tag: "challenge" },
+            { n: "CHALLENGE: InterviewOS ka architecture document", tag: "challenge" }
+          ]}
+        ]}
       ]
     },
     {
@@ -446,33 +462,30 @@ const DATA = {
         { name: "STAR method guide", url: "https://www.themuse.com/advice/star-interview-method" },
         { name: "Pramp — mock interviews", url: "https://www.pramp.com" }
       ],
-      sections: [
-        { title: "STORIES BANK (STAR)", topics: [
-          "Intro pitch: 60-second version (practice out loud)",
-          "STAR story 1: toughest challenge / failure",
-          "STAR story 2: team conflict / leadership",
-          "STAR story 3: deadline pressure / prioritization",
-          "STAR story 4: learned something quickly",
-          "STAR story 5: biggest achievement (project se)"
-        ]},
-        { title: "CLASSIC QUESTIONS", topics: [
-          "Tell me about yourself (crisp version)",
-          "Strengths & weaknesses (honest + improving)",
-          "Why this company? (researched answer)",
-          "Where do you see yourself in 5 years?",
-          "Questions to ask THEM (5 prepared)"
-        ]},
-        { title: "NEGOTIATION + OFFERS", topics: [
-          "Offer comparison framework (CTC vs role vs learning)",
-          "Negotiation basics: never accept first number",
-          "PPO discussion script (internship ke baad)"
-        ]}
-      ],
       qs: [
         "60-sec intro — record karke suno!",
         "Failure wala STAR story ready hai?",
         "'Why this company' — 3 customized answers?",
         "Unse kya poochhoge? (5 questions)"
+      ],
+      sections: [
+        { title: "STORIES BANK", subs: [
+          { title: "1. STAR stories banao", topics: "Intro pitch (60 sec) · failure · team conflict · deadline pressure · quick learning · biggest achievement", problems: [
+            { n: "Muse: STAR method guide", l: "https://www.themuse.com/advice/star-interview-method" },
+            { n: "CHALLENGE: 60-sec intro record karo (3 takes)", tag: "challenge" },
+            { n: "CHALLENGE: 5 STAR stories likho (1 page each)", tag: "challenge" }
+          ]}
+        ]},
+        { title: "CLASSICS + NEGOTIATION", subs: [
+          { title: "2. Classic questions", topics: "Tell me about yourself · strengths/weaknesses · why this company · 5 years plan · questions for them", problems: [
+            { n: "CHALLENGE: 'Why this company' — 2 customized answers", tag: "challenge" },
+            { n: "CHALLENGE: 5 questions jo unse poochhoge", tag: "challenge" }
+          ]},
+          { title: "3. Offers + negotiation", topics: "Offer comparison (CTC vs role vs learning) · never accept first number · PPO discussion script", problems: [
+            { n: "Levels.fyi: negotiation guide", l: "https://www.levels.fyi/blog/salary-negotiation" },
+            { n: "CHALLENGE: Apna negotiation script likho", tag: "challenge" }
+          ]}
+        ]}
       ]
     }
   ],
@@ -897,10 +910,10 @@ const DATA = {
   semesters: [
     { sem: "SEM 3 · Jul-Dec 2026", phase: "FOUNDATION SPRINT", dsa: "Step 1-2 complete. 100 problems by Dec.", dev: "GitHub, VS Code, C++ STL, resume v0, LinkedIn.", career: "Google STEP/ASDI apply (Nov-mid Dec). Har week 1 application.", rules: "Daily 2 hrs DSA. Weekly GitHub push." },
     { sem: "SEM 4 · Jan-May 2027", phase: "DSA CORE + GSoC ATTEMPT", dsa: "Step 3-9 (arrays -> stacks). 300+. Weekly contests.", dev: "Web basics + Project 1 deployed. Python basics.", career: "GSoC 2027 submit. Microsoft Engage (Apr). IIT research forms. LFX.", rules: "2 hafte bina merged PR ke nahi. Contest streak." },
-    { sem: "SUMMER 2027", phase: "BUILD SEASON", dsa: "Step 10-12. 400+.", dev: "AIML track: Python/NumPy + InterviewOS pre-work.", career: "GSoC coding ya internship. GRiD/HackOn registrations.", rules: "5-6 hrs/day. Resume v1 by 30 June." },
-    { sem: "SEM 5 · Jul-Dec 2027", phase: "★ INTERNSHIP HUNTING (Summer 2028)", dsa: "Step 13-15 (trees, BST, graphs). 650+.", dev: "InterviewOS MVP + reliability. CS core start.", career: "★★ Internship 2028 applications (Aug-Oct). OAs + interviews Oct-Feb. SIH.", rules: "Opening week apply. 10-15 apps/week. Monthly mocks." },
-    { sem: "WINTER 2027-28", phase: "INTERVIEW BOOTCAMP", dsa: "Step 16 DP start. 700+.", dev: "LLD + system design basics.", career: "Interview peak + negotiate. GSoC 2028 prep.", rules: "Offer target by Jan. Daily voice-out-loud practice." },
-    { sem: "SEM 6 · Jan-May 2028", phase: "CONVERT + GSoC 2028", dsa: "Step 16-18 finish. 850+. Company-wise.", dev: "PlacementOS finish + capstone start.", career: "GSoC 2028 proposal (Mar). Summer internship confirm.", rules: "CGPA maintain. Company stack pre-learn." },
+    { sem: "SUMMER 2027", phase: "BUILD SEASON", dsa: "Step 10-12. 400+.", dev: "Python/NumPy + InterviewOS pre-work + ★ ML & AIML track START (May-Sep checklist).", career: "GSoC coding ya internship. GRiD/HackOn registrations.", rules: "5-6 hrs/day. Resume v1 by 30 June." },
+    { sem: "SEM 5 · Jul-Dec 2027", phase: "★ INTERNSHIP HUNTING (Summer 2028)", dsa: "Step 13-15 (trees, BST, graphs). 650+.", dev: "InterviewOS MVP + reliability. CS core + ★ GenAI track (Oct).", career: "★★ Internship 2028 applications (Aug-Oct). OAs + interviews Oct-Feb. SIH.", rules: "Opening week apply. 10-15 apps/week. Monthly mocks." },
+    { sem: "WINTER 2027-28", phase: "INTERVIEW BOOTCAMP", dsa: "Step 16 DP start. 700+.", dev: "★ Sys Design + LLD track + HR prep start.", career: "Interview peak + negotiate. GSoC 2028 prep.", rules: "Offer target by Jan. Daily voice-out-loud practice." },
+    { sem: "SEM 6 · Jan-May 2028", phase: "CONVERT + GSoC 2028", dsa: "Step 16-18 finish. 850+. Company-wise.", dev: "PlacementOS + capstone. ★ Agents + RAG tracks chalu.", career: "GSoC 2028 proposal (Mar). Summer internship confirm.", rules: "CGPA maintain. Company stack pre-learn." },
     { sem: "SUMMER 2028", phase: "★ PPO SPRINT", dsa: "1/day maintenance.", dev: "Internship excellence / GSoC coding / flagship.", career: "★ PPO playbook (R PPO page). Impact doc weekly.", rules: "Feedback every 2 weeks. Document everything." },
     { sem: "SEM 7 · Jul-Dec 2028", phase: "★ PLACEMENT SEASON", dsa: "900+. Company-tagged + weekly mocks.", dev: "Portfolio final. LLD + system design ready.", career: "★ 15-20 apps/week + referrals. Target: offer by Nov 2028.", rules: "Koi deadline miss nahi. Sab tracker mein." },
     { sem: "SEM 8 · Jan-May 2029", phase: "CLOSE STRONG", dsa: "Revision + light CP.", dev: "Capstone + freelancing/explore.", career: "Remaining drives + best offer + graduation.", rules: "Graduate with: offer + 900 DSA + 4 projects + OSS identity." }
