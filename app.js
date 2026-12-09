@@ -521,6 +521,29 @@
     state.buildAssign.last = k;
     return assigned;
   }
+  function journeyPoints() {
+    var pts = totalSolved();
+    ["tracks", "skills", "cs", "resume", "edge", "build", "li"].forEach(function (lk) {
+      Object.keys(state.checks[lk] || {}).forEach(function (k) { if (state.checks[lk][k]) pts++; });
+    });
+    return pts;
+  }
+  function fmtTime(s) {
+    var m = Math.floor(s / 60), ss = s % 60;
+    return ("0" + m).slice(-2) + ":" + ("0" + ss).slice(-2);
+  }
+  var timerSec = 1500, timerRunning = false, timerIv = null;
+  function tickTimer() {
+    if (!timerRunning) return;
+    timerSec--;
+    if (timerSec <= 0) {
+      timerRunning = false; timerSec = 1500;
+      if (timerIv) { clearInterval(timerIv); timerIv = null; }
+      toast("25 min FOCUS done! 5 min break lo — phir se Start.");
+    }
+    var el = document.getElementById("timerDisp");
+    if (el) el.textContent = fmtTime(timerSec);
+  }
   function renderHome() {
     var k = todayKey(), rec = dayRec(k);
     var today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
@@ -536,10 +559,11 @@
     }
 
     var sk = streak();
-    h += '<div class="stats3">';
+    h += '<div class="stats4">';
     h += '<div class="stat"><div class="n">' + (sk > 2 ? "&#128293; " : "") + sk + '</div><div class="l">DSA streak</div></div>';
     h += '<div class="stat"><div class="n">' + totalSolved() + '</div><div class="l">Solved</div></div>';
     h += '<div class="stat"><div class="n">' + state.mad.day + '</div><div class="l">Posts</div></div>';
+    h += '<div class="stat"><div class="n">L' + (Math.floor(journeyPoints() / 30) + 1) + '</div><div class="l">Level</div></div>';
     h += "</div>";
 
     var dl = nextDeadline();
@@ -564,6 +588,13 @@
       });
       h += "</div></div></div>";
     }
+
+    h += '<div class="card tight"><div class="row" style="justify-content:space-between"><div class="grow">';
+    h += '<div class="m">FOCUS TIMER &#183; POMODORO</div>';
+    h += '<div class="t big-t" id="timerDisp">' + fmtTime(timerSec) + "</div>";
+    h += '<div class="d">25 min focus &#8594; 5 min break. Phone side pe rakho aur Start dabao.</div></div>';
+    h += '<div class="row"><button class="btn small ' + (timerRunning ? "ghost" : "primary") + '" data-action="timertoggle">' + (timerRunning ? "Pause" : "Start") + "</button>";
+    h += '<button class="btn small ghost" data-action="timerreset">Reset</button></div></div></div>';
 
     /* TASKS — daily + one-time deadline wale kaam */
     var act = activeReminders().filter(function (r) { return isEligible(r.id) && !state.doneRem[r.id]; });
@@ -1400,7 +1431,11 @@
     var h = head(t.kicker, esc(t.name), esc(t.why) + " <b>Window: " + esc(t.from) + " -> " + esc(t.to) + "</b>");
     h += '<div class="hero"><div class="big">Progress: <span class="accent">' + done + "/" + tot + "</span></div>";
     h += '<div class="bar" style="margin-top:12px"><i style="width:' + Math.round((done / Math.max(1, tot)) * 100) + '%"></i></div>';
-    h += '<div class="row" style="margin-top:12px"><span class="badge amber">' + esc(t.from) + " -> " + esc(t.to) + '</span><span class="badge green">subtopics + subproblems</span></div></div>';
+    var cNow = curYM();
+    var wbadge = (t.from <= cNow && cNow <= t.to) ? '<span class="badge amber">ABHI ISKA TIME HAI</span>'
+      : (cNow < t.from ? '<span class="badge blue">' + esc(t.from) + " se shuru</span>"
+      : '<span class="badge">window done — revision mode</span>');
+    h += '<div class="row" style="margin-top:12px">' + wbadge + '<span class="badge">' + esc(t.from) + " -> " + esc(t.to) + '</span><span class="badge green">concepts + practice</span></div></div>';
 
     t.sections.forEach(function (s, si) {
       var sdone = 0, stot = 0;
@@ -1700,6 +1735,14 @@
       state.checks.build[bk] = true;
       if (state.buildAssign) state.buildAssign.queue = state.buildAssign.queue.filter(function (q) { return q.key !== bk; });
       save(); route(); toast("Build task done! Kal naya chhota task aa jaayega.");
+    } else if (a === "timertoggle") {
+      timerRunning = !timerRunning;
+      if (timerRunning && !timerIv) timerIv = setInterval(tickTimer, 1000);
+      renderHome();
+    } else if (a === "timerreset") {
+      timerRunning = false; timerSec = 1500;
+      if (timerIv) { clearInterval(timerIv); timerIv = null; }
+      renderHome();
     } else if (a === "reroll") {
       pickOfDay = null; renderHome();
     } else if (a === "contest") {

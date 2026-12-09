@@ -195,7 +195,7 @@ tr.now td{background:#E9E2D3}
 .step-item{cursor:pointer;transition:border-color .12s}
 .step-item:hover{border-color:#C4B9A6}
 .chev{color:var(--amber);font-size:13px;margin-left:6px}
-.subs{background:#101013;border:1px solid var(--line);border-radius:14px;padding:16px;margin:6px 0 14px}
+.subs{background:#EDE7DA;border:1px solid var(--line);border-radius:14px;padding:16px;margin:6px 0 14px}
 .subsec{margin-top:16px}
 .subsec .m{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:var(--amber);
   text-transform:uppercase;margin-bottom:6px}
@@ -283,3 +283,7 @@ details[open] summary{color:var(--amber);border-bottom:1px solid var(--line)}
 .fdot.good{background:#DCEFE3;color:#1E6B43;border:1px solid #A8CDB4}
 .fdot.warn{background:#EFE7D2;color:#8A6A1E;border:1px solid #D8C79B}
 .fdot.bad{background:#F6DEDE;color:#A83232;border:1px solid #E0AEAE}
+
+
+/* stats4 (level added) */
+.stats4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
