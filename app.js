@@ -1489,6 +1489,53 @@
     save();
   }
 
+
+  /* ================= AI PATH — master sequence ================= */
+  function renderAiPath() {
+    var done = 0, tot = 0;
+    DATA.aipath.forEach(function (st, si) {
+      st.groups.forEach(function (g, gi) { tot += g.topics.length; });
+    });
+    DATA.aipath.forEach(function (st, si) {
+      st.groups.forEach(function (g, gi) {
+        g.topics.forEach(function (tt, ti) { if (state.checks.tracks["ap-" + si + "-" + gi + "-" + ti]) done++; });
+      });
+    });
+    var h = head("loop. · ai path", 'AI <span class="accent">path</span>.',
+      "Poora Agentic AI curriculum — 9 stages ka SEQUENCE. Har topic tickable. Jab stage ka window aaye, tab us stage ko kholo.");
+    h += navChips("loop", "aipath");
+    h += '<div class="hero"><div class="big">Progress: <span class="accent">' + done + "/" + tot + "</span></div>";
+    h += '<div class="bar" style="margin-top:12px"><i style="width:' + Math.round((done / Math.max(1, tot)) * 100) + '%"></i></div>';
+    h += '<div class="sub">9 stages · 26 groups · ' + tot + ' topics. Sequence matters — 01 se 09 tak. Deep-dive material alag tabs mein hai (ML & AIML, GenAI, Agents, RAG).</div></div>';
+    var cNow = curYM();
+    DATA.aipath.forEach(function (st, si) {
+      var sdone = 0, stot = 0;
+      st.groups.forEach(function (g, gi) {
+        stot += g.topics.length;
+        g.topics.forEach(function (tt, ti) { if (state.checks.tracks["ap-" + si + "-" + gi + "-" + ti]) sdone++; });
+      });
+      var active = st.from <= cNow && cNow <= st.to;
+      h += "<details" + (active ? " open" : "") + "><summary>STAGE " + esc(st.no) + " &#183; " + esc(st.name) + " — " + sdone + "/" + stot + (active ? " &#183; ABHI ISKA TIME" : "") + "</summary><div class='details-body'>";
+      h += '<div class="m">' + esc(st.window) + " &#183; " + esc(st.note) + "</div>";
+      st.groups.forEach(function (g, gi) {
+        var gdone = 0;
+        g.topics.forEach(function (tt, ti) { if (state.checks.tracks["ap-" + si + "-" + gi + "-" + ti]) gdone++; });
+        h += '<div class="subsec"><div class="m">' + esc(g.title) + " — " + gdone + "/" + g.topics.length + "</div>";
+        g.topics.forEach(function (tt, ti) {
+          var key = "ap-" + si + "-" + gi + "-" + ti, on = !!state.checks.tracks[key];
+          h += '<div class="prow' + (on ? " done" : "") + '">';
+          h += '<div class="check' + (on ? " on" : "") + '" data-action="trackcheck" data-key="' + key + '">' + (on ? "&#10003;" : "") + "</div>";
+          h += '<div class="pt">' + esc(tt) + ' <span class="diff diff-M">TOPIC</span></div></div>';
+        });
+        h += "</div>";
+      });
+      h += "</div></details>";
+    });
+    h += '<div class="sub">Tip: ek stage kholo -> topics padhte jao -> tick. Jab stage complete ho, uska deep-dive tab (GenAI/Agents/RAG) revise kar lo.</div>';
+    document.getElementById("page-aipath").innerHTML = h;
+    save();
+  }
+
   /* ================================================================ CS CORE */
   function renderCscore() {
     var h = head("learn · cs core", "CS <span class='accent'>core</span>.", "Interviews ka ~30% yahin se aata hai. Har subject ke topics tick karo + interview questions practice karo.");
@@ -1637,7 +1684,7 @@
 
   /* ================= NAV CHIPS (verticals ke sub-tabs) ================= */
   var NAV_CHIPS = {
-    loop: [["sheet", "Sheet"], ["cscore", "CS Core"], ["aiml", "ML & AIML"], ["genai", "GenAI"], ["agents", "Agents"], ["rag", "RAG"], ["sysd", "Sys Design"], ["hrprep", "HR"]],
+    loop: [["sheet", "Sheet"], ["aipath", "AI Path"], ["cscore", "CS Core"], ["aiml", "ML & AIML"], ["genai", "GenAI"], ["agents", "Agents"], ["rag", "RAG"], ["sysd", "Sys Design"], ["hrprep", "HR"]],
     forge: [["projects", "Projects"], ["skills", "Skills"]],
     career: [["apply", "Apply"], ["prep", "Prep"], ["tracker", "Tracker"], ["ppo", "PPO & Network"]],
     plan: [["roadmap", "Roadmap"], ["plan", "Plan"], ["review", "Review"]],
@@ -1852,6 +1899,7 @@
 
   /* ================================================================ router */
   var TITLES = {
+    aipath: "AI Path",
     prep: "Apply Prep",
     aiml: "ML & AIML", genai: "Generative AI", agents: "Agentic AI", rag: "RAG Engineering",
     sysd: "System Design + LLD", hrprep: "HR & Behavioral",
@@ -1862,6 +1910,7 @@
     checklists: "Checklists", settings: "Settings"
   };
   var RENDER = {
+    aipath: renderAiPath,
     prep: renderPrep,
     aiml: function () { renderTrack("aiml"); },
     genai: function () { renderTrack("genai"); },
@@ -1879,6 +1928,7 @@
     { group: "LEARN" },
     { icon: "&#8734;", label: "Learn", children: [
       { label: "Sheet", href: "#/sheet", key: "sheet" },
+      { label: "AI Path", href: "#/aipath", key: "aipath" },
       { label: "CS Core", href: "#/cscore", key: "cscore" },
       { label: "ML & AIML", href: "#/aiml", key: "aiml" },
       { label: "GenAI", href: "#/genai", key: "genai" },
