@@ -560,9 +560,9 @@
 
     var sk = streak();
     h += '<div class="stats4">';
-    h += '<div class="stat"><div class="n">' + (sk > 2 ? "&#128293; " : "") + sk + '</div><div class="l">DSA streak</div></div>';
+    h += '<div class="stat" data-action="fixstreak" style="cursor:pointer"><div class="n">' + (sk > 2 ? "&#128293; " : "") + sk + '</div><div class="l">Streak · tap=fix</div></div>';
     h += '<div class="stat"><div class="n">' + totalSolved() + '</div><div class="l">Solved</div></div>';
-    h += '<div class="stat"><div class="n">' + state.mad.day + '</div><div class="l">Posts</div></div>';
+    h += '<div class="stat" data-action="fixposts" style="cursor:pointer"><div class="n">' + state.mad.day + '</div><div class="l">Posts · tap=fix</div></div>';
     h += '<div class="stat"><div class="n">L' + (Math.floor(journeyPoints() / 30) + 1) + '</div><div class="l">Level</div></div>';
     h += "</div>";
 
@@ -661,7 +661,8 @@
       });
     }
     h += taskRow(rec, "mad", "DRIFT.", "LOOP. post + 1 connect + 1 problem explain", "10 min · auto-draft neeche", null);
-    h += '<div class="row" style="margin-top:10px"><button class="btn small primary" data-action="todaypost">Aaj ka post — auto draft [Copy]</button></div>';
+    h += '<div class="row" style="margin-top:10px"><button class="btn small primary" data-action="todaypost">Aaj ka post — auto draft [Copy]</button>';
+    h += '<button class="btn small ghost" data-action="post">Post done +1</button></div>';
     h += '<div class="field"><label>Aaj ka 1% win</label><input data-path="daily.' + k + '.win" value="' + esc(rec.win) + '" placeholder="Aaj kya jeeta?"></div>';
     h += '<div class="row" style="margin-top:8px">';
     h += '<button class="btn small ghost" data-action="prob" data-d="1">+1 problem</button>';
@@ -1692,6 +1693,10 @@
     } else if (a === "task") {
       rec = dayRec(k); var tk = t.getAttribute("data-k");
       rec.auto[tk] = !rec.auto[tk];
+      if (tk === "mad") {
+        if (rec.auto[tk] && !rec.postCounted) { state.mad.day++; rec.postCounted = true; }
+        else if (!rec.auto[tk] && rec.postCounted) { state.mad.day = Math.max(0, state.mad.day - 1); rec.postCounted = false; }
+      }
       save(); renderHome();
       var allRows = document.querySelectorAll("#page-home .task"), dnRows = document.querySelectorAll("#page-home .task.done");
       if (allRows.length && allRows.length === dnRows.length) toast("Aaj ke SAARE tasks done! Endless by design!");
@@ -1735,6 +1740,21 @@
       state.checks.build[bk] = true;
       if (state.buildAssign) state.buildAssign.queue = state.buildAssign.queue.filter(function (q) { return q.key !== bk; });
       save(); route(); toast("Build task done! Kal naya chhota task aa jaayega.");
+    } else if (a === "fixstreak") {
+      var nS = prompt("Ab tak kitne din ki streak chal rahi hai? (jitne din post/kaam kiya)", "12");
+      if (nS !== null && !isNaN(+nS) && +nS > 0) {
+        for (var di = 0; di < Math.min(365, +nS); di++) {
+          var dd2 = new Date(); dd2.setDate(dd2.getDate() - di);
+          var r2 = dayRec(keyOf(dd2));
+          r2.auto.dsa = true;
+        }
+        save(); route(); toast("Streak backfill ho gayi!");
+      }
+    } else if (a === "fixposts") {
+      var nP = prompt("Ab tak kitni posts ho gayi hain?", String(state.mad.day));
+      if (nP !== null && !isNaN(+nP)) {
+        state.mad.day = Math.max(0, +nP); save(); route(); toast("Posts count updated!");
+      }
     } else if (a === "timertoggle") {
       timerRunning = !timerRunning;
       if (timerRunning && !timerIv) timerIv = setInterval(tickTimer, 1000);
