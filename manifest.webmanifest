@@ -1,7 +1,7 @@
 {
-  "name": "MAD — Mak A Dent",
-  "short_name": "MAD",
-  "description": "Daily engine for DSA journey, placements and content — Mak A Dent.",
+  "name": "INFINYX — Track Cover Niche",
+  "short_name": "INFINYX",
+  "description": "Daily engine for DSA journey, placements and content — Track Cover Niche.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

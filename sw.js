@@ -1,5 +1,5 @@
 /* MAD — service worker: NETWORK-FIRST (updates instant, offline fallback) */
-var CACHE = "mad-shell-v12";
+var CACHE = "infinyx-shell-v1";
 var ASSETS = [
   "./",
   "./index.html",

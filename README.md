@@ -1,4 +1,4 @@
-# MAD — Unfinished By Design
+# INFINYX — Track · Cover · Niche
 
 > **Personal learning platform** — DSA, CS Core, skills, projects, internships, hackathons, GSoC, PPO, content. Sab kuch ek jagah.
 
@@ -9,7 +9,7 @@
 | Section | Kya karta hai |
 |---|---|
 | **HOME** | Smart daily dashboard — aaj ka problem, tasks, streaks, aur **saari deadlines** (internships + hackathons + projects) |
-| **SHEET (LOGIC.)** | Striver A2Z — 455 problems, 18 steps, E/M/H progress, filters, **search**, tap-to-solve |
+| **SHEET (LOOP.)** | Striver A2Z — 455 problems, 18 steps, E/M/H progress, filters, **search**, tap-to-solve |
 | **CS Core** | OS / DBMS / CN / OOP — 53 checkable topics + interview questions |
 | **SKILLS** | Web dev, AIML, design — kab, kaise, aur **PROOF** kya hoga |
 | **PROJECTS** | 7-project pipeline (Dec 2026 → 2028) — har project ka A-to-Z build plan |
@@ -17,10 +17,10 @@
 | **PLAN / REVIEW** | 82-week plan, month plan, auto week-review with score + feedback |
 | **APPLY** | Researched opportunities — internships, women-only programs, off-campus drives + career calendar |
 | **TRACKER** | Application tracker with status flow |
-| **HACKATHONS (ARENA.)** | Event calendar + winning formula |
-| **OPEN SOURCE (OPEN.)** | GSoC timeline + prep + plan B |
+| **HACKATHONS (ORBIT.)** | Event calendar + winning formula |
+| **OPEN SOURCE (BEYOND.)** | GSoC timeline + prep + plan B |
 | **PPO & NETWORK** | PPO playbook (30-60-90) + cold DM templates + referral math |
-| **CONTENT (MAD.)** | Brand system + post templates + auto-drafted daily post |
+| **CONTENT (INFINYX.)** | Brand system + post templates + auto-drafted daily post |
 | **CHECKLISTS / SETTINGS** | Resume, GitHub, portfolio checklists + backup |
 
 ## 🚀 Run locally
@@ -47,13 +47,13 @@ Site khulne ke baad browser menu → **"Add to Home Screen"** — app icon ban j
 
 ```
 ├── index.html            # shell + sidebar navigation
-├── styles.css            # MAD theme (black + electric amber)
+├── styles.css            # INFINYX theme (black + electric amber)
 ├── app.js                # platform logic (16 pages)
 ├── data.js               # plans, opportunities, templates (researched)
 ├── sheetdata.js          # A2Z sheet — 455 problems + links
 ├── sw.js + manifest      # PWA (offline support)
 ├── icons/                # app icons
-└── MAD-App-offline.html  # single-file version (backup)
+└── INFINYX-App-offline.html  # single-file version (backup)
 ```
 
 ## 💾 Data
@@ -63,4 +63,4 @@ Backup/restore: **Settings → Backup download (JSON)**.
 
 ---
 
-**MAD — Unfinished By Design.** Complete hona zaroori nahi, chalta rehna zaroori hai. ⚡
+**INFINYX — Track · Cover · Niche.** Complete hona zaroori nahi, chalta rehna zaroori hai. ⚡

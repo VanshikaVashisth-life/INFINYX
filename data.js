@@ -1,6 +1,6 @@
-/* MAD — Mak A Dent · Unfinished By Design · seed data (v2) */
+/* INFINYX — Track Cover Niche · Track · Cover · Niche · seed data (v2) */
 const DATA = {
-  tagline: "Unfinished By Design",
+  tagline: "Track · Cover · Niche",
   sheet: { name: "Striver A2Z (old sheet)", url: "https://bugaddr.github.io/a2z_old_sheet/" },
 
   rules: [
@@ -416,7 +416,7 @@ const DATA = {
     { w: "W37", dates: "11-17 Sep", dsa: "Step 15: shortest paths", probs: 12, dev: "InterviewOS: readiness dashboard", career: "Interview prep; company-wise DSA", done: false },
     { w: "W38", dates: "18-24 Sep", dsa: "Step 15: DSU + MST", probs: 12, dev: "InterviewOS: reliability week (tests+CI)", career: "Mock interviews start (biweekly)", done: false },
     { w: "W39", dates: "25 Sep-1 Oct", dsa: "Step 15: graphs finish", probs: 12, dev: "InterviewOS: beta prep (30 juniors)", career: "★ Interviews aa rahe hain toh hard revision", done: false },
-    { w: "W40", dates: "2-8 Oct", dsa: "Step 16: DP 1D", probs: 12, dev: "InterviewOS: beta launch + MAD posts", career: "OA season peak — timed practice daily", done: false },
+    { w: "W40", dates: "2-8 Oct", dsa: "Step 16: DP 1D", probs: 12, dev: "InterviewOS: beta launch + INFINYX posts", career: "OA season peak — timed practice daily", done: false },
     { w: "W41", dates: "9-15 Oct", dsa: "Step 16: DP grids", probs: 12, dev: "Feedback iteration", career: "Interviews + mocks", done: false },
     { w: "W42", dates: "16-22 Oct", dsa: "Step 16: DP subsequences", probs: 12, dev: "Flagship v2 backlog", career: "Rolling companies mein apps + interviews", done: false },
     { w: "W43", dates: "23-29 Oct", dsa: "Step 16: DP strings", probs: 12, dev: "Revision + notes", career: "Interviews + offer tracking", done: false },
@@ -608,8 +608,8 @@ const DATA = {
       { t: "English fluency (15 min/day)", res: "Podcast + shadowing", url: "", from: "2026-12", to: "2029-05",
         how: "Tech podcast suno + sentences repeat karo (shadowing) + self-talk.",
         proof: "Ek self-interview video abhi record karo, ek placement se pehle — dono compare karo." },
-      { t: "Learn in public (MAD posts)", res: "MAD templates (app mein)", url: "https://www.linkedin.com", from: "2026-12", to: "2029-05",
-        how: "2 posts/month minimum — templates MAD tab mein ready hain.",
+      { t: "Learn in public (INFINYX posts)", res: "INFINYX templates (app mein)", url: "https://www.linkedin.com", from: "2026-12", to: "2029-05",
+        how: "2 posts/month minimum — templates INFINYX tab mein ready hain.",
         proof: "Placement tak 24+ posts + follower growth + recruiter profile views." },
       { t: "Mock interviews monthly (Jun 2027 se)", res: "Peers + record", url: "https://www.pramp.com", from: "2027-06", to: "2029-05",
         how: "Mahine mein 1 full mock (DSA + HR) — camera pe, record karke review.",
@@ -670,7 +670,7 @@ const DATA = {
   /* extra checklists */
   checklists2: {
     github: ["Profile README (intro + tech + contact)", "4-6 pinned repos (live link + demo GIF + strong README)", "Weekly DSA push (Sunday batch) — daily zaroorat nahi", "Meaningful commit messages", "Har project README: problem, features, setup, learnings", ".gitignore + license + topics", "5+ merged OSS PRs (1-2 orgs)", "2-week gaps nahi — activity consistent"],
-    portfolio: ["Stack: Next.js ya GitHub Pages (FAST > fancy)", "Sections: hero, about (MAD story), projects, skills, contact", "Lighthouse 90+ + mobile responsive", "Deploy: Vercel/Netlify + (optional) custom domain", "Resume download button (updated PDF)", "Analytics (Plausible/GA)", "30-second test: dost ko do — samajh aaya?"]
+    portfolio: ["Stack: Next.js ya GitHub Pages (FAST > fancy)", "Sections: hero, about (INFINYX story), projects, skills, contact", "Lighthouse 90+ + mobile responsive", "Deploy: Vercel/Netlify + (optional) custom domain", "Resume download button (updated PDF)", "Analytics (Plausible/GA)", "30-second test: dost ko do — samajh aaya?"]
   },
 
   /* WOMEN-ONLY opportunities (researched Dec 2026) */
@@ -695,7 +695,7 @@ const DATA = {
     { name: "TCS CodeVita S14", what: "2027-2030 grads eligible — top coders -> TCS hiring route.", from: "2026-11", to: "2026-12", by: "Registration LIVE", link: "https://codevita.tcsapps.com" }
   ],
 
-  /* GSoC — OPEN. track */
+  /* GSoC — BEYOND. track */
   gsoc: {
     timeline: [
       { stage: "Mentoring orgs apply", when26: "19 Jan - 3 Feb", when27: "Mid-Jan - early Feb 2027", action: "Tab tak apni taiyari poori" },
@@ -710,7 +710,7 @@ const DATA = {
       "Dec-Jan: Git/GitHub deep + 2 stacks pick karo + 5-8 orgs shortlist",
       "Feb: org chats join + intro + good-first-issue + 2-3 PRs",
       "Mar: proposal (mentor feedback 2 hafte pehle) + submit early",
-      "Har PR ke baad blog/post — BUILD. + OPEN. content",
+      "Har PR ke baad blog/post — FORGE. + BEYOND. content",
       "Rejected? = free feedback. LFX/Outreachy parallel chalte raho"
     ],
     planb: [
@@ -723,10 +723,10 @@ const DATA = {
   /* PROJECT PIPELINE — hamesha kuch ban raha hota hai (har project ka A-to-Z plan) */
   pipeline: [
     {
-      id: "p1", name: "A2Z Progress Tracker", tag: "BUILD. Day 1",
+      id: "p1", name: "A2Z Progress Tracker", tag: "FORGE. Day 1",
       from: "2026-12", to: "2027-01", stack: "HTML/CSS/JS + localStorage + Vercel",
       pitch: "Meri apni DSA tracker site — 455 problems ka progress public dashboard.",
-      why: "Pehla shipped project + khud ke kaam ka tool + MAD content ki shuruaat.",
+      why: "Pehla shipped project + khud ke kaam ka tool + INFINYX content ki shuruaat.",
       phases: [
         { ph: "SETUP", tasks: [
           "GitHub repo + Vercel pe hello page deploy",
@@ -742,7 +742,7 @@ const DATA = {
         { ph: "SHIP", tasks: [
           "README with screenshots + live link",
           "'Share progress' card (copy text for LinkedIn)",
-          "BUILD. post: 'I built my own DSA tracker'"
+          "FORGE. post: 'I built my own DSA tracker'"
         ]}
       ]
     },
@@ -757,7 +757,7 @@ const DATA = {
           "Stack decide: React + Vercel (ya lightweight HTML)"
         ]},
         { ph: "BUILD", tasks: [
-          "Hero + about (MAD story — Unfinished By Design)",
+          "Hero + about (INFINYX story — Track · Cover · Niche)",
           "Projects section (cards: live link + code link)",
           "Skills + timeline + resume download button",
           "Dark mode + fully responsive"
@@ -765,7 +765,7 @@ const DATA = {
         { ph: "SHIP", tasks: [
           "Deploy + (optional) custom domain",
           "Lighthouse 90+ speed check",
-          "BUILD. post: portfolio launch"
+          "FORGE. post: portfolio launch"
         ]}
       ]
     },
@@ -792,7 +792,7 @@ const DATA = {
         { ph: "SHIP", tasks: [
           "Deploy full-stack + README + demo video",
           "3 real users se testing + feedback lo",
-          "Resume bullet + BUILD. post"
+          "Resume bullet + FORGE. post"
         ]}
       ]
     },
@@ -822,7 +822,7 @@ const DATA = {
         ]},
         { ph: "RELIABILITY + LAUNCH · W9-12", tasks: [
           "W9-10: Polish + tests + CI + monitoring",
-          "W11: Beta launch (30 juniors) + MAD posts",
+          "W11: Beta launch (30 juniors) + INFINYX posts",
           "W12: Feedback iteration + metrics (300+ interviews)",
           "Resume bullet ready — internship applications mein daal do"
         ]}
@@ -855,7 +855,7 @@ const DATA = {
       ]
     },
     {
-      id: "p6", name: "FlakyGuard — CI devtool (OSS)", tag: "OPEN. flagship",
+      id: "p6", name: "FlakyGuard — CI devtool (OSS)", tag: "BEYOND. flagship",
       from: "2027-11", to: "2028-01", stack: "TypeScript + GitHub Actions + stats",
       pitch: "GitHub Action jo flaky tests detect + quarantine karta hai. OSS-first.",
       why: "Devtool market proven + OSS identity + GSoC 2028 ke liye perfect narrative.",
@@ -906,24 +906,25 @@ const DATA = {
 
   mad: {
     verticals: [
-      { name: "MAD.", tag: "Unfinished By Design", pillar: "Mission + identity", series: "The Dent", cadence: "2/month" },
-      { name: "LOGIC.", tag: "On algorithms, patterns and everything in between.", pillar: "DSA journey", series: "Pattern of the Day", cadence: "DAILY" },
-      { name: "ARENA.", tag: "On hackathons, deadlines and everything in between.", pillar: "Hackathons", series: "48 Hours", cadence: "Events" },
-      { name: "BUILD.", tag: "On projects, making and everything in between.", pillar: "Projects", series: "Ship Log", cadence: "1-2/week" },
-      { name: "OPEN.", tag: "On open source, contributing and everything in between.", pillar: "OSS + GSoC", series: "Merge Log", cadence: "Weekly" },
+      { name: "INFINYX.", tag: "Track · Cover · Niche", pillar: "Mission + identity", series: "The Dent", cadence: "2/month" },
+      { name: "LOOP.", tag: "On algorithms, patterns and everything in between.", pillar: "DSA journey", series: "Pattern of the Day", cadence: "DAILY" },
+      { name: "ORBIT.", tag: "On hackathons, deadlines and everything in between.", pillar: "Hackathons", series: "48 Hours", cadence: "Events" },
+      { name: "FORGE.", tag: "On projects, making and everything in between.", pillar: "Projects", series: "Ship Log", cadence: "1-2/week" },
+      { name: "BEYOND.", tag: "On open source, contributing and everything beyond.", pillar: "OSS + GSoC", series: "Merge Log", cadence: "Weekly" },
       { name: "QUEST.", tag: "On research, questions and everything in between.", pillar: "Research", series: "Open Questions", cadence: "2/month" },
-      { name: "FIELD.", tag: "On experiments, experiences and everything in between.", pillar: "Life + reflection", series: "Field Notes", cadence: "1/week" }
+      { name: "DRIFT.", tag: "On experiments, experiences and everything in between.", pillar: "Life + reflection", series: "Drift Notes", cadence: "1/week" },
+      { name: "APEX.", tag: "On small wins, high points and everything in between.", pillar: "Milestones", series: "High Points", cadence: "Monthly" }
     ],
     templates: [
-      { name: "LOGIC daily", text: "Day [N] | [Pattern].\nProblem: [X].\nBrute O(n^2) -> optimal O(n) via [technique].\nThe trap: [edge case].\nLesson: [1 line].\n[LOGIC.] #DSA #C++" },
-      { name: "BUILD ship log", text: "Shipped: [project].\nProblem: [X].\nStack: [...].\nHard part: [...].\nMetric: [number].\nNext: [...].\n[BUILD.] #buildinpublic" },
-      { name: "ARENA recap", text: "48 hours at [hackathon].\nBuilt [X] with [team].\nWhat broke: [...].\nResult: [...].\nLesson: [...].\n[ARENA.]" },
-      { name: "OPEN merge log", text: "PR #[n] merged into [repo].\nFixed [...].\nReal codebases taught me: [...].\nNext: [...].\n[OPEN.] #opensource" },
-      { name: "FIELD notes", text: "Week [N] review.\nWon: [...].\nLost: [...].\nNumbers: [X problems, Y posts, Z PRs].\nNext week's one thing: [...].\n[FIELD.]" },
+      { name: "LOGIC daily", text: "Day [N] | [Pattern].\nProblem: [X].\nBrute O(n^2) -> optimal O(n) via [technique].\nThe trap: [edge case].\nLesson: [1 line].\n[LOOP.] #DSA #C++" },
+      { name: "BUILD ship log", text: "Shipped: [project].\nProblem: [X].\nStack: [...].\nHard part: [...].\nMetric: [number].\nNext: [...].\n[FORGE.] #buildinpublic" },
+      { name: "ARENA recap", text: "48 hours at [hackathon].\nBuilt [X] with [team].\nWhat broke: [...].\nResult: [...].\nLesson: [...].\n[ORBIT.]" },
+      { name: "OPEN merge log", text: "PR #[n] merged into [repo].\nFixed [...].\nReal codebases taught me: [...].\nNext: [...].\n[BEYOND.] #opensource" },
+      { name: "FIELD notes", text: "Week [N] review.\nWon: [...].\nLost: [...].\nNumbers: [X problems, Y posts, Z PRs].\nNext week's one thing: [...].\n[DRIFT.]" },
       { name: "QUEST question", text: "Been wondering: [question].\nWhat I read: [...].\nMy current answer: [...].\nWhat am I missing?\n[QUEST.]" }
     ],
     calendar: [
-      { m: "Dec 2026", logic: "Basics + sorting", second: "FIELD: 'Why MAD — Unfinished By Design'" },
+      { m: "Dec 2026", logic: "Basics + sorting", second: "FIELD: 'Why INFINYX — Track · Cover · Niche'" },
       { m: "Jan 2027", logic: "Arrays", second: "BUILD: portfolio launch" },
       { m: "Feb 2027", logic: "Binary search + strings", second: "OPEN: 'My first open-source PR'" },
       { m: "Mar 2027", logic: "LL + recursion", second: "OPEN: 'GSoC proposal submitted'" },
@@ -936,13 +937,13 @@ const DATA = {
       { m: "2028", logic: "DP + interviews", second: "OPEN: GSoC 2028 + FIELD: offer story" }
     ],
     weekGrid: [
-      { day: "Mon", p1: "LOGIC.", p2: "-" },
-      { day: "Tue", p1: "LOGIC.", p2: "BUILD. (agar ship kiya)" },
-      { day: "Wed", p1: "LOGIC.", p2: "-" },
-      { day: "Thu", p1: "LOGIC.", p2: "OPEN. / QUEST." },
-      { day: "Fri", p1: "LOGIC.", p2: "-" },
-      { day: "Sat", p1: "LOGIC.", p2: "ARENA. / FIELD." },
-      { day: "Sun", p1: "LOGIC. + FIELD. review", p2: "Content plan (10 min)" }
+      { day: "Mon", p1: "LOOP.", p2: "-" },
+      { day: "Tue", p1: "LOOP.", p2: "FORGE. (agar ship kiya)" },
+      { day: "Wed", p1: "LOOP.", p2: "-" },
+      { day: "Thu", p1: "LOOP.", p2: "BEYOND. / QUEST." },
+      { day: "Fri", p1: "LOOP.", p2: "-" },
+      { day: "Sat", p1: "LOOP.", p2: "ORBIT. / DRIFT." },
+      { day: "Sun", p1: "LOOP. + DRIFT. review", p2: "Content plan (10 min)" }
     ]
   },
 

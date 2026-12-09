@@ -1,4 +1,4 @@
-/* MAD — Unfinished By Design · platform v3 (sidebar IA) */
+/* INFINYX — Track · Cover · Niche · platform v3 (sidebar IA) */
 (function () {
   "use strict";
 
@@ -39,7 +39,7 @@
           target: "10",
           dev: "GitHub repo 'A2Z-Progress' — weekly push (Sunday batch)",
           career: "Google STEP/ASDI check + resume v0",
-          mad: "LOGIC. daily + FIELD origin story"
+          mad: "LOOP. daily + FIELD origin story"
         },
         review: {}
       },
@@ -257,8 +257,8 @@
     if (st.apps > 0) out.push(["good", st.apps + " applications is hafte. Numbers game — aise hi chalte raho."]);
     else if (applyWindow) out.push(["bad", "LIVE apply window chal raha hai aur is hafte 0 applications — abhi ye sabse important kaam hai. 3-5 bhejo (CAREER > Tracker)."]);
     else out.push(["warn", "Is hafte koi LIVE application window nahi thi — theek hai. Networking (1-2 DMs/week) chalti rahe."]);
-    if (st.posts >= 2) out.push(["good", "MAD: " + st.posts + " posts — consistency = compounding audience."]);
-    else out.push(["warn", "MAD: sirf " + st.posts + " post(s). Ek FIELD. week-review post banta hai."]);
+    if (st.posts >= 2) out.push(["good", "INFINYX: " + st.posts + " posts — consistency = compounding audience."]);
+    else out.push(["warn", "INFINYX: sirf " + st.posts + " post(s). Ek DRIFT. week-review post banta hai."]);
     if (st.streak >= 5) out.push(["good", "Streak " + st.streak + " din — solid! Yahi compound karta hai."]);
     else if (st.streak >= 2) out.push(["warn", "Streak " + st.streak + " din. 5+ target karo."]);
     else out.push(["bad", "Streak toot rahi hai. Daily 1 problem — non-negotiable."]);
@@ -275,7 +275,7 @@
       "Posts: " + st.posts + " | Applications: " + st.apps + " | Streak: " + st.streak + " days.\n" +
       "Biggest win: " + (rv.q1 || "[yahan likho]") + "\n" +
       "Next week's one thing: " + (rv.q3 || "[yahan likho]") + "\n" +
-      "[FIELD.] #100DaysOfCode #buildinpublic";
+      "[DRIFT.] #100DaysOfCode #buildinpublic";
   }
   function todaySolvedList() {
     var out = [];
@@ -296,11 +296,11 @@
       return "Day " + (state.mad.day + 1) + " | " + lvl + " problem down.\n" +
         "Today: " + first.p.t + " (" + first.step + ").\n" +
         "Solved " + list.length + " today \u00b7 " + totalSolved() + " total on the A2Z journey.\n" +
-        "One pattern at a time. Unfinished By Design.\n[LOGIC.] #DSA #100DaysOfCode";
+        "One pattern at a time. Track · Cover · Niche.\n[LOOP.] #DSA #100DaysOfCode";
     }
     return "Day " + (state.mad.day + 1) + " | Aaj ka problem solve kiya \u2014 pattern: [yahan likho].\n" +
       "Trap: [edge case]. Lesson: [1 line].\n" +
-      totalSolved() + " total on the A2Z journey. Unfinished By Design.\n[LOGIC.] #DSA #100DaysOfCode";
+      totalSolved() + " total on the A2Z journey. Track · Cover · Niche.\n[LOOP.] #DSA #100DaysOfCode";
   }
   function monthlyChart() {
     var months = [], i;
@@ -494,7 +494,7 @@
     var today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
 
     var h = head("home · daily", greet() + "! Aaj ka <span class='accent'>dent</span>.",
-      esc(today) + " · LOGIC. Day " + (state.mad.day + 1) + " · Plan day " + planDay());
+      esc(today) + " · LOOP. Day " + (state.mad.day + 1) + " · Plan day " + planDay());
 
     if (!state.dismissedWelcome && totalSolved() === 0 && state.apps.length === 0 && state.mad.day === 0) {
       h += '<div class="card focus"><div class="row" style="justify-content:space-between"><div class="grow">';
@@ -573,11 +573,11 @@
 
     h += '<div class="card"><div class="card-title"><h2>Aaj ke tasks</h2><span class="tag">' + doneN + "/" + totalN + " done</span></div>";
     h += '<div class="bar green"><i style="width:' + Math.round((doneN / totalN) * 100) + '%"></i></div>';
-    h += taskRow(rec, "dsa", "LOGIC.", "Step " + ci.step.step + ": " + ci.step.name + " — " + ci.remaining + " problems baaki", "2-3 aaj · target " + (state.week.snap.target || "-") + " is hafte", null);
-    h += taskRow(rec, "build", "BUILD.", bName + " — " + bNext, "30-45 min", null);
+    h += taskRow(rec, "dsa", "LOOP.", "Step " + ci.step.step + ": " + ci.step.name + " — " + ci.remaining + " problems baaki", "2-3 aaj · target " + (state.week.snap.target || "-") + " is hafte", null);
+    h += taskRow(rec, "build", "FORGE.", bName + " — " + bNext, "30-45 min", null);
     h += taskRow(rec, "career", "CAREER.", cText, cSub, null);
     if (isSunday) {
-      h += taskRow(rec, "sunday", "SUNDAY BATCH", "GitHub weekly push + Review tab + MAD content plan", "1 ghanta · sirf Sunday ko dikhta hai", null);
+      h += taskRow(rec, "sunday", "SUNDAY BATCH", "GitHub weekly push + Review tab + INFINYX content plan", "1 ghanta · sirf Sunday ko dikhta hai", null);
     }
     if (confirmed.length) {
       h += '<div class="tgroup">DEADLINE WALE KAAM — tick = permanently done</div>';
@@ -600,7 +600,7 @@
         h += "</div>";
       });
     }
-    h += taskRow(rec, "mad", "FIELD.", "LOGIC. post + 1 connect + 1 problem explain", "10 min · auto-draft neeche", null);
+    h += taskRow(rec, "mad", "DRIFT.", "LOOP. post + 1 connect + 1 problem explain", "10 min · auto-draft neeche", null);
     h += '<div class="row" style="margin-top:10px"><button class="btn small primary" data-action="todaypost">Aaj ka post — auto draft [Copy]</button></div>';
     h += '<div class="field"><label>Aaj ka 1% win</label><input data-path="daily.' + k + '.win" value="' + esc(rec.win) + '" placeholder="Aaj kya jeeta?"></div>';
     h += '<div class="row" style="margin-top:8px">';
@@ -856,7 +856,7 @@
     h += '<div class="field"><label>Problems target</label><input data-path="week.snap.target" value="' + esc(state.week.snap.target) + '"></div>';
     h += '<div class="field"><label>#1 Goal</label><input data-path="week.snap.career" value="' + esc(state.week.snap.career) + '"></div></div>';
     h += '<div class="field"><label>Build task</label><input data-path="week.snap.dev" value="' + esc(state.week.snap.dev) + '"></div>';
-    h += '<div class="field"><label>MAD content plan</label><input data-path="week.snap.mad" value="' + esc(state.week.snap.mad) + '"></div>';
+    h += '<div class="field"><label>INFINYX content plan</label><input data-path="week.snap.mad" value="' + esc(state.week.snap.mad) + '"></div>';
     h += "</div>";
 
     h += '<div class="card"><div class="card-title"><h2>Month plan</h2><span class="tag">now: ' + esc(ml) + "</span></div>";
@@ -909,7 +909,7 @@
     h += '<div class="stat"><div class="n">' + st.tasksDone + "/" + st.tasksTot + '</div><div class="l">Tasks done</div></div>';
     h += '<div class="stat"><div class="n">' + st.streak + '</div><div class="l">Streak</div></div></div>';
     h += '<div class="stats3"><div class="stat"><div class="n">' + st.apps + '</div><div class="l">Applications</div></div>';
-    h += '<div class="stat"><div class="n">' + st.posts + '</div><div class="l">MAD posts</div></div>';
+    h += '<div class="stat"><div class="n">' + st.posts + '</div><div class="l">INFINYX posts</div></div>';
     h += '<div class="stat"><div class="n">' + st.skills + '</div><div class="l">Skills ticked</div></div></div>';
     h += '<div class="card"><div class="card-title"><h2>Monthly problems — last 6 months</h2><span class="tag">trend</span></div>';
     h += monthlyChart();
@@ -932,9 +932,9 @@
     }
     h += "</div>";
 
-    h += '<div class="card"><div class="card-title"><h2>MAD week post — auto drafted</h2><button class="btn small primary" data-action="weekpost">Copy post</button></div>';
+    h += '<div class="card"><div class="card-title"><h2>INFINYX week post — auto drafted</h2><button class="btn small primary" data-action="weekpost">Copy post</button></div>';
     h += '<div class="tpl">' + esc(weekPost()) + "</div>";
-    h += '<div class="sub">FIELD. template tumhare data se bhara hai — copy karke LinkedIn pe daal do.</div></div>';
+    h += '<div class="sub">DRIFT. template tumhare data se bhara hai — copy karke LinkedIn pe daal do.</div></div>';
 
     document.getElementById("page-review").innerHTML = h;
     save();
@@ -1123,13 +1123,13 @@
 
   /* ================================================================ CONTENT */
   function renderContent() {
-    var h = head("mad. · brand", "Content <span class='accent'>system</span>.", "Unfinished By Design. Daily LOGIC. = engine; baaki verticals roadmap se feed hote hain.");
+    var h = head("mad. · brand", "Content <span class='accent'>system</span>.", "Track · Cover · Niche. Daily LOOP. = engine; baaki verticals roadmap se feed hote hain.");
 
-    h += '<div class="hero"><div class="big">LOGIC. <span class="accent">Day ' + (state.mad.day + 1) + "</span> · streak " + streak() + "</div>";
+    h += '<div class="hero"><div class="big">LOOP. <span class="accent">Day ' + (state.mad.day + 1) + "</span> · streak " + streak() + "</div>";
     h += '<div class="row" style="margin-top:12px">';
     h += '<button class="btn small primary" data-action="post">Aaj ki post done +1</button>';
     h += '<button class="btn small ghost" data-action="foll">Followers: ' + state.mad.followers + "</button></div></div>";
-    h += '<div class="card"><div class="card-title"><h2>Aaj ka LOGIC. post — auto drafted</h2><button class="btn small primary" data-action="todaypost">Copy</button></div>';
+    h += '<div class="card"><div class="card-title"><h2>Aaj ka LOOP. post — auto drafted</h2><button class="btn small primary" data-action="todaypost">Copy</button></div>';
     h += '<div class="tpl">' + esc(todayPost()) + "</div>";
     h += '<div class="sub">Tumhare aaj ke solved problems se bana hai — edit karke post kar do.</div></div>';
 
@@ -1148,7 +1148,7 @@
     h += "</div>";
 
     h += '<div class="card"><div class="card-title"><h2>Content calendar</h2></div>';
-    h += "<table><tr><th>Month</th><th>LOGIC (daily)</th><th>Secondary</th></tr>";
+    h += "<table><tr><th>Month</th><th>LOOP (daily)</th><th>Secondary</th></tr>";
     DATA.mad.calendar.forEach(function (c) {
       h += "<tr><td class='mono'>" + esc(c.m) + "</td><td>" + esc(c.logic) + '</td><td class="dim">' + esc(c.second) + "</td></tr>";
     });
@@ -1254,14 +1254,14 @@
     h += '<div class="sub">Flow: jis device pe abhi kaam kiya hai wahan <b>PUSH</b> &#8594; doosre device pe <b>PULL</b>. Phone ke purane data ko bhi aise hi cloud pe la sakti ho (phone: Push &#8594; laptop: Pull).</div></div>';
 
     h += '<div class="card"><div class="card-title"><h2>About</h2></div>';
-    h += listRow("PLATFORM", "MAD — Unfinished By Design · personal learning platform", "");
+    h += listRow("PLATFORM", "INFINYX — Track · Cover · Niche · personal learning platform", "");
     h += listRow("PLAN", "Day " + planDay() + " · 4 Dec 2026 se graduation tak", "");
     h += listRow("LAST BACKUP", state.lastBackup ? esc(state.lastBackup) + (state.lastBackup === todayKey() ? " (aaj!)" : "") : "kabhi nahi — abhi lo!", "");
     h += listRow("STREAK", streak() + " din (DSA)", "");
     h += listRow("SOLVED", totalSolved() + " / 455 problems", "");
     h += "</div>";
 
-    h += '<div class="sub">Aaj ka mantra: <b>Unfinished By Design</b> — complete hona zaroori nahi, chalta rehna zaroori hai.</div>';
+    h += '<div class="sub">Aaj ka mantra: <b>Track · Cover · Niche</b> — complete hona zaroori nahi, chalta rehna zaroori hai.</div>';
 
     document.getElementById("page-settings").innerHTML = h;
     save();
@@ -1460,7 +1460,7 @@
         method: id ? "PATCH" : "POST",
         headers: ghHeaders(token),
         body: JSON.stringify({
-          description: "MAD \u2014 Unfinished By Design \u00b7 state backup (auto)",
+          description: "INFINYX \u2014 Track \u00b7 Cover \u00b7 Niche \u00b7 state backup (auto)",
           public: false,
           files: { "mad-state.json": { content: content } }
         })
@@ -1498,10 +1498,10 @@
 
   /* ================================================================ router */
   var TITLES = {
-    home: "Home", sheet: "Sheet · LOGIC.", cscore: "CS Core", skills: "Skills", projects: "Projects · BUILD.",
-    roadmap: "Roadmap", plan: "Plan", review: "Review · FIELD.", ppo: "PPO & Network",
+    home: "Home", sheet: "Sheet · LOOP.", cscore: "CS Core", skills: "Skills", projects: "Projects · FORGE.",
+    roadmap: "Roadmap", plan: "Plan", review: "Review · DRIFT.", ppo: "PPO & Network",
     apply: "Apply", tracker: "Tracker",
-    hackathons: "Hackathons · ARENA.", opensource: "Open Source · OPEN.", content: "Content · MAD.",
+    hackathons: "Hackathons · ORBIT.", opensource: "Open Source · BEYOND.", content: "Content · INFINYX.",
     checklists: "Checklists", settings: "Settings"
   };
   var RENDER = {
@@ -1518,7 +1518,7 @@
     var navs = document.querySelectorAll("[data-nav]");
     for (i = 0; i < navs.length; i++) navs[i].classList.toggle("active", navs[i].getAttribute("data-nav") === name);
     var tt = document.getElementById("topTitle");
-    if (tt) tt.textContent = TITLES[name] || "MAD";
+    if (tt) tt.textContent = TITLES[name] || "INFINYX";
     var sf = document.getElementById("sideFoot");
     if (sf) sf.innerHTML = '<div class="fl">&#128293; streak <b>' + streak() + '</b> din</div><div class="fl">plan day <b>' + planDay() + "</b></div>";
     RENDER[name]();
@@ -1545,7 +1545,7 @@
       rec.auto[tk] = !rec.auto[tk];
       save(); renderHome();
       var allRows = document.querySelectorAll("#page-home .task"), dnRows = document.querySelectorAll("#page-home .task.done");
-      if (allRows.length && allRows.length === dnRows.length) toast("Aaj ke SAARE tasks done! Unfinished By Design!");
+      if (allRows.length && allRows.length === dnRows.length) toast("Aaj ke SAARE tasks done! Track · Cover · Niche!");
     } else if (a === "prob") {
       var d = +t.getAttribute("data-d");
       state.dsa.total = Math.max(0, state.dsa.total + d);
@@ -1652,7 +1652,7 @@
       save(); renderTracker();
     } else if (a === "post") {
       state.mad.day++; rec = dayRec(k); rec.auto.mad = true;
-      save(); renderContent(); toast("LOGIC. Day " + state.mad.day + " logged!");
+      save(); renderContent(); toast("LOOP. Day " + state.mad.day + " logged!");
     } else if (a === "foll") {
       var f = prompt("LinkedIn followers?", String(state.mad.followers));
       if (f !== null && !isNaN(+f)) { state.mad.followers = Math.max(0, +f); save(); renderContent(); }
