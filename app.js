@@ -1637,7 +1637,7 @@
 
   /* ================= NAV CHIPS (verticals ke sub-tabs) ================= */
   var NAV_CHIPS = {
-    loop: [["sheet", "Sheet"], ["codearena", "Code Arena"], ["cscore", "CS Core"], ["aiml", "ML & AIML"], ["genai", "GenAI"], ["agents", "Agents"], ["rag", "RAG"], ["sysd", "Sys Design"], ["hrprep", "HR"]],
+    loop: [["sheet", "Sheet"], ["cscore", "CS Core"], ["aiml", "ML & AIML"], ["genai", "GenAI"], ["agents", "Agents"], ["rag", "RAG"], ["sysd", "Sys Design"], ["hrprep", "HR"]],
     forge: [["projects", "Projects"], ["skills", "Skills"]],
     career: [["apply", "Apply"], ["prep", "Prep"], ["tracker", "Tracker"], ["ppo", "PPO & Network"]],
     plan: [["roadmap", "Roadmap"], ["plan", "Plan"], ["review", "Review"]],
@@ -1852,7 +1852,7 @@
 
   /* ================================================================ router */
   var TITLES = {
-    codearena: "Code Arena", prep: "Apply Prep",
+    prep: "Apply Prep",
     aiml: "ML & AIML", genai: "Generative AI", agents: "Agentic AI", rag: "RAG Engineering",
     sysd: "System Design + LLD", hrprep: "HR & Behavioral",
     home: "Home", sheet: "Sheet · LOOP.", cscore: "CS Core", skills: "Skills", projects: "Projects · FORGE.",
@@ -1862,7 +1862,6 @@
     checklists: "Checklists", settings: "Settings"
   };
   var RENDER = {
-    codearena: renderCodeArena,
     prep: renderPrep,
     aiml: function () { renderTrack("aiml"); },
     genai: function () { renderTrack("genai"); },
@@ -1880,7 +1879,6 @@
     { group: "LEARN" },
     { icon: "&#8734;", label: "Learn", children: [
       { label: "Sheet", href: "#/sheet", key: "sheet" },
-      { label: "Code Arena", href: "#/codearena", key: "codearena" },
       { label: "CS Core", href: "#/cscore", key: "cscore" },
       { label: "ML & AIML", href: "#/aiml", key: "aiml" },
       { label: "GenAI", href: "#/genai", key: "genai" },
