@@ -1388,10 +1388,13 @@
     var el = document.getElementById("page-track");
     if (!t || !el) return;
     var done = 0, tot = 0;
-    t.sections.forEach(function (s) { s.subs.forEach(function (sub) { tot += sub.problems.length; }); });
+    t.sections.forEach(function (s) { s.subs.forEach(function (sub) {
+      tot += sub.problems.length + String(sub.topics).split(" · ").length;
+    }); });
     t.sections.forEach(function (s, si) {
       s.subs.forEach(function (sub, ssi) {
         sub.problems.forEach(function (pr, pi) { if (state.checks.tracks[id + "-" + si + "-" + ssi + "-" + pi]) done++; });
+        String(sub.topics).split(" · ").forEach(function (tt, ti) { if (state.checks.tracks[id + "-" + si + "-" + ssi + "-t" + ti]) done++; });
       });
     });
     var h = head(t.kicker, esc(t.name), esc(t.why) + " <b>Window: " + esc(t.from) + " -> " + esc(t.to) + "</b>");
@@ -1403,12 +1406,21 @@
       var sdone = 0, stot = 0;
       s.subs.forEach(function (sub, ssi) {
         sub.problems.forEach(function (pr, pi) { stot++; if (state.checks.tracks[id + "-" + si + "-" + ssi + "-" + pi]) sdone++; });
+        String(sub.topics).split(" · ").forEach(function (tt, ti) { stot++; if (state.checks.tracks[id + "-" + si + "-" + ssi + "-t" + ti]) sdone++; });
       });
       h += '<div class="card"><div class="card-title"><h2>' + esc(s.title) + '</h2><span class="tag">' + sdone + "/" + stot + " done</span></div>";
       h += '<div class="bar green"><i style="width:' + Math.round((sdone / Math.max(1, stot)) * 100) + '%"></i></div>';
       s.subs.forEach(function (sub, ssi) {
         h += '<div class="subsec"><div class="m">' + esc(sub.title) + "</div>";
-        h += '<div class="d" style="margin-bottom:8px">' + esc(sub.topics) + "</div>";
+        h += '<div class="m2">CONCEPTS — samjho, phir tick</div>';
+        String(sub.topics).split(" · ").forEach(function (tt, ti) {
+          var key = id + "-" + si + "-" + ssi + "-t" + ti, on = !!state.checks.tracks[key];
+          h += '<div class="prow' + (on ? " done" : "") + '">';
+          h += '<div class="check' + (on ? " on" : "") + '" data-action="trackcheck" data-key="' + key + '">' + (on ? "&#10003;" : "") + "</div>";
+          h += '<div class="pt">' + esc(tt) + ' <span class="diff diff-M">CONCEPT</span></div>';
+          h += "</div>";
+        });
+        h += '<div class="m2" style="margin-top:14px">PRACTICE — problems + challenges</div>';
         sub.problems.forEach(function (pr, pi) {
           var key = id + "-" + si + "-" + ssi + "-" + pi, on = !!state.checks.tracks[key];
           h += '<div class="prow' + (on ? " done" : "") + '">';

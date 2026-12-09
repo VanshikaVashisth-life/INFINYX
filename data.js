@@ -666,7 +666,7 @@ const DATA = {
   ],
 
   weeks: [
-    { w: "W1", dates: "7-13 Dec 26", dsa: "Step 2: sorting finish (merge, quick)", probs: 10, dev: "GitHub repo 'A2Z-Progress' — weekly push (Sunday batch)", career: "Google STEP/ASDI check + resume v0", done: false },
+    { w: "W1", dates: "7-13 Dec 26", dsa: "Step 2: sorting finish (merge, quick)", probs: 10, dev: "GitHub repo 'INFINYX-tracker' — weekly push (Sunday batch)", career: "Google STEP/ASDI check + resume v0", done: false },
     { w: "W2", dates: "14-20 Dec", dsa: "Step 3: arrays easy (prefix, kadane)", probs: 12, dev: "C++ STL revision", career: "LinkedIn overhaul. 5 connects", done: false },
     { w: "W3", dates: "21-27 Dec", dsa: "Step 3: arrays easy-medium", probs: 12, dev: "Git basics + weekly push (Sunday)", career: "STEP deadline week. Winter internships", done: false },
     { w: "W4", dates: "28 Dec-3 Jan", dsa: "Step 3: arrays medium", probs: 12, dev: "HTML/CSS basics", career: "GSoC 2026 org list -> 5-8 shortlist", done: false },
@@ -1012,9 +1012,9 @@ const DATA = {
   /* PROJECT PIPELINE — hamesha kuch ban raha hota hai (har project ka A-to-Z plan) */
   pipeline: [
     {
-      id: "p1", name: "A2Z Progress Tracker", tag: "FORGE. Day 1",
+      id: "p1", name: "INFINYX Tracker", tag: "FORGE. Day 1",
       from: "2026-12", to: "2027-01", stack: "HTML/CSS/JS + localStorage + Vercel",
-      pitch: "Meri apni DSA tracker site — 455 problems ka progress public dashboard.",
+      pitch: "INFINYX ka pehla product — apni DSA tracker site (455 problems, public progress).",
       why: "Pehla shipped project + khud ke kaam ka tool + INFINYX content ki shuruaat.",
       phases: [
         { ph: "SETUP", tasks: [
@@ -1036,7 +1036,7 @@ const DATA = {
       ]
     },
     {
-      id: "p2", name: "Portfolio Website", tag: "personal brand",
+      id: "p2", name: "INFINYX Portfolio", tag: "personal brand",
       from: "2027-02", to: "2027-02", stack: "React + Vercel (ya simple HTML)",
       pitch: "Woh 30-second page jo recruiter ko convince kar de.",
       why: "Internship applications ka face. Feb 2027 tak live hona chahiye.",
@@ -1059,7 +1059,7 @@ const DATA = {
       ]
     },
     {
-      id: "p3", name: "Campus Events Platform", tag: "Project 1 · full-stack",
+      id: "p3", name: "INFINYX Campus", tag: "Project 1 · full-stack",
       from: "2027-03", to: "2027-04", stack: "MERN ya FastAPI+React + Postgres",
       pitch: "College clubs ke liye events + registration + admin dashboard.",
       why: "Pehla REAL full-stack project (auth + DB + deploy) — internship resume ka base.",
@@ -1195,7 +1195,7 @@ const DATA = {
 
   mad: {
     verticals: [
-      { name: "INFINYX.", tag: "Endless by design", pillar: "Mission + identity", series: "The Dent", cadence: "2/month" },
+      { name: "INFINYX.", tag: "Endless by design", pillar: "Mission + identity", series: "Signal", cadence: "2/month" },
       { name: "LOOP.", tag: "On algorithms, patterns and everything in between.", pillar: "DSA journey", series: "Pattern of the Day", cadence: "DAILY" },
       { name: "ORBIT.", tag: "On hackathons, deadlines and everything in between.", pillar: "Hackathons", series: "48 Hours", cadence: "Events" },
       { name: "FORGE.", tag: "On projects, making and everything in between.", pillar: "Projects", series: "Ship Log", cadence: "1-2/week" },

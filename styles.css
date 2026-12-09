@@ -1,6 +1,6 @@
 /* MAD — Unfinished By Design · platform (sidebar layout) */
 :root{
-  --bg:#EFEAE2; --panel:#E9E3D9; --card:#FAF7F1; --card2:#F1ECE2; --line:#D8CFC0;
+  --bg:#E4DCCF; --panel:#DCD3C3; --card:#F4EFE6; --card2:#EBE4D7; --line:#CCC2AF;
   --ink:#22344E; --dim:#5E6B80; --dim2:#96A0B0;
   --amber:#243B5C; --amber2:#5B7BA0; --green:#2E8B62; --red:#C0504D; --blue:#4A6FA5;
   --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
@@ -20,7 +20,7 @@ a{color:var(--amber);text-decoration:none}
 /* ================= SIDEBAR ================= */
 .sidebar{
   position:fixed;top:0;left:0;bottom:0;width:264px;z-index:90;
-  background:linear-gradient(180deg,#ECE7DD,#E6E0D4 30%);
+  background:linear-gradient(180deg,#E1D9CA,#D8CFBD 30%);
   border-right:1px solid var(--line);display:flex;flex-direction:column;
 }
 .side-brand{display:flex;align-items:center;gap:12px;padding:22px 18px 16px}
@@ -34,8 +34,8 @@ a{color:var(--amber);text-decoration:none}
 .side-nav a{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:11px;
   color:#4E5A6E;font-size:13.5px;font-weight:600;position:relative;transition:background .12s,color .12s}
 .side-nav a i{font-style:normal;width:18px;text-align:center;font-size:12px;opacity:.75}
-.side-nav a:hover{background:#E4DED2;color:var(--ink)}
-.side-nav a.active{background:#DCE3EC;color:var(--amber)}
+.side-nav a:hover{background:#DAD1BF;color:var(--ink)}
+.side-nav a.active{background:#D3DBE7;color:var(--amber)}
 .side-nav a.active::before{content:"";position:absolute;left:-12px;top:9px;bottom:9px;width:3px;
   border-radius:0 4px 4px 0;background:var(--amber)}
 .side-tag{margin-left:auto;font-family:var(--mono);font-size:8px;letter-spacing:.12em;
@@ -52,7 +52,7 @@ a{color:var(--amber);text-decoration:none}
   background:radial-gradient(1100px 520px at 88% -12%, rgba(36,59,92,.10), transparent 62%), radial-gradient(900px 420px at 6% 110%, rgba(91,123,160,.12), transparent 60%)}
 .top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;
   padding:calc(14px + env(safe-area-inset-top)) 28px 14px;
-  background:rgba(239,234,226,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  background:rgba(228,220,207,.93);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .top-title{font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--dim)}
 .top-actions{margin-left:auto;display:flex;gap:8px}
 .iconbtn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);
