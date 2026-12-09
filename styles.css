@@ -329,3 +329,8 @@ optgroup{font-weight:700;font-style:normal}
 .side-parent i{font-style:normal;width:18px;text-align:center;font-size:12px;opacity:.75}
 .side-parent .chev2{margin-left:auto;font-size:11px;color:var(--dim2)}
 .side-children{margin:2px 0 6px 8px;border-left:1px solid var(--line);padding-left:6px}
+
+
+/* star / revision */
+.starchip{cursor:pointer;font-size:15px;color:var(--dim2);margin:0 2px;user-select:none}
+.starchip.on{color:var(--amber)}

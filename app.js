@@ -370,11 +370,13 @@
       var p = sub.problems[i], on = !!state.dsa.probs[p.id];
       if (filter === "unsolved" && on) continue;
       if (filter === "solved" && !on) continue;
+      if (filter === "starred" && !(state.dsa.stars || {})[p.id]) continue;
       if (searchQ && p.t.toLowerCase().indexOf(searchQ.toLowerCase()) < 0) continue;
       shown++;
       h += '<div class="prow' + (on ? " done" : "") + '">';
       h += '<div class="check' + (on ? " on" : "") + '" data-action="probcheck" data-id="' + esc(p.id) + '">' + (on ? "&#10003;" : "") + "</div>";
       h += '<div class="pt">' + esc(p.t) + (p.d ? ' <span class="diff diff-' + esc(p.d) + '">' + esc(p.d) + "</span>" : "") + "</div>";
+      h += '<span class="starchip' + ((state.dsa.stars || {})[p.id] ? " on" : "") + '" data-action="starprob" data-id="' + esc(p.id) + '">' + ((state.dsa.stars || {})[p.id] ? "&#9733;" : "&#9734;") + "</span>";
       h += '<div class="plinks">';
       for (var j = 0; j < LINK_LABELS.length; j++) {
         var L = LINK_LABELS[j];
@@ -467,7 +469,8 @@
   function filterChips() {
     var solved = totalSolved(), tot = 0;
     SHEET.forEach(function (s) { s.subs.forEach(function (sub) { tot += sub.problems.length; }); });
-    var items = [["all", "All " + tot], ["unsolved", "Unsolved " + (tot - solved)], ["solved", "Solved " + solved]];
+    var starCount = Object.keys(state.dsa.stars || {}).length;
+    var items = [["all", "All " + tot], ["unsolved", "Unsolved " + (tot - solved)], ["solved", "Solved " + solved], ["starred", "Starred " + starCount]];
     var h = '<div class="chips">';
     items.forEach(function (it) {
       h += '<span class="chip' + (sheetFilter === it[0] ? " on" : "") + '" data-action="sheetfilter" data-t="' + it[0] + '">' + esc(it[1]) + "</span>";
@@ -994,7 +997,19 @@
     }
     h += "</div>";
 
-    h += '<div class="card"><div class="card-title"><h2>4. INFINYX week post — auto drafted</h2><button class="btn small primary" data-action="weekpost">Copy post</button></div>';
+    var stars = Object.keys(state.dsa.stars || {});
+    h += '<div class="card"><div class="card-title"><h2>4. Revision list — starred problems</h2><span class="tag">' + stars.length + " starred</span></div>";
+    if (!stars.length) h += '<div class="sub">Sheet mein problems pe star (&#9734;) dabao — revise karne ke liye yahan aa jayengi.</div>';
+    stars.slice(0, 10).forEach(function (pid) {
+      var infoR = findProblem(pid);
+      if (!infoR) return;
+      h += '<div class="item"><div class="grow"><div class="m">' + esc(infoR.step) + '</div><div class="t">' + esc(infoR.p.t) + "</div></div>";
+      if (infoR.p.lc) h += '<span class="btn small ghost" data-action="openlink" data-url="' + esc(infoR.p.lc) + '">Solve &#8599;</span>';
+      h += '<span class="btn small danger" data-action="starprob" data-id="' + esc(pid) + '">Revised</span></div>';
+    });
+    h += "</div>";
+
+    h += '<div class="card"><div class="card-title"><h2>5. INFINYX week post — auto drafted</h2><button class="btn small primary" data-action="weekpost">Copy post</button></div>';
     h += '<div class="tpl">' + esc(weekPost()) + "</div>";
     h += '<div class="sub">DRIFT. template tumhare data se bhara hai — copy karke LinkedIn pe daal do.</div></div>';
 
@@ -1287,6 +1302,7 @@
 
     h += '<div class="card"><div class="card-title"><h2>Backup &amp; restore</h2></div>';
     h += '<div class="row"><button class="btn primary" data-action="export">Backup download (JSON)</button>';
+    h += '<button class="btn ghost" data-action="exportnotes">Notes export (.txt)</button>';
     h += '<button class="btn ghost" data-action="import">Restore from file</button>';
     h += '<button class="btn danger" data-action="reset">Sab reset</button></div>';
     h += '<div class="sub">Mahine mein 1 baar backup zaroor lo. Naya device? Wahan pehle offline file kholo, phir ye backup restore karo.</div></div>';
@@ -1705,7 +1721,7 @@
   var NAV_CHIPS = {
     loop: [["sheet", "Sheet"], ["aipath", "AI Path"], ["cscore", "CS Core"], ["sysd", "Sys Design"], ["hrprep", "HR"]],
     forge: [["projects", "Projects"], ["skills", "Skills"]],
-    career: [["apply", "Apply"], ["prep", "Prep"], ["tracker", "Tracker"], ["ppo", "PPO & Network"]],
+    career: [["apply", "Apply"], ["prep", "Prep"], ["interviewkit", "Interview Kit"], ["tracker", "Tracker"], ["ppo", "PPO & Network"]],
     plan: [["roadmap", "Roadmap"], ["plan", "Plan"], ["review", "Review"]],
     me: [["content", "Content"], ["checklists", "Checklists"], ["settings", "Settings"]]
   };
@@ -1916,10 +1932,54 @@
     save();
   }
 
+  /* ================= INTERVIEW KIT ================= */
+  function renderInterviewKit() {
+    var h = head("career · interview kit", 'Interview <span class="accent">kit</span>.',
+      "Interview se 1 din pehle aur us din — sab kuch ek jagah. 10 min mein ready.");
+    h += navChips("career", "interviewkit");
+
+    h += '<div class="card"><div class="card-title"><h2>Interview day checklist</h2></div>';
+    ["Resume ka latest PDF ready (2 copies)", "Job description 2 baar padh liya", "Company research: product, news, values",
+     "STAR stories ready (neeche)", "Questions jo UNSE poochhni hain (neeche)", "Pen + water + charger",
+     "Login 15 min pehle (video interviews)", "Phone silent + notifications OFF"].forEach(function (c2, i2) {
+      h += listRow("CHECK " + (i2 + 1), esc(c2), "");
+    });
+    h += "</div>";
+
+    h += '<div class="card"><div class="card-title"><h2>60-second intro</h2><span class="tag">apne shabdon mein</span></div>';
+    h += '<div class="field"><textarea data-path="notes.intro" style="min-height:90px">' + esc((state.notes || {}).intro || "") + "</textarea></div>";
+    h += '<div class="sub">Formula: kaun ho -> kya padh rahi ho -> 1-2 achievements -> kya karna chahti ho. Roj 1 baar bolke dekho.</div></div>';
+
+    h += '<div class="card"><div class="card-title"><h2>STAR stories bank</h2><span class="tag">HR tab mein details</span></div>';
+    ["Failure / toughest challenge", "Team conflict / leadership", "Deadline pressure", "Quick learning", "Biggest achievement"].forEach(function (s2, i2) {
+      h += '<div class="field"><label>' + esc(s2) + '</label><textarea data-path="notes.star' + (i2 + 1) + '" style="min-height:56px">' + esc((state.notes || {})["star" + (i2 + 1)] || "") + "</textarea></div>";
+    });
+    h += "</div>";
+
+    h += '<div class="card"><div class="card-title"><h2>Last-hour DSA patterns</h2></div>';
+    ["Two pointers", "Sliding window", "Binary search (incl. on answers)", "BFS/DFS + connected components",
+     "Topological sort", "Dijkstra / shortest paths", "DP: 1D, grid, LIS, knapsack", "Heaps (Kth largest, merge)",
+     "Monotonic stack", "Fast-slow pointer + LRU"].forEach(function (pp, i2) {
+      h += listRow("PATTERN " + (i2 + 1), esc(pp), "");
+    });
+    h += '<div class="row" style="margin-top:10px"><span class="btn small ghost" data-action="openlink" data-url="https://leetcode.com">LeetCode warmup &#8599;</span></div></div>';
+
+    h += '<div class="card"><div class="card-title"><h2>Questions jo UNSE poochhni hain</h2></div>';
+    ["Team ka din kaisa hota hai?", "Naye logon ka first 90 days kaisa hota hai?", "Role ki sabse badi challenge kya hai?",
+     "Success kaise measure karte ho?", "Aage 6 months mein team ka roadmap kya hai?"].forEach(function (q2, i2) {
+      h += listRow("Q" + (i2 + 1), esc(q2), "");
+    });
+    h += "</div>";
+    h += '<div class="sub">Mantra: slow bolo, pehle socho phir code karo, approach loud bolo. All the best!</div>';
+
+    document.getElementById("page-interviewkit").innerHTML = h;
+    save();
+  }
+
   /* ================================================================ router */
   var TITLES = {
     aipath: "AI Path",
-    prep: "Apply Prep",
+    prep: "Apply Prep", interviewkit: "Interview Kit",
     aiml: "ML & AIML", genai: "Generative AI", agents: "Agentic AI", rag: "RAG Engineering",
     sysd: "System Design + LLD", hrprep: "HR & Behavioral",
     home: "Home", sheet: "Sheet · LOOP.", cscore: "CS Core", skills: "Skills", projects: "Projects · FORGE.",
@@ -1931,6 +1991,7 @@
   var RENDER = {
     aipath: renderAiPath,
     prep: renderPrep,
+    interviewkit: renderInterviewKit,
     aiml: function () { renderTrack("aiml"); },
     genai: function () { renderTrack("genai"); },
     agents: function () { renderTrack("agents"); },
@@ -1960,6 +2021,7 @@
     { icon: "&#9656;", label: "Career", children: [
       { label: "Apply", href: "#/apply", key: "apply" },
       { label: "Prep", href: "#/prep", key: "prep" },
+      { label: "Interview Kit", href: "#/interviewkit", key: "interviewkit" },
       { label: "Tracker", href: "#/tracker", key: "tracker" },
       { label: "PPO & Network", href: "#/ppo", key: "ppo" }
     ]},
@@ -2005,7 +2067,7 @@
     el.innerHTML = h;
   }
 
-  var PAGE_GROUP = { sheet: "loop", codearena: "loop", cscore: "loop", aiml: "loop", genai: "loop", agents: "loop", rag: "loop", sysd: "loop", hrprep: "loop", projects: "forge", skills: "forge", apply: "career", prep: "career", tracker: "career", ppo: "career", roadmap: "plan", plan: "plan", review: "plan", content: "me", checklists: "me", settings: "me" };
+  var PAGE_GROUP = { sheet: "loop", codearena: "loop", cscore: "loop", aiml: "loop", genai: "loop", agents: "loop", rag: "loop", sysd: "loop", hrprep: "loop", projects: "forge", skills: "forge", apply: "career", prep: "career", interviewkit: "career", tracker: "career", ppo: "career", roadmap: "plan", plan: "plan", review: "plan", content: "me", checklists: "me", settings: "me" };
   function route() {
     var name = (location.hash || "#/home").replace("#/", "").split("?")[0];
     if (!RENDER[name]) name = "home";
@@ -2150,6 +2212,22 @@
       var rc = codeRec(state.codePick);
       rc.src = TEMPLATES[rc.lang] || TEMPLATES["c++"];
       renderCodeArena(); toast("Template reset.");
+    } else if (a === "starprob") {
+      var sid = t.getAttribute("data-id");
+      if (!state.dsa.stars) state.dsa.stars = {};
+      if (state.dsa.stars[sid]) delete state.dsa.stars[sid]; else state.dsa.stars[sid] = true;
+      save(); route();
+    } else if (a === "exportnotes") {
+      var lines = ["INFINYX NOTES — " + todayKey()];
+      Object.keys(state.notes || {}).forEach(function (k) {
+        if (state.notes[k]) lines.push("\n## " + k + "\n" + state.notes[k]);
+      });
+      var blob = new Blob([lines.join("\n")], { type: "text/plain" });
+      var url = URL.createObjectURL(blob), lk = document.createElement("a");
+      lk.href = url; lk.download = "infinyx-notes-" + todayKey() + ".txt";
+      document.body.appendChild(lk); lk.click(); lk.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      toast("Notes export ho gaye!");
     } else if (a === "reroll") {
       pickOfDay = null; renderHome();
     } else if (a === "contest") {
