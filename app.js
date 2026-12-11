@@ -1603,7 +1603,7 @@
     function semCredits(sem) {
       var cr = 0;
       (sem.subs || []).forEach(function (sub) { cr += parseFloat(sub.cr) || 0; });
-      return cr || (parseFloat(sem.cr) || 0);
+      return cr || (parseFloat(sem.cr) || 20);
     }
     function semDirect(sem) {
       return sem.sg !== "" && sem.sg !== undefined && !isNaN(parseFloat(sem.sg));
