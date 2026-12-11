@@ -333,3 +333,12 @@ details[open] summary{border-bottom:1px solid var(--line)}
 .badge-on{border-color:#B8860B;background:linear-gradient(140deg,#F7EDD6,#EFE3C6)}
 .badge-off{opacity:.55}
 .badge-off .vn{color:var(--dim2)}
+
+
+/* flexible marks components */
+.comprow{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.comprow input{background:#E7D9B6;border:1px solid #CDBB94;border-radius:8px;padding:7px 9px;color:#26395A}
+.comprow .cn{flex:1;min-width:110px}
+.comprow .cmax{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:9.5px;color:#8A6A1E}
+.comprow .cmax input{width:56px}
+.comprow .cgot input{width:66px;text-align:center;font-weight:700}

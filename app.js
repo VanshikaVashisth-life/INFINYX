@@ -1550,6 +1550,7 @@
     h += "</div>";
     return h;
   }
+  var gpaOpenSem = -1;
   function renderRoadmap() {
     var c = curYM();
     var h = head("plan · sem overview", "Sem-wise <span class='accent'>overview</span>.",
@@ -1567,21 +1568,33 @@
       h += "</div></details>";
     });
     if (!state.gpa) state.gpa = { target: "8.5", sems: [] };
-    if (!state.gpa.sems || !state.gpa.sems.length || !state.gpa.sems[0].subs) {
-      state.gpa.sems = [];
-      for (var gi2 = 0; gi2 < 8; gi2++) {
-        state.gpa.sems.push({ subs: [{ name: "Subject 1", cr: "3", c: "", a: "", p: "", m: "", x: "", s: "" }] });
-      }
+    if (!state.gpa.sems || !state.gpa.sems.length) state.gpa.sems = [];
+    while (state.gpa.sems.length < 8) state.gpa.sems.push({ subs: [] });
+    /* migration: purana fixed-model -> flexible comps */
+    if (state.gpa.sems[0].subs && state.gpa.sems[0].subs[0] && !state.gpa.sems[0].subs[0].comps) {
+      state.gpa.sems.forEach(function (sem) {
+        sem.subs = (sem.subs || []).map(function (sub) {
+          if (sub.comps) return sub;
+          var comps = [];
+          [["c", "Class perf", 20], ["a", "Assignments", 20], ["p", "Practical", 30], ["m", "Mini project", 20], ["x", "External", 30], ["s", "End Sem", 80]].forEach(function (fd) {
+            if (sub[fd[0]] !== undefined && sub[fd[0]] !== null) comps.push({ n: fd[1], max: String(fd[2]), got: String(sub[fd[0]] || "") });
+          });
+          if (!comps.length) comps = [{ n: "End Sem", max: "80", got: "" }];
+          return { name: sub.name || "Subject", cr: sub.cr || "3", comps: comps };
+        });
+      });
     }
     var gp = state.gpa;
     function mNum(v) { return parseFloat(v); }
-    function subTotal(sub) {
-      var t = 0;
-      ["c", "a", "p", "m", "x", "s"].forEach(function (f) { var v = mNum(sub[f]); if (!isNaN(v)) t += v; });
-      return t;
-    }
-    function subDone(sub) {
-      return ["c", "a", "p", "m", "x", "s"].every(function (f) { return sub[f] !== "" && !isNaN(mNum(sub[f])); });
+    function subComp(sub) {
+      var got = 0, max = 0, leftMax = 0, complete = sub.comps.length > 0;
+      sub.comps.forEach(function (c2) {
+        var mx = mNum(c2.max) || 0;
+        max += mx;
+        if (c2.got === "" || isNaN(mNum(c2.got))) { complete = false; leftMax += mx; }
+        else got += mNum(c2.got);
+      });
+      return { got: got, max: max, leftMax: leftMax, complete: complete };
     }
     function sgpaFrom(pct) {
       if (pct >= 90) return 10; if (pct >= 80) return 9; if (pct >= 70) return 8;
@@ -1589,12 +1602,12 @@
     }
     var totPts = 0, totCr = 0, crAll = 0;
     gp.sems.forEach(function (sem) {
-      sem.subs.forEach(function (sub) {
+      (sem.subs || []).forEach(function (sub) {
         var cr = parseFloat(sub.cr) || 0;
         crAll += cr;
-        if (subDone(sub)) {
-          totPts += sgpaFrom((subTotal(sub) / 200) * 100) * cr;
-          totCr += cr;
+        var sc = subComp(sub);
+        if (sc.complete && sc.max > 0) {
+          totPts += sgpaFrom((sc.got / sc.max) * 100) * cr; totCr += cr;
         }
       });
     });
@@ -1602,47 +1615,60 @@
     var crLeft = crAll - totCr;
     var tgt = parseFloat(gp.target) || 8.5;
     var reqAvg = crLeft > 0 ? Math.max(0, (tgt * crAll - totPts) / crLeft) : 0;
+    var needSgpa = Math.min(10, Math.ceil(reqAvg > 0 ? reqAvg : tgt));
+    var needPct = ({ 10: 90, 9: 80, 8: 70, 7: 60, 6: 50, 5: 40 })[needSgpa] || 90;
 
-    h += '<div class="card"><div class="card-title"><h2>Marks calculator &#183; tumhare college ka system</h2><span class="tag">CA 120 + End Sem 80 = 200</span></div>';
+    h += '<div class="card"><div class="card-title"><h2>Marks calculator &#183; flexible per subject</h2><span class="tag">koi bhi pattern</span></div>';
     h += '<div class="row" style="margin-bottom:8px">';
     h += '<span class="badge amber">CGPA abhi: ' + (totCr ? cgpa.toFixed(2) : "—") + "</span>";
     h += '<span class="badge green">Target: ' + esc(gp.target) + '</span><span class="badge">Credits: ' + totCr + "/" + crAll + "</span>";
-    h += (crLeft > 0 ? '<span class="badge red">Required avg: ' + reqAvg.toFixed(2) + " SGPA</span>" : "") + "</div>";
+    h += (crLeft > 0 ? '<span class="badge red">Har subject mein ~' + needPct + "% chahiye</span>" : "") + "</div>";
     h += '<div class="field"><label>Target CGPA</label><input data-path="gpa.target" data-rerender="1" value="' + esc(gp.target) + '"></div>';
-    h += '<div class="sub" style="margin-bottom:6px"><b>Marks system:</b> Class performance /20 &#183; Assignments /20 &#183; Practical /30 &#183; Mini project /20 &#183; External CA /30 &#183; End Sem /80. Har subject: total /200. Grade ladder: 90+ = 10 SGPA, 80+ = 9, 70+ = 8, 60+ = 7, 50+ = 6.</div>';
+    h += '<div class="sub" style="margin-bottom:8px">Har subject ka apna pattern set karo: <b>+ Component</b> se koi bhi cheez add karo (Sessional, Viva, External, Project...), max marks khud set karo. Jismein external nahi — us component ko hata do (×). Grade ladder: 90+ = 10, 80+ = 9, 70+ = 8, 60+ = 7, 50+ = 6 SGPA.</div>';
 
     gp.sems.forEach(function (sem, si2) {
+      if (!sem.subs) sem.subs = [];
       var semPts = 0, semCr = 0, doneSubs = 0;
       sem.subs.forEach(function (sub) {
         var cr = parseFloat(sub.cr) || 0;
-        if (subDone(sub)) { semPts += sgpaFrom((subTotal(sub) / 200) * 100) * cr; semCr += cr; doneSubs++; }
+        var sc = subComp(sub);
+        if (sc.complete && sc.max > 0) { semPts += sgpaFrom((sc.got / sc.max) * 100) * cr; semCr += cr; doneSubs++; }
       });
       var semSgpa = semCr ? (semPts / semCr) : 0;
-      h += "<details" + (doneSubs ? " open" : "") + "><summary>SEM " + (si2 + 1) + " &#183; " + doneSubs + "/" + sem.subs.length + " subjects &#183; " + (semCr ? "SGPA " + semSgpa.toFixed(2) : "abhi khali") + "</summary><div class='details-body'>";
+      var openIt = doneSubs || si2 === gpaOpenSem;
+      h += "<details" + (openIt ? " open" : "") + "><summary data-action='semopen' data-si='" + si2 + "'>SEM " + (si2 + 1) + " &#183; " + doneSubs + "/" + sem.subs.length + " done &#183; " + (semCr ? "SGPA " + semSgpa.toFixed(2) : "abhi khali") + "</summary><div class='details-body'>";
       sem.subs.forEach(function (sub, sj2) {
-        var tot = subTotal(sub), done2 = subDone(sub);
-        var pct = done2 ? (tot / 200) * 100 : 0;
-        var sg2 = done2 ? sgpaFrom(pct) : null;
+        var sc = subComp(sub);
+        var pct = sc.max ? (sc.got / sc.max) * 100 : 0;
+        var sg2 = sc.complete ? sgpaFrom(pct) : null;
         h += '<div class="item" style="display:block"><div class="grid2">';
-        h += '<div class="field"><label>Subject name</label><input data-gpa="' + si2 + "-" + sj2 + '" data-field="name" value="' + esc(sub.name) + '"></div>';
+        h += '<div class="field"><label>Subject</label><input data-gpa="' + si2 + "-" + sj2 + '" data-field="name" value="' + esc(sub.name) + '"></div>';
         h += '<div class="field"><label>Credits</label><input data-gpa="' + si2 + "-" + sj2 + '" data-field="cr" value="' + esc(sub.cr) + '"></div></div>';
-        h += '<div class="grid3">';
-        [["c", "Class /20"], ["a", "Assign /20"], ["p", "Practical /30"], ["m", "Mini proj /20"], ["x", "Ext CA /30"], ["s", "End Sem /80"]].forEach(function (fd) {
-          h += '<div class="field"><label>' + fd[1] + '</label><input data-gpa="' + si2 + "-" + sj2 + '" data-field="' + fd[0] + '" value="' + esc(sub[fd[0]]) + '" placeholder="—"></div>';
+        sub.comps.forEach(function (comp, ci2) {
+          h += '<div class="comprow">';
+          h += '<input class="cn" data-gpa="' + si2 + "-" + sj2 + '" data-field="cn:' + ci2 + '" value="' + esc(comp.n) + '" placeholder="Component">';
+          h += '<span class="cmax">max <input data-gpa="' + si2 + "-" + sj2 + '" data-field="cx:' + ci2 + '" value="' + esc(comp.max) + '"></span>';
+          h += '<span class="cgot"><input data-gpa="' + si2 + "-" + sj2 + '" data-field="cv:' + ci2 + '" value="' + esc(comp.got) + '" placeholder="—"></span>';
+          h += '<button class="btn small danger" data-action="delcomp" data-si="' + si2 + '" data-sj="' + sj2 + '" data-ci="' + ci2 + '">&#10005;</button></div>';
         });
-        h += "</div>";
-        h += '<div class="row" style="margin-top:8px"><span class="badge ' + (done2 ? (sg2 >= 8 ? "green" : sg2 >= 6 ? "amber" : "red") : "") + '">Total ' + tot + "/200 &#183; " + (done2 ? pct.toFixed(0) + "% &#183; SGPA " + sg2 : "incomplete") + "</span>";
-        h += '<button class="btn small danger" data-action="delsub" data-si="' + si2 + '" data-sj="' + sj2 + '">Subject remove</button></div></div>';
+        var hint = "";
+        if (!sc.complete && sc.max > 0) {
+          var needTotal = Math.round(needPct / 100 * sc.max);
+          var rem = needTotal - sc.got;
+          if (rem <= 0) hint = '<span class="badge green">Target SAFE &#10003; — baaki mein ' + sc.leftMax + " marks le sakte ho</span>";
+          else if (rem > sc.leftMax) hint = '<span class="badge red">Target possible NAHI — best possible: ' + Math.round((sc.got + sc.leftMax) / sc.max * 100) + "%</span>";
+          else hint = '<span class="badge amber">Target ' + needPct + "% ke liye: baaki mein ~" + rem + "/" + sc.leftMax + " marks chahiye</span>";
+        }
+        h += '<div class="row" style="margin-top:8px"><span class="badge ' + (sc.complete ? (sg2 >= 8 ? "green" : sg2 >= 6 ? "amber" : "red") : "") + '">' + sc.got + "/" + sc.max + (sc.complete ? " &#183; " + pct.toFixed(0) + "% &#183; SGPA " + sg2 : "") + "</span>" + hint;
+        h += '<button class="btn small ghost" data-action="addcomp" data-si="' + si2 + '" data-sj="' + sj2 + '">+ Component</button>';
+        h += '<button class="btn small danger" data-action="delsub" data-si="' + si2 + '" data-sj="' + sj2 + '">Subject &#10005;</button></div></div>';
       });
-      h += '<div class="row" style="margin-top:10px"><button class="btn small primary" data-action="addsub" data-si="' + si2 + '">+ Subject add karo</button>';
+      h += '<div class="row" style="margin-top:10px"><button class="btn small primary" data-action="addsub" data-si="' + si2 + '">+ Subject</button>';
       h += '<span class="badge ' + (semCr ? "green" : "") + '">SEM SGPA: ' + (semCr ? semSgpa.toFixed(2) : "—") + "</span></div>";
       h += "</div></details>";
     });
 
-    h += '<div class="sub" style="margin-top:12px"><b>KAISE laana hai? (marks plan)</b><br>';
-    h += "Target " + tgt + " CGPA &#8776; <b>~" + Math.round(tgt * 10) + "% marks</b> har subject mein (~" + Math.round(tgt * 20) + "/200).<br>";
-    h += "Split plan per subject: <b>CA mein ~" + Math.round(120 * tgt / 10) + "/120</b> (assignments + practical + mini project = free marks, ye lose mat karo!) + <b>End Sem mein ~" + Math.round(80 * tgt / 10) + "/80</b>.<br>";
-    h += "Grade ladder: 90+ = 10 SGPA &#183; 80+ = 9 &#183; 70+ = 8 &#183; 60+ = 7 &#183; 50+ = 6. Har sem ke baad asli marks yahan daalo — CGPA auto!</div>";
+    h += '<div class="sub" style="margin-top:12px"><b>Marks plan:</b> target ' + tgt + " CGPA &#8776; ~" + Math.round(tgt * 10) + "% har subject mein. Assignment/practical/project marks FREE hain — ye lose mat karo. Har subject ke neeche amber hint bataata hai ki baaki components mein kitne marks chahiye (aur agar target possible nahi, toh honestly bol deta hai!).</div>";
     h += "</div>";
 
     h += '<div class="sub">Fallback rule: agar plan 2-3 hafte peeche hai to DSA + apply-karna dono zinda rakho — ye do cheezein kabhi compromise nahi.</div>';
@@ -2526,15 +2552,29 @@
       save(); route(); toast("Revision done! Agla cycle pe schedule ho gaya.");
     } else if (a === "contribmode") {
       contribMode = t.getAttribute("data-t"); renderReview();
+    } else if (a === "semopen") {
+      gpaOpenSem = +t.getAttribute("data-si");
+    } else if (a === "addcomp") {
+      var aci = +t.getAttribute("data-si"), acj = +t.getAttribute("data-sj");
+      if (state.gpa && state.gpa.sems[aci] && state.gpa.sems[aci].subs[acj]) {
+        state.gpa.sems[aci].subs[acj].comps.push({ n: "Sessional", max: "25", got: "" });
+        gpaOpenSem = aci; save(); renderRoadmap();
+      }
+    } else if (a === "delcomp") {
+      var dci = +t.getAttribute("data-si"), dcj = +t.getAttribute("data-sj"), dck = +t.getAttribute("data-ci");
+      if (state.gpa && state.gpa.sems[dci] && state.gpa.sems[dci].subs[dcj]) {
+        state.gpa.sems[dci].subs[dcj].comps.splice(dck, 1);
+        gpaOpenSem = dci; save(); renderRoadmap();
+      }
     } else if (a === "addsub") {
       var sIdx = +t.getAttribute("data-si");
       if (state.gpa && state.gpa.sems[sIdx]) {
-        state.gpa.sems[sIdx].subs.push({ name: "Subject " + (state.gpa.sems[sIdx].subs.length + 1), cr: "3", c: "", a: "", p: "", m: "", x: "", s: "" });
-        save(); renderRoadmap();
+        state.gpa.sems[sIdx].subs.push({ name: "Subject " + (state.gpa.sems[sIdx].subs.length + 1), cr: "3", comps: [{ n: "Class perf", max: "20", got: "" }, { n: "Assignments", max: "20", got: "" }, { n: "External", max: "30", got: "" }, { n: "End Sem", max: "80", got: "" }] });
+        gpaOpenSem = sIdx; save(); renderRoadmap();
       }
     } else if (a === "delsub") {
       var sI = +t.getAttribute("data-si"), sJ = +t.getAttribute("data-sj");
-      if (state.gpa && state.gpa.sems[sI]) { state.gpa.sems[sI].subs.splice(sJ, 1); save(); renderRoadmap(); }
+      if (state.gpa && state.gpa.sems[sI]) { state.gpa.sems[sI].subs.splice(sJ, 1); gpaOpenSem = sI; save(); renderRoadmap(); }
     } else if (a === "reroll") {
       pickOfDay = null; renderHome();
     } else if (a === "contest") {
@@ -2657,8 +2697,18 @@
     if (t && t.hasAttribute && t.hasAttribute("data-gpa")) {
       var pair = t.getAttribute("data-gpa").split("-");
       var gi3 = +pair[0], gj3 = +pair[1], fld = t.getAttribute("data-field");
-      if (state.gpa && state.gpa.sems[gi3] && state.gpa.sems[gi3].subs[gj3]) {
-        state.gpa.sems[gi3].subs[gj3][fld] = t.value;
+      gpaOpenSem = gi3;
+      var sub2 = state.gpa && state.gpa.sems[gi3] && state.gpa.sems[gi3].subs[gj3];
+      if (sub2) {
+        if (fld === "name" || fld === "cr") sub2[fld] = t.value;
+        else {
+          var parts = fld.split(":"), ci3 = +parts[1];
+          if (sub2.comps[ci3]) {
+            if (parts[0] === "cn") sub2.comps[ci3].n = t.value;
+            else if (parts[0] === "cx") sub2.comps[ci3].max = t.value;
+            else if (parts[0] === "cv") sub2.comps[ci3].got = t.value;
+          }
+        }
         save(); renderRoadmap();
       }
       return;
