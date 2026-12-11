@@ -111,6 +111,7 @@
   function monthLabel() {
     return new Date().toLocaleString("en-US", { month: "short" }) + " " + new Date().getFullYear();
   }
+  function planWeek() { return Math.ceil(Math.max(1, Math.round((new Date().setHours(0,0,0,0) - PLAN_START) / 86400000) + 1) / 7); }
   function journeyDay() {
     var now = new Date(); now.setHours(0, 0, 0, 0);
     var d = Math.round((now - PLAN_START) / 86400000) + 1;
@@ -546,7 +547,10 @@
     if (timerSec <= 0) {
       timerRunning = false; timerSec = 1500;
       if (timerIv) { clearInterval(timerIv); timerIv = null; }
-      toast("25 min FOCUS done! 5 min break lo — phir se Start.");
+      var trec = dayRec(todayKey());
+      trec.hours = (parseFloat(trec.hours) || 0) + 0.4;
+      save();
+      toast("25 min FOCUS done! 0.4h study hours auto-log ho gaye. Break lo!");
     }
     var el = document.getElementById("timerDisp");
     if (el) el.textContent = fmtTime(timerSec);
@@ -582,7 +586,7 @@
     var today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
 
     var h = head("home · daily", greet() + "! Aaj ka <span class='accent'>next step</span>.",
-      esc(today) + " · LOOP. Day " + (state.mad.day + 1) + " · Plan day " + planDay());
+      esc(today) + " · Day " + journeyDay() + " of 910 &#183; Week " + planWeek() + " (4 Dec se)");
 
     if (!state.dismissedWelcome && totalSolved() === 0 && state.apps.length === 0 && state.mad.day === 0) {
       h += '<div class="card focus"><div class="row" style="justify-content:space-between"><div class="grow">';
@@ -1009,10 +1013,20 @@
   }
 
   /* ================================================================ REVIEW */
+  var contribMode = "365";
   function contribGrid() {
     var end = new Date(); end.setHours(0, 0, 0, 0);
-    var start = new Date(end); start.setDate(start.getDate() - 363);
-    start.setDate(start.getDate() - start.getDay());
+    var start = new Date(end);
+    if (contribMode === "365") {
+      start.setDate(start.getDate() - 363);
+      start.setDate(start.getDate() - start.getDay());
+    } else {
+      start = new Date(+contribMode, 0, 1);
+      start.setDate(start.getDate() - start.getDay());
+      var yEnd = new Date(+contribMode, 11, 31);
+      end = yEnd < new Date() ? yEnd : new Date();
+      end.setHours(0, 0, 0, 0);
+    }
     var days = [], total = 0;
     for (var d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
       var k = keyOf(d), rec = state.daily[k], n = 0, lvl = 0;
@@ -1043,7 +1057,7 @@
       }
       h += "</div>";
     });
-    h += '</div></div><div class="callegend"><span>' + total + " activity points in the last year</span>";
+    h += '</div></div><div class="callegend"><span>' + total + " activity points &#183; " + (contribMode === "365" ? "last 365 days" : contribMode) + "</span>";
     h += '<span class="calleg">Less <i class="calcell l0"></i><i class="calcell l1"></i><i class="calcell l2"></i><i class="calcell l3"></i><i class="calcell l4"></i> More</span></div></div>';
     return h;
   }
@@ -1061,6 +1075,11 @@
     h += '<div class="hero"><div class="big">Week score: <span class="accent">' + score + "/100</span></div>";
     h += '<div class="sub" style="margin-top:8px"><b>' + esc(grade) + "</b> — pichhle 7 din ke tasks + problems + posts + applications se.</div></div>";
 
+    h += '<div class="chips">';
+    ["2026", "2027", "2028", "2029", "365"].forEach(function (ym2) {
+      h += '<span class="chip' + (contribMode === ym2 ? " on" : "") + '" data-action="contribmode" data-t="' + ym2 + '">' + (ym2 === "365" ? "Last 365 days" : ym2) + "</span>";
+    });
+    h += "</div>";
     h += '<div class="card"><div class="card-title"><h2>Contribution graph</h2><span class="tag">GitHub-style activity</span></div>';
     h += contribGrid();
     h += '<div class="sub">Har square = ek din. Tick + solve + post = activity points. Green jitna gehra, din utna productive!</div></div>';
@@ -1526,6 +1545,35 @@
       h += semCard(s, i, false);
       h += "</div></details>";
     });
+    if (!state.gpa) state.gpa = { target: "8.5", sems: [] };
+    if (!state.gpa.sems || !state.gpa.sems.length) {
+      state.gpa.sems = [];
+      for (var gi2 = 0; gi2 < 8; gi2++) state.gpa.sems.push({ cr: "20", sg: "" });
+    }
+    var gp = state.gpa, pts = 0, crDone = 0, crAll = 0;
+    gp.sems.forEach(function (s2) {
+      var cr2 = parseFloat(s2.cr) || 0;
+      crAll += cr2;
+      if (s2.sg !== "" && !isNaN(parseFloat(s2.sg))) { pts += parseFloat(s2.sg) * cr2; crDone += cr2; }
+    });
+    var cgpa = crDone ? (pts / crDone) : 0;
+    var crLeft = crAll - crDone;
+    var tgt = parseFloat(gp.target) || 8.5;
+    var reqAvg = crLeft > 0 ? Math.max(0, (tgt * crAll - pts) / crLeft) : 0;
+    h += '<div class="card"><div class="card-title"><h2>CGPA tracker + target calculator</h2><span class="tag">what-if planner</span></div>';
+    h += '<div class="row" style="margin-bottom:6px"><span class="badge amber">CGPA abhi: ' + (crDone ? cgpa.toFixed(2) : "—") + '</span>';
+    h += '<span class="badge green">Target: ' + esc(gp.target) + '</span><span class="badge">Credits: ' + crDone + "/" + crAll + "</span></div>";
+    h += '<div class="field"><label>Target CGPA (kis mein graduate karna hai)</label><input data-path="gpa.target" data-rerender="1" value="' + esc(gp.target) + '"></div>';
+    h += "<table><tr><th>Sem</th><th>Credits</th><th>SGPA</th></tr>";
+    gp.sems.forEach(function (s2, i2) {
+      h += "<tr><td class='mono'>SEM " + (i2 + 1) + "</td>";
+      h += '<td><input data-gpa="' + i2 + '" data-field="cr" value="' + esc(s2.cr) + '" style="width:80px;background:#E7D9B6;border:1px solid #CDBB94;border-radius:8px;padding:7px;color:#26395A"></td>';
+      h += '<td><input data-gpa="' + i2 + '" data-field="sg" value="' + esc(s2.sg) + '" placeholder="—" style="width:80px;background:#E7D9B6;border:1px solid #CDBB94;border-radius:8px;padding:7px;color:#26395A"></td></tr>';
+    });
+    h += "</table>";
+    h += '<div class="sub" style="margin-top:10px"><b>What-if:</b> agar target ' + tgt + " chahiye toh baaki " + crLeft + " credits mein average <b>" + reqAvg.toFixed(2) + "</b> SGPA chahiye. Har sem ke baad yahan update karo — raasta saaf dikhega!</div>";
+    h += "</div>";
+
     h += '<div class="sub">Fallback rule: agar plan 2-3 hafte peeche hai to DSA + apply-karna dono zinda rakho — ye do cheezein kabhi compromise nahi.</div>';
 
     document.getElementById("page-roadmap").innerHTML = h;
@@ -2238,7 +2286,7 @@
     var tt = document.getElementById("topTitle");
     if (tt) tt.textContent = TITLES[name] || "INFINYX";
     var sf = document.getElementById("sideFoot");
-    if (sf) sf.innerHTML = '<div class="fl">&#128293; streak <b>' + streak() + '</b> din</div><div class="fl">plan day <b>' + planDay() + "</b></div>";
+      sf.innerHTML = '<div class="fl">&#128293; streak <b>' + streak() + '</b> din</div><div class="fl">journey day <b>' + journeyDay() + "/910</b> &#183; W" + planWeek() + "</div>";
     try { RENDER[name](); } catch (e) {
       var errEl = document.getElementById("page-" + name) || document.getElementById("page-track");
       if (errEl) errEl.innerHTML = '<div class="card"><div class="sub">Load issue: ' + esc(e.message) + " — Ctrl+Shift+R se refresh karo.</div></div>";
@@ -2405,6 +2453,8 @@
         state.revDoneCount = (state.revDoneCount || 0) + 1;
       }
       save(); route(); toast("Revision done! Agla cycle pe schedule ho gaya.");
+    } else if (a === "contribmode") {
+      contribMode = t.getAttribute("data-t"); renderReview();
     } else if (a === "reroll") {
       pickOfDay = null; renderHome();
     } else if (a === "contest") {
@@ -2524,6 +2574,11 @@
 
   document.addEventListener("change", function (ev) {
     var t = ev.target;
+    if (t && t.getAttribute && t.getAttribute("data-gpa") !== null && t.getAttribute("data-gpa") !== undefined && t.hasAttribute && t.hasAttribute("data-gpa")) {
+      var gi3 = +t.getAttribute("data-gpa"), fld = t.getAttribute("data-field");
+      if (state.gpa && state.gpa.sems[gi3]) { state.gpa.sems[gi3][fld] = t.value; save(); renderRoadmap(); }
+      return;
+    }
     if (t && t.getAttribute && t.getAttribute("data-arena") === "1") {
       state.codePick = t.value; renderCodeArena(); return;
     }
