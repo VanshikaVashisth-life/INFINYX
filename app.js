@@ -1567,39 +1567,82 @@
       h += "</div></details>";
     });
     if (!state.gpa) state.gpa = { target: "8.5", sems: [] };
-    if (!state.gpa.sems || !state.gpa.sems.length) {
+    if (!state.gpa.sems || !state.gpa.sems.length || !state.gpa.sems[0].subs) {
       state.gpa.sems = [];
-      for (var gi2 = 0; gi2 < 8; gi2++) state.gpa.sems.push({ cr: "20", sg: "" });
+      for (var gi2 = 0; gi2 < 8; gi2++) {
+        state.gpa.sems.push({ subs: [{ name: "Subject 1", cr: "3", c: "", a: "", p: "", m: "", x: "", s: "" }] });
+      }
     }
-    var gp = state.gpa, pts = 0, crDone = 0, crAll = 0;
-    gp.sems.forEach(function (s2) {
-      var cr2 = parseFloat(s2.cr) || 0;
-      crAll += cr2;
-      if (s2.sg !== "" && !isNaN(parseFloat(s2.sg))) { pts += parseFloat(s2.sg) * cr2; crDone += cr2; }
+    var gp = state.gpa;
+    function mNum(v) { return parseFloat(v); }
+    function subTotal(sub) {
+      var t = 0;
+      ["c", "a", "p", "m", "x", "s"].forEach(function (f) { var v = mNum(sub[f]); if (!isNaN(v)) t += v; });
+      return t;
+    }
+    function subDone(sub) {
+      return ["c", "a", "p", "m", "x", "s"].every(function (f) { return sub[f] !== "" && !isNaN(mNum(sub[f])); });
+    }
+    function sgpaFrom(pct) {
+      if (pct >= 90) return 10; if (pct >= 80) return 9; if (pct >= 70) return 8;
+      if (pct >= 60) return 7; if (pct >= 50) return 6; if (pct >= 40) return 5; return 0;
+    }
+    var totPts = 0, totCr = 0, crAll = 0;
+    gp.sems.forEach(function (sem) {
+      sem.subs.forEach(function (sub) {
+        var cr = parseFloat(sub.cr) || 0;
+        crAll += cr;
+        if (subDone(sub)) {
+          totPts += sgpaFrom((subTotal(sub) / 200) * 100) * cr;
+          totCr += cr;
+        }
+      });
     });
-    var cgpa = crDone ? (pts / crDone) : 0;
-    var crLeft = crAll - crDone;
+    var cgpa = totCr ? totPts / totCr : 0;
+    var crLeft = crAll - totCr;
     var tgt = parseFloat(gp.target) || 8.5;
-    var reqAvg = crLeft > 0 ? Math.max(0, (tgt * crAll - pts) / crLeft) : 0;
-    h += '<div class="card"><div class="card-title"><h2>CGPA tracker + target calculator</h2><span class="tag">what-if planner</span></div>';
-    h += '<div class="row" style="margin-bottom:6px"><span class="badge amber">CGPA abhi: ' + (crDone ? cgpa.toFixed(2) : "—") + '</span>';
-    h += '<span class="badge green">Target: ' + esc(gp.target) + '</span><span class="badge">Credits: ' + crDone + "/" + crAll + "</span></div>";
-    h += '<div class="field"><label>Target CGPA (kis mein graduate karna hai)</label><input data-path="gpa.target" data-rerender="1" value="' + esc(gp.target) + '"></div>';
-    h += "<table><tr><th>Sem</th><th>Credits</th><th>SGPA</th><th>Required</th><th>~Marks</th></tr>";
-    gp.sems.forEach(function (s2, i2) {
-      var filled = s2.sg !== "" && !isNaN(parseFloat(s2.sg));
-      h += "<tr><td class='mono'>SEM " + (i2 + 1) + "</td>";
-      h += '<td><input data-gpa="' + i2 + '" data-field="cr" value="' + esc(s2.cr) + '" style="width:72px;background:#E7D9B6;border:1px solid #CDBB94;border-radius:8px;padding:7px;color:#26395A"></td>';
-      h += '<td><input data-gpa="' + i2 + '" data-field="sg" value="' + esc(s2.sg) + '" placeholder="—" style="width:72px;background:#E7D9B6;border:1px solid #CDBB94;border-radius:8px;padding:7px;color:#26395A"></td>';
-      h += "<td class='mono'>" + (filled ? "&#10003; done" : (crLeft > 0 ? reqAvg.toFixed(2) : "—")) + "</td>";
-      h += "<td class='mono'>" + (filled ? "" : (crLeft > 0 ? "~" + Math.round(reqAvg * 10) + "%" : "")) + "</td></tr>";
+    var reqAvg = crLeft > 0 ? Math.max(0, (tgt * crAll - totPts) / crLeft) : 0;
+
+    h += '<div class="card"><div class="card-title"><h2>Marks calculator &#183; tumhare college ka system</h2><span class="tag">CA 120 + End Sem 80 = 200</span></div>';
+    h += '<div class="row" style="margin-bottom:8px">';
+    h += '<span class="badge amber">CGPA abhi: ' + (totCr ? cgpa.toFixed(2) : "—") + "</span>";
+    h += '<span class="badge green">Target: ' + esc(gp.target) + '</span><span class="badge">Credits: ' + totCr + "/" + crAll + "</span>";
+    h += (crLeft > 0 ? '<span class="badge red">Required avg: ' + reqAvg.toFixed(2) + " SGPA</span>" : "") + "</div>";
+    h += '<div class="field"><label>Target CGPA</label><input data-path="gpa.target" data-rerender="1" value="' + esc(gp.target) + '"></div>';
+    h += '<div class="sub" style="margin-bottom:6px"><b>Marks system:</b> Class performance /20 &#183; Assignments /20 &#183; Practical /30 &#183; Mini project /20 &#183; External CA /30 &#183; End Sem /80. Har subject: total /200. Grade ladder: 90+ = 10 SGPA, 80+ = 9, 70+ = 8, 60+ = 7, 50+ = 6.</div>';
+
+    gp.sems.forEach(function (sem, si2) {
+      var semPts = 0, semCr = 0, doneSubs = 0;
+      sem.subs.forEach(function (sub) {
+        var cr = parseFloat(sub.cr) || 0;
+        if (subDone(sub)) { semPts += sgpaFrom((subTotal(sub) / 200) * 100) * cr; semCr += cr; doneSubs++; }
+      });
+      var semSgpa = semCr ? (semPts / semCr) : 0;
+      h += "<details" + (doneSubs ? " open" : "") + "><summary>SEM " + (si2 + 1) + " &#183; " + doneSubs + "/" + sem.subs.length + " subjects &#183; " + (semCr ? "SGPA " + semSgpa.toFixed(2) : "abhi khali") + "</summary><div class='details-body'>";
+      sem.subs.forEach(function (sub, sj2) {
+        var tot = subTotal(sub), done2 = subDone(sub);
+        var pct = done2 ? (tot / 200) * 100 : 0;
+        var sg2 = done2 ? sgpaFrom(pct) : null;
+        h += '<div class="item" style="display:block"><div class="grid2">';
+        h += '<div class="field"><label>Subject name</label><input data-gpa="' + si2 + "-" + sj2 + '" data-field="name" value="' + esc(sub.name) + '"></div>';
+        h += '<div class="field"><label>Credits</label><input data-gpa="' + si2 + "-" + sj2 + '" data-field="cr" value="' + esc(sub.cr) + '"></div></div>';
+        h += '<div class="grid3">';
+        [["c", "Class /20"], ["a", "Assign /20"], ["p", "Practical /30"], ["m", "Mini proj /20"], ["x", "Ext CA /30"], ["s", "End Sem /80"]].forEach(function (fd) {
+          h += '<div class="field"><label>' + fd[1] + '</label><input data-gpa="' + si2 + "-" + sj2 + '" data-field="' + fd[0] + '" value="' + esc(sub[fd[0]]) + '" placeholder="—"></div>';
+        });
+        h += "</div>";
+        h += '<div class="row" style="margin-top:8px"><span class="badge ' + (done2 ? (sg2 >= 8 ? "green" : sg2 >= 6 ? "amber" : "red") : "") + '">Total ' + tot + "/200 &#183; " + (done2 ? pct.toFixed(0) + "% &#183; SGPA " + sg2 : "incomplete") + "</span>";
+        h += '<button class="btn small danger" data-action="delsub" data-si="' + si2 + '" data-sj="' + sj2 + '">Subject remove</button></div></div>';
+      });
+      h += '<div class="row" style="margin-top:10px"><button class="btn small primary" data-action="addsub" data-si="' + si2 + '">+ Subject add karo</button>';
+      h += '<span class="badge ' + (semCr ? "green" : "") + '">SEM SGPA: ' + (semCr ? semSgpa.toFixed(2) : "—") + "</span></div>";
+      h += "</div></details>";
     });
-    h += "</table>";
-    h += '<div class="sub" style="margin-top:12px"><b>KAISE laana hai ye marks? (clear plan)</b><br>';
-    h += "10-point scale pe <b>SGPA &#8776; percentage / 10</b> — yaani target " + tgt + " = <b>~" + Math.round(tgt * 10) + "% marks</b> har subject mein.<br>";
-    h += "Practical plan: (1) <b>assignments + lab marks poore lo</b> — ye free marks hain, (2) internals mein <b>25+/30</b>, (3) end-sem mein <b>55+/70</b>.<br>";
-    h += "Table ka 'Required' column bataata hai ki har agle sem mein kitni SGPA chahiye — <b>~Marks</b> column uska marks equivalent hai.<br>";
-    h += "Har sem ke baad asli SGPA yahan daal do — required automatically adjust ho jaayega!</div>";
+
+    h += '<div class="sub" style="margin-top:12px"><b>KAISE laana hai? (marks plan)</b><br>';
+    h += "Target " + tgt + " CGPA &#8776; <b>~" + Math.round(tgt * 10) + "% marks</b> har subject mein (~" + Math.round(tgt * 20) + "/200).<br>";
+    h += "Split plan per subject: <b>CA mein ~" + Math.round(120 * tgt / 10) + "/120</b> (assignments + practical + mini project = free marks, ye lose mat karo!) + <b>End Sem mein ~" + Math.round(80 * tgt / 10) + "/80</b>.<br>";
+    h += "Grade ladder: 90+ = 10 SGPA &#183; 80+ = 9 &#183; 70+ = 8 &#183; 60+ = 7 &#183; 50+ = 6. Har sem ke baad asli marks yahan daalo — CGPA auto!</div>";
     h += "</div>";
 
     h += '<div class="sub">Fallback rule: agar plan 2-3 hafte peeche hai to DSA + apply-karna dono zinda rakho — ye do cheezein kabhi compromise nahi.</div>';
@@ -2483,6 +2526,15 @@
       save(); route(); toast("Revision done! Agla cycle pe schedule ho gaya.");
     } else if (a === "contribmode") {
       contribMode = t.getAttribute("data-t"); renderReview();
+    } else if (a === "addsub") {
+      var sIdx = +t.getAttribute("data-si");
+      if (state.gpa && state.gpa.sems[sIdx]) {
+        state.gpa.sems[sIdx].subs.push({ name: "Subject " + (state.gpa.sems[sIdx].subs.length + 1), cr: "3", c: "", a: "", p: "", m: "", x: "", s: "" });
+        save(); renderRoadmap();
+      }
+    } else if (a === "delsub") {
+      var sI = +t.getAttribute("data-si"), sJ = +t.getAttribute("data-sj");
+      if (state.gpa && state.gpa.sems[sI]) { state.gpa.sems[sI].subs.splice(sJ, 1); save(); renderRoadmap(); }
     } else if (a === "reroll") {
       pickOfDay = null; renderHome();
     } else if (a === "contest") {
@@ -2602,9 +2654,14 @@
 
   document.addEventListener("change", function (ev) {
     var t = ev.target;
-    if (t && t.getAttribute && t.getAttribute("data-gpa") !== null && t.getAttribute("data-gpa") !== undefined && t.hasAttribute && t.hasAttribute("data-gpa")) {
-      var gi3 = +t.getAttribute("data-gpa"), fld = t.getAttribute("data-field");
-      if (state.gpa && state.gpa.sems[gi3]) { state.gpa.sems[gi3][fld] = t.value; save(); renderRoadmap(); }
+    if (t && t.hasAttribute && t.hasAttribute("data-gpa")) {
+      var pair = t.getAttribute("data-gpa").split("-");
+      var gi3 = +pair[0], gj3 = +pair[1], fld = t.getAttribute("data-field");
+      if (state.gpa && state.gpa.sems[gi3] && state.gpa.sems[gi3].subs[gj3]) {
+        state.gpa.sems[gi3].subs[gj3][fld] = t.value;
+        save();
+        if (t.tagName !== "INPUT") renderRoadmap();
+      }
       return;
     }
     if (t && t.getAttribute && t.getAttribute("data-arena") === "1") {
