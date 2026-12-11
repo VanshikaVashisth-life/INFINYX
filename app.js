@@ -1600,16 +1600,27 @@
       if (pct >= 90) return 10; if (pct >= 80) return 9; if (pct >= 70) return 8;
       if (pct >= 60) return 7; if (pct >= 50) return 6; if (pct >= 40) return 5; return 0;
     }
+    function semCredits(sem) {
+      var cr = 0;
+      (sem.subs || []).forEach(function (sub) { cr += parseFloat(sub.cr) || 0; });
+      return cr || (parseFloat(sem.cr) || 0);
+    }
+    function semDirect(sem) {
+      return sem.sg !== "" && sem.sg !== undefined && !isNaN(parseFloat(sem.sg));
+    }
     var totPts = 0, totCr = 0, crAll = 0;
     gp.sems.forEach(function (sem) {
-      (sem.subs || []).forEach(function (sub) {
-        var cr = parseFloat(sub.cr) || 0;
-        crAll += cr;
-        var sc = subComp(sub);
-        if (sc.complete && sc.max > 0) {
-          totPts += sgpaFrom((sc.got / sc.max) * 100) * cr; totCr += cr;
-        }
-      });
+      var effCr = semCredits(sem);
+      crAll += effCr;
+      if (semDirect(sem)) {
+        totPts += parseFloat(sem.sg) * effCr; totCr += effCr;
+      } else {
+        (sem.subs || []).forEach(function (sub) {
+          var cr = parseFloat(sub.cr) || 0;
+          var sc = subComp(sub);
+          if (sc.complete && sc.max > 0) { totPts += sgpaFrom((sc.got / sc.max) * 100) * cr; totCr += cr; }
+        });
+      }
     });
     var cgpa = totCr ? totPts / totCr : 0;
     var crLeft = crAll - totCr;
@@ -1644,14 +1655,23 @@
     gp.sems.forEach(function (sem, si2) {
       if (!sem.subs) sem.subs = [];
       var semPts = 0, semCr = 0, doneSubs = 0;
-      sem.subs.forEach(function (sub) {
-        var cr = parseFloat(sub.cr) || 0;
-        var sc = subComp(sub);
-        if (sc.complete && sc.max > 0) { semPts += sgpaFrom((sc.got / sc.max) * 100) * cr; semCr += cr; doneSubs++; }
-      });
+      var effCr2 = semCredits(sem);
+      if (semDirect(sem)) {
+        semPts = parseFloat(sem.sg) * effCr2; semCr = effCr2; doneSubs = sem.subs.length;
+      } else {
+        sem.subs.forEach(function (sub) {
+          var cr = parseFloat(sub.cr) || 0;
+          var sc = subComp(sub);
+          if (sc.complete && sc.max > 0) { semPts += sgpaFrom((sc.got / sc.max) * 100) * cr; semCr += cr; doneSubs++; }
+        });
+      }
       var semSgpa = semCr ? (semPts / semCr) : 0;
-      var openIt = doneSubs || si2 === gpaOpenSem;
-      h += "<details" + (openIt ? " open" : "") + "><summary data-action='semopen' data-si='" + si2 + "'>SEM " + (si2 + 1) + " &#183; " + doneSubs + "/" + sem.subs.length + " done &#183; " + (semCr ? "SGPA " + semSgpa.toFixed(2) : "abhi khali") + "</summary><div class='details-body'>";
+      var openIt = doneSubs || si2 === gpaOpenSem || semDirect(sem);
+      h += "<details" + (openIt ? " open" : "") + "><summary data-action='semopen' data-si='" + si2 + "'>SEM " + (si2 + 1) + " &#183; " + (semDirect(sem) ? "SGPA " + parseFloat(sem.sg).toFixed(2) + " (direct)" : doneSubs + "/" + sem.subs.length + " done &#183; " + (semCr ? "SGPA " + semSgpa.toFixed(2) : "abhi khali")) + "</summary><div class='details-body'>";
+      h += '<div class="row" style="margin-bottom:8px">';
+      h += '<div class="field" style="margin:0"><label>Sem SGPA (jo sem ho gaye — seedha yahan)</label><input data-gpa="' + si2 + '" data-field="sem_sg" value="' + esc(sem.sg || "") + '" placeholder="—" style="width:110px"></div>';
+      h += '<div class="field" style="margin:0"><label>Sem credits (agar subjects nahi)</label><input data-gpa="' + si2 + '" data-field="sem_cr" value="' + esc(sem.cr || "") + '" placeholder="20" style="width:90px"></div>';
+      h += '<div class="sub" style="margin:0;flex:1;min-width:200px">Ya neeche subjects ke marks bharo — dono mein se koi EK. Jo sem ho gaya uska seedha SGPA daal do, aage ke targets auto-adjust!</div></div>';
       sem.subs.forEach(function (sub, sj2) {
         var sc = subComp(sub);
         var pct = sc.max ? (sc.got / sc.max) * 100 : 0;
@@ -2716,8 +2736,16 @@
     var t = ev.target;
     if (t && t.hasAttribute && t.hasAttribute("data-gpa")) {
       var pair = t.getAttribute("data-gpa").split("-");
-      var gi3 = +pair[0], gj3 = +pair[1], fld = t.getAttribute("data-field");
+      var gi3 = +pair[0], fld = t.getAttribute("data-field");
       gpaOpenSem = gi3;
+      if (pair.length === 1) {
+        if (state.gpa && state.gpa.sems[gi3]) {
+          state.gpa.sems[gi3][fld.replace("sem_", "")] = t.value;
+          save(); renderRoadmap();
+        }
+        return;
+      }
+      var gj3 = +pair[1];
       var sub2 = state.gpa && state.gpa.sems[gi3] && state.gpa.sems[gi3].subs[gj3];
       if (sub2) {
         if (fld === "name" || fld === "cr") sub2[fld] = t.value;
