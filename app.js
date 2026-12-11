@@ -112,6 +112,27 @@
     return new Date().toLocaleString("en-US", { month: "short" }) + " " + new Date().getFullYear();
   }
   function planWeek() { return Math.ceil(Math.max(1, Math.round((new Date().setHours(0,0,0,0) - PLAN_START) / 86400000) + 1) / 7); }
+  function activeDays() {
+    var n = 0;
+    Object.keys(state.daily).forEach(function (k) {
+      var r = state.daily[k];
+      var active = (r.probs || 0) > 0 || (r.win && String(r.win).trim()) || (parseFloat(r.hours) || 0) > 0;
+      if (!active && r.auto) {
+        Object.keys(r.auto).forEach(function (k2) { if (r.auto[k2]) active = true; });
+      }
+      if (active) n++;
+    });
+    return n;
+  }
+  function weekHours() {
+    var hrs = 0;
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(); d.setDate(d.getDate() - i);
+      var r = state.daily[keyOf(d)];
+      if (r) hrs += parseFloat(r.hours) || 0;
+    }
+    return Math.round(hrs * 10) / 10;
+  }
   function journeyDay() {
     var now = new Date(); now.setHours(0, 0, 0, 0);
     var d = Math.round((now - PLAN_START) / 86400000) + 1;
@@ -305,12 +326,12 @@
     if (list.length) {
       var first = list[0];
       var lvl = first.p.d === "H" ? "Hard" : first.p.d === "M" ? "Medium" : "Easy";
-      return "Day " + journeyDay() + " | " + lvl + " problem down.\n" +
+      return "Day " + activeDays() + " | " + lvl + " problem down.\n" +
         "Today: " + first.p.t + " (" + first.step + ").\n" +
         "Solved " + list.length + " today \u00b7 " + totalSolved() + " total on the A2Z journey.\n" +
         "One pattern at a time. Endless by design.\n[LOOP.] #DSA #100DaysOfCode";
     }
-    return "Day " + journeyDay() + " | Aaj ka problem solve kiya \u2014 pattern: [yahan likho].\n" +
+    return "Day " + activeDays() + " | Aaj ka problem solve kiya \u2014 pattern: [yahan likho].\n" +
       "Trap: [edge case]. Lesson: [1 line].\n" +
       totalSolved() + " total on the A2Z journey. Endless by design.\n[LOOP.] #DSA #100DaysOfCode";
   }
@@ -586,7 +607,7 @@
     var today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
 
     var h = head("home · daily", greet() + "! Aaj ka <span class='accent'>next step</span>.",
-      esc(today) + " · Day " + journeyDay() + " of 910 &#183; Week " + planWeek() + " (4 Dec se)");
+      esc(today) + " · Day " + activeDays() + " active &#183; streak " + streak() + " din &#183; Week " + planWeek());
 
     if (!state.dismissedWelcome && totalSolved() === 0 && state.apps.length === 0 && state.mad.day === 0) {
       h += '<div class="card focus"><div class="row" style="justify-content:space-between"><div class="grow">';
@@ -1082,7 +1103,7 @@
     h += "</div>";
     h += '<div class="card"><div class="card-title"><h2>Contribution graph</h2><span class="tag">GitHub-style activity</span></div>';
     h += contribGrid();
-    h += '<div class="sub">Har square = ek din. Tick + solve + post = activity points. Green jitna gehra, din utna productive!</div></div>';
+    h += '<div class="sub">Har square = ek din. Green jitna gehra, din utna productive! &#183; <b>Is hafte: ' + weekHours() + " study hours</b> (timer se auto-log hota hai).</div></div>";
 
     var revs2 = dueRevisions();
     h += '<div class="card"><div class="card-title"><h2>Revision queue</h2><span class="tag">' + revs2.length + " due</span></div>";
@@ -1325,7 +1346,7 @@
   function renderContent() {
     var h = head("mad. · brand", "Content <span class='accent'>system</span>.", "Endless by design. Daily LOOP. = engine; baaki verticals roadmap se feed hote hain.");
 
-    h += '<div class="hero"><div class="big">LOOP. <span class="accent">Day ' + journeyDay() + "</span> · posts " + state.mad.day + "</div>";
+    h += '<div class="hero"><div class="big">LOOP. <span class="accent">Day ' + activeDays() + "</span> · posts " + state.mad.day + "</div>";
     h += '<div class="row" style="margin-top:12px">';
     h += '<button class="btn small primary" data-action="post">Aaj ki post done +1</button>';
     h += '<button class="btn small ghost" data-action="foll">Followers: ' + state.mad.followers + "</button></div></div>";
@@ -1456,7 +1477,7 @@
 
     h += '<div class="card"><div class="card-title"><h2>About</h2></div>';
     h += listRow("PLATFORM", "INFINYX — Endless by design · personal learning platform", "");
-    h += listRow("PLAN", "Day " + planDay() + " · 4 Dec 2026 se graduation tak", "");
+    h += listRow("JOURNEY", activeDays() + " active days · streak " + streak() + " din · Week " + planWeek(), "");
     h += listRow("LAST BACKUP", state.lastBackup ? esc(state.lastBackup) + (state.lastBackup === todayKey() ? " (aaj!)" : "") : "kabhi nahi — abhi lo!", "");
     h += listRow("STREAK", streak() + " din (DSA)", "");
     h += listRow("SOLVED", totalSolved() + " / 455 problems", "");
@@ -1564,14 +1585,21 @@
     h += '<div class="row" style="margin-bottom:6px"><span class="badge amber">CGPA abhi: ' + (crDone ? cgpa.toFixed(2) : "—") + '</span>';
     h += '<span class="badge green">Target: ' + esc(gp.target) + '</span><span class="badge">Credits: ' + crDone + "/" + crAll + "</span></div>";
     h += '<div class="field"><label>Target CGPA (kis mein graduate karna hai)</label><input data-path="gpa.target" data-rerender="1" value="' + esc(gp.target) + '"></div>';
-    h += "<table><tr><th>Sem</th><th>Credits</th><th>SGPA</th></tr>";
+    h += "<table><tr><th>Sem</th><th>Credits</th><th>SGPA</th><th>Required</th><th>~Marks</th></tr>";
     gp.sems.forEach(function (s2, i2) {
+      var filled = s2.sg !== "" && !isNaN(parseFloat(s2.sg));
       h += "<tr><td class='mono'>SEM " + (i2 + 1) + "</td>";
-      h += '<td><input data-gpa="' + i2 + '" data-field="cr" value="' + esc(s2.cr) + '" style="width:80px;background:#E7D9B6;border:1px solid #CDBB94;border-radius:8px;padding:7px;color:#26395A"></td>';
-      h += '<td><input data-gpa="' + i2 + '" data-field="sg" value="' + esc(s2.sg) + '" placeholder="—" style="width:80px;background:#E7D9B6;border:1px solid #CDBB94;border-radius:8px;padding:7px;color:#26395A"></td></tr>';
+      h += '<td><input data-gpa="' + i2 + '" data-field="cr" value="' + esc(s2.cr) + '" style="width:72px;background:#E7D9B6;border:1px solid #CDBB94;border-radius:8px;padding:7px;color:#26395A"></td>';
+      h += '<td><input data-gpa="' + i2 + '" data-field="sg" value="' + esc(s2.sg) + '" placeholder="—" style="width:72px;background:#E7D9B6;border:1px solid #CDBB94;border-radius:8px;padding:7px;color:#26395A"></td>';
+      h += "<td class='mono'>" + (filled ? "&#10003; done" : (crLeft > 0 ? reqAvg.toFixed(2) : "—")) + "</td>";
+      h += "<td class='mono'>" + (filled ? "" : (crLeft > 0 ? "~" + Math.round(reqAvg * 10) + "%" : "")) + "</td></tr>";
     });
     h += "</table>";
-    h += '<div class="sub" style="margin-top:10px"><b>What-if:</b> agar target ' + tgt + " chahiye toh baaki " + crLeft + " credits mein average <b>" + reqAvg.toFixed(2) + "</b> SGPA chahiye. Har sem ke baad yahan update karo — raasta saaf dikhega!</div>";
+    h += '<div class="sub" style="margin-top:12px"><b>KAISE laana hai ye marks? (clear plan)</b><br>';
+    h += "10-point scale pe <b>SGPA &#8776; percentage / 10</b> — yaani target " + tgt + " = <b>~" + Math.round(tgt * 10) + "% marks</b> har subject mein.<br>";
+    h += "Practical plan: (1) <b>assignments + lab marks poore lo</b> — ye free marks hain, (2) internals mein <b>25+/30</b>, (3) end-sem mein <b>55+/70</b>.<br>";
+    h += "Table ka 'Required' column bataata hai ki har agle sem mein kitni SGPA chahiye — <b>~Marks</b> column uska marks equivalent hai.<br>";
+    h += "Har sem ke baad asli SGPA yahan daal do — required automatically adjust ho jaayega!</div>";
     h += "</div>";
 
     h += '<div class="sub">Fallback rule: agar plan 2-3 hafte peeche hai to DSA + apply-karna dono zinda rakho — ye do cheezein kabhi compromise nahi.</div>';
@@ -2286,7 +2314,7 @@
     var tt = document.getElementById("topTitle");
     if (tt) tt.textContent = TITLES[name] || "INFINYX";
     var sf = document.getElementById("sideFoot");
-      sf.innerHTML = '<div class="fl">&#128293; streak <b>' + streak() + '</b> din</div><div class="fl">journey day <b>' + journeyDay() + "/910</b> &#183; W" + planWeek() + "</div>";
+      sf.innerHTML = '<div class="fl">&#128293; streak <b>' + streak() + '</b> din</div><div class="fl">active days <b>' + activeDays() + "</b> &#183; W" + planWeek() + "</div>";
     try { RENDER[name](); } catch (e) {
       var errEl = document.getElementById("page-" + name) || document.getElementById("page-track");
       if (errEl) errEl.innerHTML = '<div class="card"><div class="sub">Load issue: ' + esc(e.message) + " — Ctrl+Shift+R se refresh karo.</div></div>";
