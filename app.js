@@ -63,6 +63,7 @@
   if (!state.profile) state.profile = { year: 2, gradYear: 2029, women: true, cgpaBand: "8" };
   if (!state.doneRem) state.doneRem = {};
   if (!state.notes) state.notes = {};
+  if (!state.aiAssign) state.aiAssign = { last: "", queue: [] };
   if (!state.liveRem) state.liveRem = {};
   Object.keys(DATA.liveDefaults || {}).forEach(function (k) {
     if (state.liveRem[k] === undefined) state.liveRem[k] = DATA.liveDefaults[k];
@@ -548,6 +549,32 @@
     var el = document.getElementById("timerDisp");
     if (el) el.textContent = fmtTime(timerSec);
   }
+  function aiDaily() {
+    var k = todayKey();
+    if (!state.aiAssign) state.aiAssign = { last: "", queue: [] };
+    if (state.aiAssign.last === k) return state.aiAssign.queue;
+    var queue = state.aiAssign.queue, used = {};
+    queue.forEach(function (q) { used[q.key] = true; });
+    var c = curYM(), added = 0;
+    var order = [];
+    DATA.aipath.forEach(function (s, si) {
+      order.push({ s: s, si: si, rank: (s.from <= c && c <= s.to) ? 0 : 1 });
+    });
+    order.sort(function (a, b) { return a.rank - b.rank; });
+    order.forEach(function (o) {
+      o.s.groups.forEach(function (g, gi) {
+        g.topics.forEach(function (tt, ti) {
+          var key = "ap-" + o.si + "-" + gi + "-" + ti;
+          if (added < 1 && !state.checks.tracks[key] && !used[key]) {
+            queue.push({ key: key, topic: tt, where: "Stage " + o.s.no + " · " + g.title, date: k });
+            used[key] = true; added++;
+          }
+        });
+      });
+    });
+    state.aiAssign.last = k;
+    return queue;
+  }
   function renderHome() {
     var k = todayKey(), rec = dayRec(k);
     var today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
@@ -611,7 +638,8 @@
       else confirmed.push(rr);
     });
     var bQueue = buildDaily();
-    var totalN = 3 + bQueue.length + confirmed.length + needsCheck.length, doneN = 0;
+    var aiQ = aiDaily();
+    var totalN = 3 + bQueue.length + aiQ.length + confirmed.length + needsCheck.length, doneN = 0;
     ["dsa", "career", "mad"].forEach(function (key) { if (rec.auto[key]) doneN++; });
     var ci = currentStepInfo();
     var isSunday = new Date().getDay() === 0;
@@ -628,6 +656,16 @@
     h += '<div class="card"><div class="card-title"><h2>Aaj ke tasks</h2><span class="tag">' + doneN + "/" + totalN + " done</span></div>";
     h += '<div class="bar green"><i style="width:' + Math.round((doneN / totalN) * 100) + '%"></i></div>';
     h += taskRow(rec, "dsa", "LOOP.", "Step " + ci.step.step + ": " + ci.step.name + " — " + ci.remaining + " problems baaki", "2-3 aaj · target " + (state.week.snap.target || "-") + " is hafte", null);
+    if (aiQ.length) {
+      h += '<div class="tgroup">AI PATH · daily topics — missed add up hote hain</div>';
+      aiQ.forEach(function (q) {
+        var carried2 = q.date !== todayKey();
+        h += '<div class="task" data-action="aitick" data-key="' + esc(q.key) + '">';
+        h += '<div class="box"></div>';
+        h += '<div class="txt"><b class="tagline">AI PATH' + (carried2 ? " · PENDING" : " · AAJ KA") + "</b>" + esc(q.topic) + "<small>" + esc(q.where) + "</small></div>";
+        h += "</div>";
+      });
+    }
     h += '<div class="tgroup">FORGE · daily build — missed tasks add up hoke aate hain</div>';
     if (!bQueue.length) {
       h += '<div class="item"><div class="grow"><div class="d">Aaj ke build tasks khatam — Projects tab mein pipeline dekho!</div></div></div>';
@@ -2228,6 +2266,11 @@
       document.body.appendChild(lk); lk.click(); lk.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
       toast("Notes export ho gaye!");
+    } else if (a === "aitick") {
+      var akey = t.getAttribute("data-key");
+      state.checks.tracks[akey] = true;
+      if (state.aiAssign) state.aiAssign.queue = state.aiAssign.queue.filter(function (q) { return q.key !== akey; });
+      save(); route(); toast("AI Path topic done! Kal naya topic aa jaayega.");
     } else if (a === "reroll") {
       pickOfDay = null; renderHome();
     } else if (a === "contest") {
