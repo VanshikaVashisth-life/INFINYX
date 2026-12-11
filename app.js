@@ -1638,9 +1638,8 @@
     if (crLeft > 0) {
       h += '<div class="tgroup">SEM-WISE SGPA TARGETS &#183; target ' + esc(gp.target) + " ke liye (even distribution)</div>";
       gp.sems.forEach(function (sem, si4) {
-        var semCr2 = 0, semDone = true;
+        var semCr2 = semCredits(sem), semDone = semDirect(sem);
         (sem.subs || []).forEach(function (sub) {
-          var cr = parseFloat(sub.cr) || 0; semCr2 += cr;
           if (!subComp(sub).complete) semDone = false;
         });
         if (!semCr2) return;
