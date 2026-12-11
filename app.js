@@ -2659,8 +2659,7 @@
       var gi3 = +pair[0], gj3 = +pair[1], fld = t.getAttribute("data-field");
       if (state.gpa && state.gpa.sems[gi3] && state.gpa.sems[gi3].subs[gj3]) {
         state.gpa.sems[gi3].subs[gj3][fld] = t.value;
-        save();
-        if (t.tagName !== "INPUT") renderRoadmap();
+        save(); renderRoadmap();
       }
       return;
     }
