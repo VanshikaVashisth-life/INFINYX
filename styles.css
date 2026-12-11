@@ -327,3 +327,9 @@ details[open] summary{border-bottom:1px solid var(--line)}
   font-family:var(--mono);font-size:10px;color:var(--dim2);flex-wrap:wrap;gap:8px}
 .calleg{display:flex;align-items:center;gap:4px}
 .calleg .calcell{width:11px;height:11px}
+
+
+/* APEX badges */
+.badge-on{border-color:#B8860B;background:linear-gradient(140deg,#F7EDD6,#EFE3C6)}
+.badge-off{opacity:.55}
+.badge-off .vn{color:var(--dim2)}

@@ -64,6 +64,8 @@
   if (!state.doneRem) state.doneRem = {};
   if (!state.notes) state.notes = {};
   if (!state.aiAssign) state.aiAssign = { last: "", queue: [] };
+  if (!state.rev) state.rev = {};
+  if (!state.revDoneCount) state.revDoneCount = 0;
   if (!state.liveRem) state.liveRem = {};
   Object.keys(DATA.liveDefaults || {}).forEach(function (k) {
     if (state.liveRem[k] === undefined) state.liveRem[k] = DATA.liveDefaults[k];
@@ -653,6 +655,18 @@
     else if (needsCheck.length) { cText = "Expected opportunities: links kholke dekho (neeche)"; cSub = "jab live aaye tabhi apply"; }
     else { cText = "Networking: 1 connect + 1 DM + resume polish"; cSub = "15 min"; }
 
+    var revs = dueRevisions();
+    h += '<div class="card"><div class="card-title"><h2>Aaj ke revisions</h2><span class="tag">' + revs.length + " due &#183; spaced repetition</span></div>";
+    if (!revs.length) {
+      h += '<div class="sub">Aaj koi revision due nahi. Naye solved items khud schedule hote hain: +3 din, +7 din, +21 din, +60 din (Anki formula!).</div>';
+    }
+    revs.slice(0, 5).forEach(function (r2) {
+      h += '<div class="item"><div class="grow"><div class="t">' + esc(r2.r.label) + '</div><div class="d">cycle ' + ((r2.r.idx || 0) + 1) + "/4 &#183; due " + esc(r2.r.due) + "</div></div>";
+      h += '<span class="btn small primary" data-action="revdone" data-key="' + esc(r2.key) + '">Revised &#10003;</span></div>';
+    });
+    if (revs.length > 5) h += '<div class="sub">+' + (revs.length - 5) + " aur — Review tab mein.</div>";
+    h += "</div>";
+
     h += '<div class="card"><div class="card-title"><h2>Aaj ke tasks</h2><span class="tag">' + doneN + "/" + totalN + " done</span></div>";
     h += '<div class="bar green"><i style="width:' + Math.round((doneN / totalN) * 100) + '%"></i></div>';
     h += taskRow(rec, "dsa", "LOOP.", "Step " + ci.step.step + ": " + ci.step.name + " — " + ci.remaining + " problems baaki", "2-3 aaj · target " + (state.week.snap.target || "-") + " is hafte", null);
@@ -705,7 +719,9 @@
     h += taskRow(rec, "mad", "DRIFT.", "LOOP. post + 1 connect + 1 problem explain", "10 min · auto-draft neeche", null);
     h += '<div class="row" style="margin-top:10px"><button class="btn small primary" data-action="todaypost">Aaj ka post — auto draft [Copy]</button>';
     h += '<button class="btn small ghost" data-action="post">Post done +1</button></div>';
-    h += '<div class="field"><label>Aaj ka 1% win</label><input data-path="daily.' + k + '.win" value="' + esc(rec.win) + '" placeholder="Aaj kya jeeta?"></div>';
+    h += '<div class="grid2">';
+    h += '<div class="field"><label>Study hours (aaj)</label><input data-path="daily.' + k + '.hours" value="' + esc(rec.hours || "") + '" placeholder="e.g. 2.5"></div>';
+    h += '<div class="field"><label>Aaj ka 1% win</label><input data-path="daily.' + k + '.win" value="' + esc(rec.win) + '" placeholder="Aaj kya jeeta?"></div></div>';
     h += '<div class="row" style="margin-top:8px">';
     h += '<button class="btn small ghost" data-action="prob" data-d="1">+1 problem</button>';
     h += '<button class="btn small ghost" data-action="prob" data-d="-1">undo</button>';
@@ -1048,6 +1064,15 @@
     h += '<div class="card"><div class="card-title"><h2>Contribution graph</h2><span class="tag">GitHub-style activity</span></div>';
     h += contribGrid();
     h += '<div class="sub">Har square = ek din. Tick + solve + post = activity points. Green jitna gehra, din utna productive!</div></div>';
+
+    var revs2 = dueRevisions();
+    h += '<div class="card"><div class="card-title"><h2>Revision queue</h2><span class="tag">' + revs2.length + " due</span></div>";
+    if (!revs2.length) h += '<div class="sub">Revision queue saaf hai — badhiya! Naye solve items auto-schedule hote hain.</div>';
+    revs2.forEach(function (r2) {
+      h += '<div class="item"><div class="grow"><div class="t">' + esc(r2.r.label) + '</div><div class="d">cycle ' + ((r2.r.idx || 0) + 1) + "/4 &#183; due " + esc(r2.r.due) + "</div></div>";
+      h += '<span class="btn small primary" data-action="revdone" data-key="' + esc(r2.key) + '">Revised &#10003;</span></div>';
+    });
+    h += "</div>";
 
     h += '<div class="stats3"><div class="stat"><div class="n">' + st.probs + "/" + target + '</div><div class="l">Problems</div></div>';
     h += '<div class="stat"><div class="n">' + st.tasksDone + "/" + st.tasksTot + '</div><div class="l">Tasks done</div></div>';
@@ -1802,7 +1827,7 @@
     forge: [["projects", "Projects"], ["skills", "Skills"]],
     career: [["apply", "Apply"], ["prep", "Prep"], ["interviewkit", "Interview Kit"], ["tracker", "Tracker"], ["ppo", "PPO & Network"]],
     plan: [["roadmap", "Roadmap"], ["plan", "Plan"], ["review", "Review"]],
-    me: [["content", "Content"], ["checklists", "Checklists"], ["settings", "Settings"]]
+    me: [["apex", "Milestones"], ["content", "Content"], ["checklists", "Checklists"], ["settings", "Settings"]]
   };
   function navChips(group, active) {
     var items = NAV_CHIPS[group] || [];
@@ -2055,9 +2080,60 @@
     save();
   }
 
+  /* ================= SPACED REPETITION + APEX ================= */
+  var REV_GAPS = [3, 7, 21, 60];
+  function scheduleRev(key, label) {
+    if (!state.rev) state.rev = {};
+    var d = new Date(); d.setDate(d.getDate() + REV_GAPS[0]);
+    state.rev[key] = { label: label, idx: 0, due: keyOf(d) };
+  }
+  function dueRevisions() {
+    var t = todayKey(), out = [];
+    Object.keys(state.rev || {}).forEach(function (k) {
+      if (state.rev[k] && state.rev[k].due <= t) out.push({ key: k, r: state.rev[k] });
+    });
+    return out;
+  }
+  function apexStats() {
+    var ai = 0;
+    Object.keys(state.checks.tracks || {}).forEach(function (k) {
+      if (k.indexOf("ap-") === 0 && state.checks.tracks[k]) ai++;
+    });
+    var hours = 0;
+    Object.keys(state.daily).forEach(function (k) {
+      hours += parseFloat(state.daily[k].hours) || 0;
+    });
+    return {
+      solved: totalSolved(), streak: streak(), ai: ai, posts: state.mad.day,
+      apps: state.apps.length, level: Math.floor(journeyPoints() / 30) + 1,
+      revisions: state.revDoneCount || 0, hours: Math.round(hours)
+    };
+  }
+  function renderApex() {
+    var st2 = apexStats(), unlocked = 0;
+    (DATA.badges || []).forEach(function (b) { if ((st2[b.type] || 0) >= b.n) unlocked++; });
+    var h = head("me · apex.", 'Milestones <span class="accent">&amp; badges</span>.',
+      "Gamified progress — jo unlock hota hai wo khud highlight ho jaata hai. Target: sab kholo!");
+    h += navChips("me", "apex");
+    h += '<div class="hero"><div class="big">Unlocked: <span class="accent">' + unlocked + "/" + (DATA.badges || []).length + "</span></div>";
+    h += '<div class="bar" style="margin-top:12px"><i style="width:' + Math.round((unlocked / Math.max(1, DATA.badges.length)) * 100) + '%"></i></div>';
+    h += '<div class="sub">Har badge real progress se unlock hota hai — problems, streaks, posts, topics, revisions, hours.</div></div>';
+    h += '<div class="vgrid">';
+    (DATA.badges || []).forEach(function (b) {
+      var ok = (st2[b.type] || 0) >= b.n;
+      h += '<div class="vcard' + (ok ? " badge-on" : " badge-off") + '">';
+      h += '<div class="vn">' + (ok ? "&#127942; " : "&#128274; ") + esc(b.name) + "</div>";
+      h += '<div class="vt">' + esc(b.desc) + "</div>";
+      h += '<div class="vm">' + (ok ? "UNLOCKED" : "TARGET: " + b.n) + "</div></div>";
+    });
+    h += "</div>";
+    document.getElementById("page-apex").innerHTML = h;
+    save();
+  }
+
   /* ================================================================ router */
   var TITLES = {
-    aipath: "AI Path",
+    aipath: "AI Path", apex: "Milestones",
     prep: "Apply Prep", interviewkit: "Interview Kit",
     aiml: "ML & AIML", genai: "Generative AI", agents: "Agentic AI", rag: "RAG Engineering",
     sysd: "System Design + LLD", hrprep: "HR & Behavioral",
@@ -2069,6 +2145,7 @@
   };
   var RENDER = {
     aipath: renderAiPath,
+    apex: renderApex,
     prep: renderPrep,
     interviewkit: renderInterviewKit,
     aiml: function () { renderTrack("aiml"); },
@@ -2115,6 +2192,7 @@
       { label: "Review", href: "#/review", key: "review" }
     ]},
     { icon: "&#9998;", label: "Me", children: [
+      { label: "Milestones", href: "#/apex", key: "apex" },
       { label: "Content", href: "#/content", key: "content" },
       { label: "Checklists", href: "#/checklists", key: "checklists" },
       { label: "Settings", href: "#/settings", key: "settings" }
@@ -2146,7 +2224,7 @@
     el.innerHTML = h;
   }
 
-  var PAGE_GROUP = { sheet: "loop", codearena: "loop", cscore: "loop", aiml: "loop", genai: "loop", agents: "loop", rag: "loop", sysd: "loop", hrprep: "loop", projects: "forge", skills: "forge", apply: "career", prep: "career", interviewkit: "career", tracker: "career", ppo: "career", roadmap: "plan", plan: "plan", review: "plan", content: "me", checklists: "me", settings: "me" };
+  var PAGE_GROUP = { sheet: "loop", codearena: "loop", cscore: "loop", aiml: "loop", genai: "loop", agents: "loop", rag: "loop", sysd: "loop", hrprep: "loop", projects: "forge", skills: "forge", apply: "career", prep: "career", interviewkit: "career", tracker: "career", ppo: "career", roadmap: "plan", plan: "plan", review: "plan",     apex: "me", content: "me", checklists: "me", settings: "me" };
   function route() {
     var name = (location.hash || "#/home").replace("#/", "").split("?")[0];
     if (!RENDER[name]) name = "home";
@@ -2210,6 +2288,10 @@
       state.dsa.probs[pid] = !was;
       if (!state.dsa.solvedDate) state.dsa.solvedDate = {};
       state.dsa.solvedDate[pid] = !was ? todayKey() : null;
+      if (!was) {
+        var infoS = findProblem(pid);
+        scheduleRev("dp-" + pid, "DSA: " + (infoS ? infoS.p.t : pid));
+      }
       state.dsa.total = Math.max(0, state.dsa.total + (was ? -1 : 1));
       rec = dayRec(k); rec.probs = Math.max(0, rec.probs + (was ? -1 : 1));
       if (!was) rec.auto.dsa = true;
@@ -2310,8 +2392,19 @@
     } else if (a === "aitick") {
       var akey = t.getAttribute("data-key");
       state.checks.tracks[akey] = true;
+      scheduleRev("ar-" + akey, "AI Path: " + (t.textContent || "topic").trim());
       if (state.aiAssign) state.aiAssign.queue = state.aiAssign.queue.filter(function (q) { return q.key !== akey; });
       save(); route(); toast("AI Path topic done! Kal naya topic aa jaayega.");
+    } else if (a === "revdone") {
+      var rk = t.getAttribute("data-key");
+      var item = (state.rev || {})[rk];
+      if (item) {
+        item.idx = (item.idx || 0) + 1;
+        if (item.idx >= REV_GAPS.length) { delete state.rev[rk]; }
+        else { var dd3 = new Date(); dd3.setDate(dd3.getDate() + REV_GAPS[item.idx]); item.due = keyOf(dd3); }
+        state.revDoneCount = (state.revDoneCount || 0) + 1;
+      }
+      save(); route(); toast("Revision done! Agla cycle pe schedule ho gaya.");
     } else if (a === "reroll") {
       pickOfDay = null; renderHome();
     } else if (a === "contest") {

@@ -1098,6 +1098,24 @@ const DATA = {
     { name: "TCS CodeVita S14", what: "2027-2030 grads eligible — top coders -> TCS hiring route.", from: "2026-11", to: "2026-12", by: "Registration LIVE", link: "https://codevita.tcsapps.com" }
   ],
 
+  /* APEX. — gamified milestones (auto-unlock) */
+  badges: [
+    { id: "first", name: "Pehla Kadam", desc: "Pehla DSA problem solve kiya", type: "solved", n: 1 },
+    { id: "s10", name: "Garam Hai", desc: "10 problems solve", type: "solved", n: 10 },
+    { id: "century", name: "Century!", desc: "100 problems solve", type: "solved", n: 100 },
+    { id: "half", name: "Halfway There", desc: "227 problems (aadhi sheet!)", type: "solved", n: 227 },
+    { id: "slayer", name: "Sheet Slayer", desc: "455 problems — poora A2Z!", type: "solved", n: 455 },
+    { id: "streak7", name: "Streak Starter", desc: "7 din ki streak", type: "streak", n: 7 },
+    { id: "streak30", name: "Unstoppable", desc: "30 din ki streak", type: "streak", n: 30 },
+    { id: "ai10", name: "AI Curious", desc: "10 AI Path topics", type: "ai", n: 10 },
+    { id: "ai50", name: "AI Builder", desc: "50 AI Path topics", type: "ai", n: 50 },
+    { id: "voice", name: "Voice of INFINYX", desc: "10 posts publish kiye", type: "posts", n: 10 },
+    { id: "mover", name: "On The Move", desc: "Pehli application bheji", type: "apps", n: 1 },
+    { id: "rev10", name: "Revision Hero", desc: "10 spaced revisions complete", type: "revisions", n: 10 },
+    { id: "lvl5", name: "Level 5", desc: "Journey Level 5 tak pahunche", type: "level", n: 5 },
+    { id: "hours20", name: "Deep Worker", desc: "20 ghante study logged", type: "hours", n: 20 }
+  ],
+
   /* GSoC — BEYOND. track */
   gsoc: {
     timeline: [
