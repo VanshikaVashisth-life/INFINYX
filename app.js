@@ -952,8 +952,7 @@
     var ml = monthLabel(), wi = weekIndex();
     var h = head("plan · long game", "Plan <span class='accent'>system</span>.", "Snapshot weekly bharo (Review tab mein jaake), month plan mahine mein ek baar dekho.");
 
-    h += '<div class="card"><div class="card-title"><h2>Is hafte ka snapshot</h2></div>';
-    h += '<div class="field"><label>Week / dates</label><input data-path="week.snap.week" value="' + esc(state.week.snap.week) + '"></div>';
+    h += '<div class="card"><div class="card-title"><h2>Is hafte ka plan</h2><span class="tag">W' + wi + " &#183; " + esc(weekDates(wi - 1)) + " (auto)</span></div>";
     h += '<div class="field"><label>DSA topic</label><input data-path="week.snap.dsa" value="' + esc(state.week.snap.dsa) + '"></div>';
     h += '<div class="grid2">';
     h += '<div class="field"><label>Problems target</label><input data-path="week.snap.target" value="' + esc(state.week.snap.target) + '"></div>';
@@ -977,7 +976,7 @@
     }
     h += "</table></div>";
 
-    h += '<div class="card"><div class="card-title"><h2>Week plan · Dec 2026 -> Graduation</h2><span class="tag">now: W' + wi + "</span></div>";
+    h += '<div class="card"><div class="card-title"><h2>All 82 weeks &#183; Dec 2026 -> Graduation</h2><span class="tag">now: W' + wi + "</span></div>";
     for (var w = 0; w < DATA.weeks.length; w++) {
       var wk = DATA.weeks[w], done = (state.weeksDone || {})[wk.w];
       h += '<div class="item' + (done ? " done" : "") + '">';
@@ -994,6 +993,44 @@
   }
 
   /* ================================================================ REVIEW */
+  function contribGrid() {
+    var end = new Date(); end.setHours(0, 0, 0, 0);
+    var start = new Date(end); start.setDate(start.getDate() - 363);
+    start.setDate(start.getDate() - start.getDay());
+    var days = [], total = 0;
+    for (var d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+      var k = keyOf(d), rec = state.daily[k], n = 0, lvl = 0;
+      if (rec) {
+        n = (rec.probs || 0);
+        if (rec.auto) ["dsa", "build", "career", "mad", "ai"].forEach(function (x) { if (rec.auto[x]) n++; });
+        if (n > 0) lvl = 1;
+        if (n >= 3) lvl = 2;
+        if (n >= 5) lvl = 3;
+        if (n >= 8) lvl = 4;
+        total += n;
+      }
+      days.push({ k: k, lvl: lvl, n: n, dom: d.getDate(), month: d.getMonth() });
+    }
+    var cols = [];
+    for (var i = 0; i < days.length; i += 7) cols.push(days.slice(i, i + 7));
+    var h = '<div class="calwrap"><div class="calrow"><div class="callabs"><span></span>';
+    ["Mon", "Wed", "Fri"].forEach(function (lab) { h += '<span class="callab">' + lab + "</span>"; });
+    h += '<span></span></div><div class="cal">';
+    cols.forEach(function (col) {
+      var mlab = "";
+      col.forEach(function (c) { if (c.dom <= 7 && !mlab) mlab = MON[c.month]; });
+      h += '<div class="calcol"><div class="calmlab">' + esc(mlab) + "</div>";
+      for (var r = 0; r < 7; r++) {
+        var c2 = col[r];
+        if (c2) h += '<div class="calcell l' + c2.lvl + '" title="' + esc(c2.k) + " · " + c2.n + ' points"></div>';
+        else h += '<div class="calcell empty"></div>';
+      }
+      h += "</div>";
+    });
+    h += '</div></div><div class="callegend"><span>' + total + " activity points in the last year</span>";
+    h += '<span class="calleg">Less <i class="calcell l0"></i><i class="calcell l1"></i><i class="calcell l2"></i><i class="calcell l3"></i><i class="calcell l4"></i> More</span></div></div>';
+    return h;
+  }
   function renderReview() {
     var st = weekStats();
     var target = parseInt(state.week.snap.target, 10) || 10;
@@ -1007,6 +1044,10 @@
 
     h += '<div class="hero"><div class="big">Week score: <span class="accent">' + score + "/100</span></div>";
     h += '<div class="sub" style="margin-top:8px"><b>' + esc(grade) + "</b> — pichhle 7 din ke tasks + problems + posts + applications se.</div></div>";
+
+    h += '<div class="card"><div class="card-title"><h2>Contribution graph</h2><span class="tag">GitHub-style activity</span></div>';
+    h += contribGrid();
+    h += '<div class="sub">Har square = ek din. Tick + solve + post = activity points. Green jitna gehra, din utna productive!</div></div>';
 
     h += '<div class="stats3"><div class="stat"><div class="n">' + st.probs + "/" + target + '</div><div class="l">Problems</div></div>';
     h += '<div class="stat"><div class="n">' + st.tasksDone + "/" + st.tasksTot + '</div><div class="l">Tasks done</div></div>';

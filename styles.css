@@ -306,3 +306,24 @@ details[open] summary{border-bottom:1px solid var(--line)}
   .stats4{grid-template-columns:repeat(2,1fr)}
 }
 @media (min-width:901px){ .side-backdrop{display:none !important} }
+
+
+/* contribution calendar (GitHub-style) */
+.calwrap{margin-top:6px;overflow-x:auto;padding-bottom:6px}
+.calrow{display:flex;gap:8px;align-items:flex-start}
+.callabs{display:flex;flex-direction:column;gap:3px;padding-top:22px}
+.callab{height:14px;font-family:var(--mono);font-size:8.5px;color:var(--dim2);line-height:14px}
+.cal{display:flex;gap:3px}
+.calcol{display:flex;flex-direction:column;gap:3px}
+.calmlab{height:18px;font-family:var(--mono);font-size:8.5px;color:#8A6A1E;letter-spacing:.06em}
+.calcell{width:13px;height:13px;border-radius:3.5px;background:#DCCFA8}
+.calcell.l0{background:#DCCFA8}
+.calcell.l1{background:#B5D9BE}
+.calcell.l2{background:#79BE92}
+.calcell.l3{background:#45A26F}
+.calcell.l4{background:#2E7D5B}
+.calcell.empty{background:transparent}
+.callegend{display:flex;justify-content:space-between;align-items:center;margin-top:12px;
+  font-family:var(--mono);font-size:10px;color:var(--dim2);flex-wrap:wrap;gap:8px}
+.calleg{display:flex;align-items:center;gap:4px}
+.calleg .calcell{width:11px;height:11px}
