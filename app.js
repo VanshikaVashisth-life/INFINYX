@@ -1624,6 +1624,21 @@
     h += '<span class="badge green">Target: ' + esc(gp.target) + '</span><span class="badge">Credits: ' + totCr + "/" + crAll + "</span>";
     h += (crLeft > 0 ? '<span class="badge red">Har subject mein ~' + needPct + "% chahiye</span>" : "") + "</div>";
     h += '<div class="field"><label>Target CGPA</label><input data-path="gpa.target" data-rerender="1" value="' + esc(gp.target) + '"></div>';
+    if (crLeft > 0) {
+      h += '<div class="tgroup">SEM-WISE SGPA TARGETS &#183; target ' + esc(gp.target) + " ke liye (even distribution)</div>";
+      gp.sems.forEach(function (sem, si4) {
+        var semCr2 = 0, semDone = true;
+        (sem.subs || []).forEach(function (sub) {
+          var cr = parseFloat(sub.cr) || 0; semCr2 += cr;
+          if (!subComp(sub).complete) semDone = false;
+        });
+        if (!semCr2) return;
+        h += '<div class="item"><div class="grow"><div class="t">SEM ' + (si4 + 1) + "</div>";
+        h += '<div class="d">' + (semDone ? "completed — jo aaya wo count" : "<b>~" + reqAvg.toFixed(2) + " SGPA</b> chahiye &#8776; " + needPct + "% &#8776; ~" + Math.round(needPct / 100 * 200) + "/200 marks (har subject avg)") + "</div></div>";
+        h += semDone ? '<span class="badge green">DONE</span>' : '<span class="badge amber">TARGET</span></div>';
+      });
+      h += '<div class="sub" style="margin-top:8px">Note: agar ek subject mein 9 SGPA aaye toh doosre mein 10 chahiye — average banao. Sem-wise exact split marks daalte hi auto-adjust ho jaayega.</div>';
+    }
     h += '<div class="sub" style="margin-bottom:8px">Har subject ka apna pattern set karo: <b>+ Component</b> se koi bhi cheez add karo (Sessional, Viva, External, Project...), max marks khud set karo. Jismein external nahi — us component ko hata do (×). Grade ladder: 90+ = 10, 80+ = 9, 70+ = 8, 60+ = 7, 50+ = 6 SGPA.</div>';
 
     gp.sems.forEach(function (sem, si2) {
@@ -1655,9 +1670,14 @@
         if (!sc.complete && sc.max > 0) {
           var needTotal = Math.round(needPct / 100 * sc.max);
           var rem = needTotal - sc.got;
-          if (rem <= 0) hint = '<span class="badge green">Target SAFE &#10003; — baaki mein ' + sc.leftMax + " marks le sakte ho</span>";
-          else if (rem > sc.leftMax) hint = '<span class="badge red">Target possible NAHI — best possible: ' + Math.round((sc.got + sc.leftMax) / sc.max * 100) + "%</span>";
-          else hint = '<span class="badge amber">Target ' + needPct + "% ke liye: baaki mein ~" + rem + "/" + sc.leftMax + " marks chahiye</span>";
+          if (rem <= 0) {
+            hint = '<span class="badge green">Target SAFE &#10003; — is subject se ' + needPct + "% ban jayega (SGPA " + needSgpa + "+)</span>";
+          } else if (rem > sc.leftMax) {
+            var bestTot = sc.got + sc.leftMax, bestPct = Math.round(bestTot / sc.max * 100);
+            hint = '<span class="badge red">Chahiye: ' + rem + " marks (baaki " + sc.leftMax + " mein) &#183; possible NAHI. Best possible: " + bestTot + "/" + sc.max + " = " + bestPct + "% = SGPA " + sgpaFrom(bestPct) + " &#8212; baaki subjects mein compensate karo</span>";
+          } else {
+            hint = '<span class="badge amber">End sem/baaki mein: ~' + rem + "/" + sc.leftMax + " marks chahiye (target " + needPct + "% = SGPA " + needSgpa + "+)</span>";
+          }
         }
         h += '<div class="row" style="margin-top:8px"><span class="badge ' + (sc.complete ? (sg2 >= 8 ? "green" : sg2 >= 6 ? "amber" : "red") : "") + '">' + sc.got + "/" + sc.max + (sc.complete ? " &#183; " + pct.toFixed(0) + "% &#183; SGPA " + sg2 : "") + "</span>" + hint;
         h += '<button class="btn small ghost" data-action="addcomp" data-si="' + si2 + '" data-sj="' + sj2 + '">+ Component</button>';
@@ -1668,7 +1688,7 @@
       h += "</div></details>";
     });
 
-    h += '<div class="sub" style="margin-top:12px"><b>Marks plan:</b> target ' + tgt + " CGPA &#8776; ~" + Math.round(tgt * 10) + "% har subject mein. Assignment/practical/project marks FREE hain — ye lose mat karo. Har subject ke neeche amber hint bataata hai ki baaki components mein kitne marks chahiye (aur agar target possible nahi, toh honestly bol deta hai!).</div>";
+    h += '<div class="sub" style="margin-top:12px"><b>Marks plan:</b> target ' + tgt + " CGPA ke liye har subject mein ~" + needPct + "% safe hai (grade ladder: 80+ = 9 SGPA, 90+ = 10). Agar target 9+ hai toh zyada tar subjects mein 85-90%+ chahiye — kuch 9, kuch 10, average " + tgt + "+. Assignment/practical/project marks FREE hain — ye lose mat karo. Har subject ka hint bataata hai ki baaki components mein kitne marks chahiye — aur agar impossible ho toh honestly bol deta hai.</div>";
     h += "</div>";
 
     h += '<div class="sub">Fallback rule: agar plan 2-3 hafte peeche hai to DSA + apply-karna dono zinda rakho — ye do cheezein kabhi compromise nahi.</div>';
