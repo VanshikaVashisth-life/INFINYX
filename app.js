@@ -1655,7 +1655,7 @@
         }
         h += '<div class="item"><div class="grow"><div class="t">SEM ' + (si4 + 1) + "</div>";
         h += '<div class="d">' + (semDone ? "<b>SGPA " + gotSg + "</b> — jo aaya, wo count &#10003;" : "<b>~" + reqAvg.toFixed(2) + " SGPA</b> chahiye &#8776; " + needPct + "% &#8776; ~" + Math.round(needPct / 100 * 200) + "/200 marks (har subject avg)") + "</div></div>";
-        h += semDone ? '<span class="badge green">DONE</span>' : '<span class="badge amber">TARGET</span></div>';
+        h += (semDone ? '<span class="badge green">DONE</span>' : '<span class="badge amber">TARGET</span>') + "</div>";
       });
       h += '<div class="sub" style="margin-top:8px">Note: agar ek subject mein 9 SGPA aaye toh doosre mein 10 chahiye — average banao. Sem-wise exact split marks daalte hi auto-adjust ho jaayega.</div>';
     }
