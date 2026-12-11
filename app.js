@@ -1638,13 +1638,23 @@
     if (crLeft > 0) {
       h += '<div class="tgroup">SEM-WISE SGPA TARGETS &#183; target ' + esc(gp.target) + " ke liye (even distribution)</div>";
       gp.sems.forEach(function (sem, si4) {
-        var semCr2 = semCredits(sem), semDone = semDirect(sem);
-        (sem.subs || []).forEach(function (sub) {
-          if (!subComp(sub).complete) semDone = false;
-        });
+        var semCr2 = semCredits(sem);
         if (!semCr2) return;
+        var gotSg = "", semDone = false;
+        if (semDirect(sem)) {
+          gotSg = parseFloat(sem.sg).toFixed(2); semDone = true;
+        } else if ((sem.subs || []).length) {
+          var spts = 0, scr = 0, allDone = true;
+          (sem.subs || []).forEach(function (sub) {
+            var cr = parseFloat(sub.cr) || 0;
+            var sc = subComp(sub);
+            if (sc.complete && sc.max > 0) { spts += sgpaFrom((sc.got / sc.max) * 100) * cr; scr += cr; }
+            else allDone = false;
+          });
+          if (allDone && scr) { gotSg = (spts / scr).toFixed(2); semDone = true; }
+        }
         h += '<div class="item"><div class="grow"><div class="t">SEM ' + (si4 + 1) + "</div>";
-        h += '<div class="d">' + (semDone ? "completed — jo aaya wo count" : "<b>~" + reqAvg.toFixed(2) + " SGPA</b> chahiye &#8776; " + needPct + "% &#8776; ~" + Math.round(needPct / 100 * 200) + "/200 marks (har subject avg)") + "</div></div>";
+        h += '<div class="d">' + (semDone ? "<b>SGPA " + gotSg + "</b> — jo aaya, wo count &#10003;" : "<b>~" + reqAvg.toFixed(2) + " SGPA</b> chahiye &#8776; " + needPct + "% &#8776; ~" + Math.round(needPct / 100 * 200) + "/200 marks (har subject avg)") + "</div></div>";
         h += semDone ? '<span class="badge green">DONE</span>' : '<span class="badge amber">TARGET</span></div>';
       });
       h += '<div class="sub" style="margin-top:8px">Note: agar ek subject mein 9 SGPA aaye toh doosre mein 10 chahiye — average banao. Sem-wise exact split marks daalte hi auto-adjust ho jaayega.</div>';
