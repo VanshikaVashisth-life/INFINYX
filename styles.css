@@ -349,3 +349,15 @@ details[open] summary{border-bottom:1px solid var(--line)}
 .lita:focus{outline:none;border-color:#8F5A00;box-shadow:0 0 0 2px rgba(143,90,0,.14)}
 input.lita{font-family:inherit;font-size:12.5px}
 .liphrase{font-family:var(--mono);font-size:10.5px;cursor:pointer}
+
+/* ================= QUICK SEARCH PALETTE ================= */
+#palette{position:fixed;inset:0;z-index:130;display:none;align-items:flex-start;justify-content:center;padding:12vh 22px 22px}
+#palette.show{display:flex;animation:fade .18s ease}
+.pal-card{position:relative;background:var(--paper);color:var(--ink2);border:1px solid var(--line);border-radius:18px;padding:14px;width:100%;max-width:560px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.pal-card input{width:100%;background:#F7EDD6;border:1px solid var(--line);border-radius:11px;padding:12px 14px;font-size:14.5px;color:var(--ink2);outline:none}
+.pal-card input:focus{border-color:#8F5A00}
+#paletteResults{margin-top:10px;max-height:46vh;overflow:auto}
+.pal-item{padding:10px 12px;border-radius:10px;cursor:pointer;font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:8px}
+.pal-item:hover,.pal-item.first{background:#E7D9B6}
+.pal-kind{font-family:var(--mono);font-size:9px;letter-spacing:.12em;background:#26395A;color:#E9C87C;padding:2px 7px;border-radius:6px;flex:none}
+.pal-hint{margin-top:10px;font-family:var(--mono);font-size:10px;color:#8A6A1E;text-align:center}

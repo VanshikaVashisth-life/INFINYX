@@ -33,6 +33,7 @@
       <button class="iconbtn ham" data-action="togglesidebar">&#9776;</button>
       <div class="top-title" id="topTitle">Home</div>
       <div class="top-actions">
+        <button class="iconbtn" data-action="palopen" title="Search (Ctrl+K)">&#128269;</button>
         <button class="iconbtn" data-action="export" title="Backup">&#8681;</button>
         <input type="file" id="importFile" accept="application/json" hidden>
       </div>
@@ -61,6 +62,15 @@
       <section id="page-checklists" class="page"></section>
       <section id="page-settings" class="page"></section>
     </main>
+  </div>
+
+  <div id="palette">
+    <div class="ov-back" data-action="palclose"></div>
+    <div class="pal-card">
+      <input id="paletteInput" placeholder="Search pages, problems, actions... (Esc = band)" autocomplete="off">
+      <div id="paletteResults"></div>
+      <div class="pal-hint">Enter = pehla result &#183; Ctrl/&#8984; + K = kabhi bhi kholo</div>
+    </div>
   </div>
 
   <script src="data.js"></script>

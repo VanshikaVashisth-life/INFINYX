@@ -265,6 +265,141 @@
     return { score: score, parts: parts, low: low };
   }
 
+  /* ---------- quick search palette (Ctrl+K) ---------- */
+  function paletteEntries() {
+    var out = [];
+    [["Aaj ki LinkedIn post", "#/content", "linkedin post studio"],
+    ["Flashcards", "#/review", "revision cards flashcard"],
+    ["Exam tracker", "#/roadmap", "exam countdown"],
+    ["Marks calculator", "#/roadmap", "cgpa marks target sgpa"],
+    ["CTC calculator", "#/tracker", "in-hand salary offer"],
+    ["Placement readiness", "#/apex", "score blocker readiness"],
+    ["Contests", "#/hackathons", "live contest codeforces leetcode"]].forEach(function (x) {
+      out.push({ kind: "jump", label: x[0], href: x[1], kw: x[2] });
+    });
+    function walk(items) {
+      (items || []).forEach(function (it) {
+        if (it.children) walk(it.children);
+        else if (it.href && it.label) out.push({ kind: "page", label: it.label, href: it.href });
+      });
+    }
+    walk(NAV_TREE);
+    return out;
+  }
+  function paletteSearch(q) {
+    q = (q || "").trim().toLowerCase();
+    var res = paletteEntries().filter(function (e) {
+      return !q || e.label.toLowerCase().indexOf(q) >= 0 || (e.kw && e.kw.indexOf(q) >= 0);
+    });
+    if (q.length >= 2) {
+      var probs = [];
+      SHEET.forEach(function (s) {
+        s.subs.forEach(function (sub) {
+          sub.problems.forEach(function (p) {
+            if (probs.length < 5 && p.t.toLowerCase().indexOf(q) >= 0) probs.push({ kind: "prob", label: p.t + " · " + s.title, href: "#/sheet", q: p.t });
+          });
+        });
+      });
+      res = probs.concat(res);
+    }
+    return res.slice(0, 8);
+  }
+  function paletteRender() {
+    var inp = document.getElementById("paletteInput"), box = document.getElementById("paletteResults");
+    if (!box) return;
+    var res = paletteSearch(inp ? inp.value : "");
+    var h = "";
+    res.forEach(function (e, i) {
+      h += '<div class="pal-item' + (i === 0 ? " first" : "") + '" data-action="palgo" data-href="' + esc(e.href) + '" data-q="' + esc(e.q || "") + '">';
+      h += '<span class="pal-kind">' + (e.kind === "prob" ? "PROB" : e.kind === "jump" ? "GO" : "PAGE") + "</span>" + esc(e.label) + "</div>";
+    });
+    if (!res.length) h += '<div class="pal-item">Kuch nahi mila — page ya problem ka naam likho</div>';
+    box.innerHTML = h;
+  }
+  function paletteOpen() {
+    var ov = document.getElementById("palette");
+    if (!ov) return;
+    ov.classList.add("show");
+    var inp = document.getElementById("paletteInput");
+    if (inp) { inp.value = ""; inp.focus(); }
+    paletteRender();
+  }
+  function paletteClose() {
+    var ov = document.getElementById("palette");
+    if (ov) ov.classList.remove("show");
+  }
+
+  /* ---------- calendar export (.ics + Google Calendar) ---------- */
+  function ymLastDay(ym) {
+    var y = +ym.slice(0, 4), m = +ym.slice(5, 7);
+    return ym + "-" + ("0" + new Date(y, m, 0).getDate()).slice(-2);
+  }
+  function icsStamp(d) { return d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); }
+  function buildICS() {
+    var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//INFINYX//EN//", "CALSCALE:GREGORIAN"];
+    function pushEvent(uid, allDay, start, end, summary, desc) {
+      lines.push("BEGIN:VEVENT", "UID:" + uid + "@infinyx", "DTSTAMP:" + icsStamp(new Date()));
+      if (allDay) lines.push("DTSTART;VALUE=DATE:" + start, "DTEND;VALUE=DATE:" + end);
+      else lines.push("DTSTART:" + start, "DTEND:" + end);
+      lines.push("SUMMARY:" + String(summary).replace(/[\n\r]/g, " "));
+      if (desc) lines.push("DESCRIPTION:" + String(desc).replace(/[\n\r]/g, " "));
+      lines.push("BEGIN:VALARM", "TRIGGER:-PT30M", "ACTION:DISPLAY", "DESCRIPTION:INFINYX reminder", "END:VALARM", "END:VEVENT");
+    }
+    var today = todayKey();
+    allDeadlines().forEach(function (d, i) {
+      if (!/^\d{4}-\d{2}(-\d{2})?$/.test(d.to || "")) return;
+      var ymd = (d.to || "").length === 7 ? ymLastDay(d.to) : (d.to || "");
+      if (!ymd || ymd < today) return;
+      var endD = new Date(ymd + "T00:00:00"); endD.setDate(endD.getDate() + 1);
+      pushEvent("dl" + i, true, ymd.replace(/-/g, ""), keyOf(endD).replace(/-/g, ""), "[" + (d.type || "PLAN") + "] " + d.title, d.link || "");
+    });
+    (state.exams || []).forEach(function (ex) {
+      if (ex.done || !ex.date || ex.date < today) return;
+      var endE = new Date(ex.date + "T00:00:00"); endE.setDate(endE.getDate() + 1);
+      pushEvent(ex.id, true, ex.date.replace(/-/g, ""), keyOf(endE).replace(/-/g, ""), "EXAM: " + ex.name, ex.syl || "");
+    });
+    (LIVE_CONTESTS.contests || []).forEach(function (c, i) {
+      if (c.start < Math.floor(Date.now() / 1000)) return;
+      var stC = new Date(c.start * 1000), enC = new Date((c.start + (c.dur || 5400)) * 1000);
+      pushEvent("ct" + i, false, icsStamp(stC), icsStamp(enC), "CONTEST: " + c.name, c.url || "");
+    });
+    lines.push("END:VCALENDAR");
+    return lines.join("\r\n");
+  }
+  function gcalLink(title, ymd, details) {
+    var s = ymd.replace(/-/g, "");
+    return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(title) +
+      "&dates=" + s + "/" + s + "&details=" + encodeURIComponent(details || "");
+  }
+
+  /* ---------- ATS resume keyword check ---------- */
+  function atsCheck() {
+    var res = (((document.getElementById("atsResume") || {}).value) || "").toLowerCase();
+    var jd = ((document.getElementById("atsJD") || {}).value) || "";
+    var out = document.getElementById("atsOut");
+    if (!out) return;
+    if (!res || !jd) { out.innerHTML = '<div class="sub">Dono boxes bharo — resume text + job description.</div>'; return; }
+    var STOP = { the: 1, and: 1, for: 1, you: 1, are: 1, with: 1, our: 1, will: 1, can: 1, have: 1, this: 1, that: 1, from: 1, your: 1, who: 1, not: 1, but: 1, all: 1, any: 1, per: 1, its: 1, into: 1, more: 1, when: 1, what: 1, how: 1, why: 1, which: 1, their: 1, they: 1, them: 1, has: 1, had: 1, was: 1, were: 1, been: 1, will: 1, would: 1, should: 1, could: 1, about: 1, over: 1, under: 1, between: 1, through: 1, during: 1, before: 1, after: 1, above: 1, below: 1, each: 1, every: 1, both: 1, few: 1, most: 1, other: 1, some: 1, such: 1, than: 1, too: 1, very: 1, just: 1, also: 1, only: 1, own: 1, same: 1, then: 1, now: 1, here: 1, there: 1, out: 1, off: 1, once: 1, only: 1, get: 1, got: 1, may: 1, might: 1, must: 1, shall: 1, does: 1, did: 1, doing: 1, done: 1, being: 1, use: 1, used: 1, using: 1, work: 1, working: 1, team: 1, teams: 1, role: 1, roles: 1, job: 1, jobs: 1, position: 1, company: 1, candidates: 1, candidate: 1, experience: 1, years: 1, year: 1, skills: 1, skill: 1, required: 1, requirements: 1, requirement: 1, preferred: 1, strong: 1, good: 1, great: 1, excellent: 1, ability: 1, able: 1, ensure: 1, provide: 1, including: 1, include: 1, includes: 1, based: 1, new: 1, plus: 1, well: 1, least: 1, must: 1, looking: 1, join: 1, help: 1, make: 1, build: 1, building: 1, develop: 1, development: 1, support: 1, create: 1, within: 1, across: 1, various: 1, etc: 1, via: 1, per: 1 };
+    var freq = {};
+    jd.toLowerCase().replace(/[^a-z0-9+#. ]/g, " ").split(/\s+/).forEach(function (w) {
+      if (w.length < 3 || STOP[w]) return;
+      freq[w] = (freq[w] || 0) + 1;
+    });
+    var keys = Object.keys(freq).sort(function (a, b) { return freq[b] - freq[a]; }).slice(0, 25);
+    var missing = keys.filter(function (w) { return res.indexOf(w) < 0; });
+    var matched = keys.filter(function (w) { return res.indexOf(w) >= 0; });
+    var score = Math.round(matched.length / Math.max(1, keys.length) * 100);
+    function chips(arr, cls) {
+      return arr.map(function (w) { return '<span class="badge ' + cls + '">' + esc(w) + "</span>"; }).join(" ");
+    }
+    out.innerHTML =
+      '<div class="hero"><div class="big">ATS match: <span class="accent">' + score + "%</span></div>" +
+      '<div class="sub">' + matched.length + "/" + keys.length + " keywords mile resume mein. " + (score >= 70 ? "Solid! Bas formatting check kar lo." : score >= 40 ? "Theek hai — missing keywords add karo (sirf genuinely jo aata ho)." : "Weak — JD ke keywords resume mein mirror karo.") + "</div></div>" +
+      '<div class="tgroup">MISSING — ye add karo (agar sach mein aata hai)</div><div style="margin-top:6px">' + (missing.length ? chips(missing, "red") : "— sab match! 🎉") + "</div>" +
+      '<div class="tgroup" style="margin-top:10px">MATCHED</div><div style="margin-top:6px">' + (matched.length ? chips(matched, "green") : "—") + "</div>" +
+      '<div class="sub" style="margin-top:8px">Tip: ATS simple text parse karta hai — fancy columns/graphics mat rakho. Keywords exact form mein daalo (JD mein "Python" hai toh "Python" likho).</div>';
+  }
+
   /* ---------- contests (live, backend se) ---------- */
   var LIVE_CONTESTS = { generated: "", contests: [] };
   function fmtCountdown(secs) {
@@ -1866,6 +2001,15 @@
   function renderSettings() {
     var h = head("me · settings", "Settings &amp; <span class='accent'>backup</span>.", "Data is device ke browser mein save hota hai.");
 
+    /* Calendar export */
+    h += '<div class="card"><div class="card-title"><h2>Calendar export</h2><span class="tag">.ics + Google</span></div>';
+    h += '<div class="sub">Saare upcoming deadlines, exams aur live contests — ek click mein phone/laptop calendar mein (30 min reminders ke saath).</div>';
+    h += '<div class="row" style="margin-top:10px">';
+    h += '<button class="btn primary" data-action="icsdl">📅 Download .ics file</button>';
+    h += '<button class="btn ghost" data-action="gcalall">Google Calendar — next deadline</button></div>';
+    h += '<div class="sub" style="margin-top:8px">.ics file: Google/Apple/Outlook sab mein import hoti hai. Phone mein: file kholo → calendar choose → done.</div>';
+    h += "</div>";
+
     h += '<div class="card"><div class="card-title"><h2>Backup &amp; restore</h2></div>';
     h += '<div class="row"><button class="btn primary" data-action="export">Backup download (JSON)</button>';
     h += '<button class="btn ghost" data-action="exportnotes">Notes export (.txt)</button>';
@@ -1989,6 +2133,7 @@
       h += '<div class="grow"><div class="t' + (ex.done ? " done" : "") + '">' + esc(ex.name) + "</div>";
       h += '<div class="d">' + esc(ex.date) + (ex.syl ? " · " + esc(ex.syl) : "") + "</div></div>";
       h += '<span class="badge ' + (over ? "green" : dd <= 3 ? "red" : dd <= 10 ? "amber" : "") + '">' + (over ? "ho gaya" : dd === 0 ? "AAJ!" : "in " + dd + " din") + "</span>";
+      h += '<span class="btn small ghost" data-action="gcalsingle" data-id="' + esc(ex.id) + '">GCal</span>';
       h += '<span class="btn small ghost" data-action="delexam" data-id="' + esc(ex.id) + '">&#10005;</span></div>';
     });
     h += '<div class="row" style="margin-top:10px">';
@@ -2657,6 +2802,15 @@
     var h = head("career · prep", "Apply <span class='accent'>prep</span>.",
       "Har opportunity ka poora sach: kaise hota hai, kya padhna hai, kya tips. Dashboard saaf — sab kuch yahan hai.");
     h += navChips("career", "prep");
+
+    /* ATS resume keyword check */
+    h += '<div class="card"><div class="card-title"><h2>ATS Resume Checker</h2><span class="tag">JD keyword match</span></div>';
+    h += '<div class="sub">Resume text + job description paste karo — ATS jaisa keyword match dikhega + missing keywords.</div>';
+    h += '<div class="field" style="margin-top:10px"><label>Resume text (copy-paste)</label><textarea class="lita" id="atsResume" rows="5" placeholder="Apna resume ka poora text yahan paste karo..."></textarea></div>';
+    h += '<div class="field"><label>Job description (JD)</label><textarea class="lita" id="atsJD" rows="5" placeholder="Job description paste karo..."></textarea></div>';
+    h += '<div class="row" style="margin-top:8px"><button class="btn primary" data-action="atscheck">Check ATS match &#128269;</button></div>';
+    h += '<div id="atsOut" style="margin-top:8px"></div>';
+    h += "</div>";
     DATA.prep.forEach(function (g) {
       h += "<details><summary>" + esc(g.name) + " &#183; " + esc(g.when) + "</summary><div class='details-body'>";
       h += '<div class="tgroup">PROCESS — kaise hota hai</div>';
@@ -3329,6 +3483,35 @@
       var eid = t.getAttribute("data-id");
       state.exams.forEach(function (x) { if (x.id === eid) x.done = !x.done; });
       save(); renderRoadmap();
+    } else if (a === "palopen") {
+      paletteOpen();
+    } else if (a === "palclose") {
+      paletteClose();
+    } else if (a === "palgo") {
+      var phref = t.getAttribute("data-href"), pq = t.getAttribute("data-q");
+      paletteClose();
+      if (pq) searchQ = pq;
+      if (location.hash === phref) route(); else location.hash = phref;
+    } else if (a === "icsdl") {
+      try {
+        var blob = new Blob([buildICS()], { type: "text/calendar" });
+        var url = URL.createObjectURL(blob), link = document.createElement("a");
+        link.href = url; link.download = "infinyx-calendar.ics";
+        document.body.appendChild(link); link.click();
+        setTimeout(function () { URL.revokeObjectURL(url); if (link.remove) link.remove(); }, 500);
+        toast("Calendar file ready — phone/calendar app mein import karo 📅");
+      } catch (e) { toast("Download fail: " + (e && e.message ? e.message : "try again")); }
+    } else if (a === "gcalall") {
+      var dl3 = nextDeadline();
+      if (!dl3) { toast("Koi upcoming deadline nahi mili"); return; }
+      openUrl(gcalLink(dl3.r.task, ymLastDay(dl3.r.to), "INFINYX deadline — " + (dl3.r.type || "")));
+    } else if (a === "gcalsingle") {
+      var exid2 = t.getAttribute("data-id");
+      (state.exams || []).forEach(function (x) {
+        if (x.id === exid2) openUrl(gcalLink("EXAM: " + x.name, x.date, x.syl || ""));
+      });
+    } else if (a === "atscheck") {
+      atsCheck();
     } else if (a === "export") {
       var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       var url = URL.createObjectURL(blob), link = document.createElement("a");
@@ -3447,6 +3630,17 @@
         if ((location.hash || "").indexOf("hackathons") >= 0) renderHackathons();
       }
     }).catch(function () {});
+    var palIn = document.getElementById("paletteInput");
+    if (palIn) {
+      palIn.addEventListener("input", paletteRender);
+      palIn.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          var first = document.querySelector("#paletteResults .pal-item");
+          if (first && first.getAttribute("data-action")) first.click();
+        }
+      });
+    }
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js").catch(function () {});
     }
@@ -3455,6 +3649,16 @@
   document.addEventListener("keydown", function (ev) {
     if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter" && (location.hash || "").indexOf("codearena") >= 0) {
       ev.preventDefault(); runTests(false);
+    }
+  });
+
+  document.addEventListener("keydown", function (ev) {
+    if ((ev.ctrlKey || ev.metaKey) && (ev.key === "k" || ev.key === "K")) {
+      ev.preventDefault();
+      var ov = document.getElementById("palette");
+      if (ov && ov.classList.contains("show")) paletteClose(); else paletteOpen();
+    } else if (ev.key === "Escape") {
+      paletteClose();
     }
   });
 
