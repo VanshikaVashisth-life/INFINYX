@@ -28,6 +28,7 @@
   }
 
   /* ---------- state ---------- */
+  var LI_TPL_DEFAULT = "Day {day} 🚀 — {date}\n\nAaj ka grind:\n{problems}\n\n✅ Solved today: {count} | Total: {total}\n🔥 Streak: {streak} din | 📚 Focus: {step}\n\n{hashtags}";
   function seed() {
     return {
       version: 3,
@@ -51,6 +52,14 @@
       checks: { resume: {}, edge: {}, skills: {}, skillsTime: {}, build: {}, tracks: {} },
       profile: { year: 2, gradYear: 2029, women: true, cgpaBand: "8" },
       doneRem: {},
+      li: {
+        active: "daily",
+        templates: [{ id: "daily", name: "Daily LOOP.", body: LI_TPL_DEFAULT }],
+        setup: { app: false, products: false, token: false, env: false, key: false },
+        key: "",
+        tokenDate: "",
+        posts: []
+      },
       dismissedWelcome: false
     };
   }
@@ -67,6 +76,12 @@
   if (!state.rev) state.rev = {};
   if (!state.revDoneCount) state.revDoneCount = 0;
   if (!state.liveRem) state.liveRem = {};
+  if (!state.li) state.li = {};
+  if (!state.li.templates || !state.li.templates.length) state.li.templates = [{ id: "daily", name: "Daily LOOP.", body: LI_TPL_DEFAULT }];
+  if (!state.li.setup) state.li.setup = {};
+  if (!state.li.posts) state.li.posts = [];
+  if (!state.li.active) state.li.active = state.li.templates[0].id;
+  if (state.li.key === undefined) state.li.key = "";
   Object.keys(DATA.liveDefaults || {}).forEach(function (k) {
     if (state.liveRem[k] === undefined) state.liveRem[k] = DATA.liveDefaults[k];
   });
@@ -334,6 +349,68 @@
     return "Day " + activeDays() + " | Aaj ka problem solve kiya \u2014 pattern: [yahan likho].\n" +
       "Trap: [edge case]. Lesson: [1 line].\n" +
       totalSolved() + " total on the A2Z journey. Endless by design.\n[LOOP.] #DSA #100DaysOfCode";
+  }
+  /* ---------- LinkedIn Post Studio ---------- */
+  function liTpl() {
+    var t = (state.li.templates || []).filter(function (x) { return x.id === state.li.active; })[0];
+    return t || (state.li.templates || [])[0] || { id: "daily", name: "Daily LOOP.", body: LI_TPL_DEFAULT };
+  }
+  function liFill(body) {
+    var list = todaySolvedList(), now = new Date();
+    var rec = dayRec(todayKey());
+    var vars = {};
+    vars["{date}"] = now.getDate() + " " + MON[now.getMonth()] + " " + now.getFullYear();
+    vars["{day}"] = String(activeDays());
+    vars["{streak}"] = String(streak());
+    vars["{count}"] = String(list.length);
+    vars["{problems}"] = list.length ? list.map(function (x, i) {
+      var lvl = x.p.d === "H" ? "Hard" : x.p.d === "M" ? "Medium" : "Easy";
+      return (i + 1) + ". " + x.p.t + " (" + lvl + ")";
+    }).join("\n") : "\u2014 (aaj revision/notes day)";
+    vars["{problems_short}"] = list.length ? list.map(function (x) { return x.p.t; }).join(", ") : "\u2014";
+    vars["{total}"] = String(totalSolved());
+    vars["{step}"] = currentStepInfo().step.name || currentStepInfo().step.title || "—";
+    vars["{win}"] = (rec.win || "\u2014");
+    vars["{week}"] = "W" + planWeek();
+    vars["{hashtags}"] = "#100DaysOfCode #DSA #C++ #buildinpublic";
+    var out = body || "";
+    Object.keys(vars).forEach(function (k) { out = out.split(k).join(vars[k]); });
+    return out;
+  }
+  function liApiUrl() {
+    var host = (window.location && window.location.hostname) || "";
+    if ((location.protocol === "https:" || location.protocol === "http:") && host.indexOf("vercel.app") !== -1) return "api/post-linkedin";
+    return "https://infinyx-endless.vercel.app/api/post-linkedin";
+  }
+  function liPostIt(text) {
+    if (!text) { toast("Pehle post generate karo"); return; }
+    if (!state.li.key) { toast("Setup incomplete \u2014 studio ke andar 'One-time setup' dekho"); return; }
+    toast("Posting to LinkedIn...");
+    fetch(liApiUrl(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-infinyx-key": state.li.key },
+      body: JSON.stringify({ text: text })
+    }).then(function (r) {
+      return r.json().then(function (j) { return { s: r.status, j: j || {} }; });
+    }).then(function (res) {
+      if (res.j.ok) {
+        state.li.posts.unshift({ date: todayKey(), text: text, id: res.j.id || "" });
+        if (state.li.posts.length > 30) state.li.posts.pop();
+        var rec2 = dayRec(todayKey());
+        if (!rec2.postCounted) rec2.postCounted = true;
+        rec2.auto.mad = true;
+        state.mad.day++;
+        save(); renderContent();
+        toast("LinkedIn pe POSTED \u2713 \u2014 profile check karo!");
+      } else {
+        toast("Fail (" + res.s + "): " + (res.j.error || "unknown") + " \u2014 setup card dekho");
+      }
+    }).catch(function (e) { toast("Network error: " + (e && e.message ? e.message : "try again")); });
+  }
+  function liTokenDaysLeft() {
+    if (!state.li.tokenDate) return -1;
+    var d = new Date(state.li.tokenDate + "T00:00:00");
+    return Math.round(60 - (new Date().setHours(0, 0, 0, 0) - d.getTime()) / 86400000);
   }
   function monthlyChart() {
     var months = [], i;
@@ -1345,6 +1422,66 @@
   /* ================================================================ CONTENT */
   function renderContent() {
     var h = head("mad. · brand", "Content <span class='accent'>system</span>.", "Endless by design. Daily LOOP. = engine; baaki verticals roadmap se feed hote hain.");
+
+    /* ---- LinkedIn Post Studio ---- */
+    h += '<div class="card"><div class="card-title"><h2>LinkedIn Post Studio</h2><span class="tag">1-click post</span></div>';
+    h += '<div class="sub">Apna format banao → daily post auto-generate (aaj ke solved problems se) → ek click mein LinkedIn pe post.</div>';
+    h += '<div class="row" style="margin-top:10px">';
+    (state.li.templates || []).forEach(function (tp) {
+      h += '<button class="chip' + (state.li.active === tp.id ? " on" : "") + '" data-action="lischip" data-id="' + esc(tp.id) + '">' + esc(tp.name) + "</button>";
+    });
+    h += '<button class="btn small ghost" data-action="linew">+ Naya format</button>';
+    h += '<button class="btn small ghost" data-action="lidel">Delete</button></div>';
+    h += '<div class="tgroup" style="margin-top:12px">FORMAT · placeholders (button click = insert)</div>';
+    h += '<div class="row" style="margin-top:6px">';
+    ["{date}", "{day}", "{streak}", "{count}", "{problems}", "{problems_short}", "{total}", "{step}", "{win}", "{week}", "{hashtags}"].forEach(function (p) {
+      h += '<button class="chip liphrase" data-action="liph" data-p="' + p + '">' + p + "</button>";
+    });
+    h += '</div>';
+    h += '<textarea class="lita" id="liTpl" rows="8">' + esc(liTpl().body) + '</textarea>';
+    h += '<div class="row" style="margin-top:8px">';
+    h += '<button class="btn small primary" data-action="lisave">Format save</button>';
+    h += '<button class="btn small ghost" data-action="ligen">Aaj ki post generate</button></div>';
+    h += '<div class="tgroup" style="margin-top:14px">POST · <span id="liCount">' + liFill(liTpl().body).length + " / 3000</span></div>";
+    h += '<textarea class="lita" id="liPost" rows="10">' + esc(liFill(liTpl().body)) + '</textarea>';
+    h += '<div class="row" style="margin-top:8px">';
+    h += '<button class="btn primary" data-action="lipost">⚡ 1-click Post to LinkedIn</button>';
+    h += '<button class="btn small ghost" data-action="licopy">Copy</button>';
+    h += '<button class="btn small ghost" data-action="liopen">LinkedIn kholo (paste-ready)</button></div>';
+    var tdl = liTokenDaysLeft();
+    if (tdl >= 0) {
+      h += '<div class="sub" style="margin-top:8px">Token ' + esc(state.li.tokenDate) + " ko set hua — ~" + tdl + " din bache";
+      if (tdl <= 10) h += ' <span class="badge red">Jaldi naya token generate karo (Vercel env update)</span>';
+      h += "</div>";
+    }
+    h += '<div class="tgroup" style="margin-top:14px">ONE-TIME SETUP (backend)</div>';
+    var liSteps = [
+      ["app", "LinkedIn Developer app banao — developers.linkedin.com → My Apps → Create app", "https://developers.linkedin.com/apps"],
+      ["products", "Products tab → 'Share on LinkedIn' + 'Sign In with LinkedIn using OpenID Connect' add karo", ""],
+      ["token", "Auth tab → OAuth 2.0 tools → Access token generate (scopes: w_member_social openid profile)", ""],
+      ["env", "Vercel → Settings → Environment Variables → LINKEDIN_TOKEN (token) + INFINYX_POST_KEY (neeche wali key) → phir redeploy", "https://vercel.com/dashboard"],
+      ["key", "Wahi key yahan paste karo aur Test dabao"]
+    ];
+    liSteps.forEach(function (s) {
+      var on = !!state.li.setup[s[0]];
+      h += '<div class="item"><div class="check' + (on ? " on" : "") + '" data-action="lisetup" data-k="' + s[0] + '">' + (on ? "&#10003;" : "") + "</div>";
+      h += '<div class="grow"><div class="d">' + esc(s[1]) + "</div></div>";
+      if (s[2]) h += '<span class="btn small ghost" data-action="openlink" data-url="' + s[2] + '">Open &#8599;</span>';
+      h += "</div>";
+    });
+    h += '<div class="row" style="margin-top:10px">';
+    h += '<input id="liKey" class="lita" style="flex:1" placeholder="INFINYX_POST_KEY yahan paste karo..." value="' + esc(state.li.key || "") + '">';
+    h += '<button class="btn small primary" data-action="lisavekey">Key save</button>';
+    h += '<button class="btn small ghost" data-action="litest">Test connection</button></div>';
+    h += '<div class="sub" style="margin-top:8px">Key kuch secret rakho (jaise vx-7f3k9m) — kisi ko mat dena. Pro tip: LinkedIn engagement subah 8-10 aur sham 5-7 peak pe hoti hai.</div>';
+    if ((state.li.posts || []).length) {
+      h += '<div class="tgroup" style="margin-top:14px">POST HISTORY · ' + state.li.posts.length + "</div>";
+      state.li.posts.slice(0, 5).forEach(function (p) {
+        h += '<div class="item"><div class="grow"><div class="d">' + esc(p.date) + " · " + esc(p.text.split("\n")[0].slice(0, 70)) + "</div></div>";
+        h += '<span class="badge green">POSTED</span></div>';
+      });
+    }
+    h += "</div>";
 
     h += '<div class="hero"><div class="big">LOOP. <span class="accent">Day ' + activeDays() + "</span> · posts " + state.mad.day + "</div>";
     h += '<div class="row" style="margin-top:12px">';
@@ -2708,6 +2845,76 @@
       if (f !== null && !isNaN(+f)) { state.mad.followers = Math.max(0, +f); save(); renderContent(); }
     } else if (a === "copy") {
       tryCopy(DATA.mad.templates[+t.getAttribute("data-i")].text);
+    } else if (a === "lischip") {
+      state.li.active = t.getAttribute("data-id"); save(); renderContent();
+    } else if (a === "linew") {
+      var lnm = prompt("Format ka naam?", "Naya format");
+      if (lnm === null) return;
+      var nid = "tpl" + Date.now();
+      state.li.templates.push({ id: nid, name: lnm || "Naya format", body: LI_TPL_DEFAULT });
+      state.li.active = nid; save(); renderContent();
+    } else if (a === "lidel") {
+      if (state.li.templates.length <= 1) { toast("Kam se kam ek format chahiye"); return; }
+      if (!confirm("Ye format delete kar doon?")) return;
+      state.li.templates = state.li.templates.filter(function (x) { return x.id !== state.li.active; });
+      state.li.active = state.li.templates[0].id; save(); renderContent();
+    } else if (a === "liph") {
+      var lta = document.getElementById("liTpl"), ph = t.getAttribute("data-p");
+      if (lta) {
+        var ps = lta.selectionStart === undefined ? lta.value.length : lta.selectionStart;
+        var pe = lta.selectionEnd === undefined ? ps : lta.selectionEnd;
+        lta.value = lta.value.slice(0, ps) + ph + lta.value.slice(pe);
+        lta.focus(); lta.selectionStart = lta.selectionEnd = ps + ph.length;
+      }
+    } else if (a === "lisave") {
+      var stp = document.getElementById("liTpl");
+      if (stp) { liTpl().body = stp.value; save(); toast("Format saved ✓"); }
+    } else if (a === "ligen") {
+      var stp2 = document.getElementById("liTpl"), lpo = document.getElementById("liPost");
+      if (stp2 && lpo) {
+        lpo.value = liFill(stp2.value);
+        var lc = document.getElementById("liCount");
+        if (lc) { lc.textContent = lpo.value.length + " / 3000"; lc.style.color = lpo.value.length > 3000 ? "#B34A4A" : ""; }
+        toast("Post generate ho gayi — edit karke post karo");
+      }
+    } else if (a === "licopy") {
+      var lpc = document.getElementById("liPost");
+      if (lpc) tryCopy(lpc.value);
+    } else if (a === "liopen") {
+      var lpo2 = document.getElementById("liPost");
+      if (lpo2) {
+        tryCopy(lpo2.value);
+        openUrl("https://www.linkedin.com/feed/?shareActive=true&text=" + encodeURIComponent(lpo2.value));
+        toast("Text copy ho gaya — composer mein paste kar dena");
+      }
+    } else if (a === "lipost") {
+      var lpw = document.getElementById("liPost");
+      liPostIt((lpw && lpw.value || "").trim());
+    } else if (a === "lisetup") {
+      var sk = t.getAttribute("data-k");
+      state.li.setup[sk] = !state.li.setup[sk];
+      if (sk === "token" && state.li.setup[sk] && !state.li.tokenDate) state.li.tokenDate = todayKey();
+      save(); renderContent();
+    } else if (a === "lisavekey") {
+      var lk = document.getElementById("liKey");
+      if (lk) {
+        state.li.key = (lk.value || "").trim();
+        state.li.setup.key = !!state.li.key;
+        save(); renderContent(); toast("Key saved ✓");
+      }
+    } else if (a === "litest") {
+      if (!state.li.key) { toast("Pehle key save karo"); return; }
+      toast("Testing connection...");
+      fetch(liApiUrl(), { method: "GET", headers: { "x-infinyx-key": state.li.key } }).then(function (r) {
+        return r.json().then(function (j) { return { s: r.status, j: j || {} }; });
+      }).then(function (res) {
+        if (res.j.ok) {
+          state.li.setup.env = true; save(); renderContent();
+          toast("Connection OK ✓ " + (res.j.tokenOk ? "— token bhi set hai, ab post ready!" : "— par LINKEDIN_TOKEN env missing"));
+        } else {
+          toast("Fail: " + (res.j.error || res.s) + " — setup steps check karo");
+        }
+      }).catch(function (e) { toast("Network error: " + (e && e.message ? e.message : "try again")); });
     } else if (a === "export") {
       var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       var url = URL.createObjectURL(blob), link = document.createElement("a");
