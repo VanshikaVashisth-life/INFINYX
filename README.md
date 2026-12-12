@@ -1,66 +1,83 @@
-# INFINYX — Track · Cover · Niche
+# INFINYX — Endless by design
 
-> **Personal learning platform** — DSA, CS Core, skills, projects, internships, hackathons, GSoC, PPO, content. Sab kuch ek jagah.
+> **Personal learning platform** ek CS student ke liye — jo daily use hota hai: DSA (Striver A2Z 455), CS Core, AI curriculum, projects pipeline, internships/opportunities, aur content system — sab ek jagah, zero login.
 
-![status](https://img.shields.io/badge/status-LIVE-FFC531) ![pages](https://img.shields.io/badge/pages-16-black) ![stack](https://img.shields.io/badge/stack-vanilla%20JS-blue) ![build](https://img.shields.io/badge/build-zero-orange)
+![status](https://img.shields.io/badge/status-LIVE-FFC531) ![stack](https://img.shields.io/badge/stack-vanilla%20JS-blue) ![build](https://img.shields.io/badge/build-zero-orange) ![tests](https://img.shields.io/badge/tests-smoke%20suite-green)
 
-## ✨ Kya hai ismein
-
-| Section | Kya karta hai |
-|---|---|
-| **HOME** | Smart daily dashboard — aaj ka problem, tasks, streaks, aur **saari deadlines** (internships + hackathons + projects) |
-| **SHEET (LOOP.)** | Striver A2Z — 455 problems, 18 steps, E/M/H progress, filters, **search**, tap-to-solve |
-| **CS Core** | OS / DBMS / CN / OOP — 53 checkable topics + interview questions |
-| **SKILLS** | Web dev, AIML, design — kab, kaise, aur **PROOF** kya hoga |
-| **PROJECTS** | 7-project pipeline (Dec 2026 → 2028) — har project ka A-to-Z build plan |
-| **SEM OVERVIEW** | Har semester ka complete snapshot — targets + deadlines + opportunities (auto-collected) |
-| **PLAN / REVIEW** | 82-week plan, month plan, auto week-review with score + feedback |
-| **APPLY** | Researched opportunities — internships, women-only programs, off-campus drives + career calendar |
-| **TRACKER** | Application tracker with status flow |
-| **HACKATHONS (ORBIT.)** | Event calendar + winning formula |
-| **OPEN SOURCE (BEYOND.)** | GSoC timeline + prep + plan B |
-| **PPO & NETWORK** | PPO playbook (30-60-90) + cold DM templates + referral math |
-| **CONTENT (INFINYX.)** | Brand system + post templates + auto-drafted daily post |
-| **CHECKLISTS / SETTINGS** | Resume, GitHub, portfolio checklists + backup |
-
-## 🚀 Run locally
-
-```bash
-# zero build step — any static server works:
-npx serve .
-# ya python:
-python3 serve.py   # (optional dev server on :4173)
-```
-
-## ☁️ Deploy (Vercel)
-
-1. Push this repo to GitHub
-2. [vercel.com](https://vercel.com) → **Sign up with GitHub**
-3. **Add New → Project** → import this repo → Framework: **Other** → **Deploy**
-4. Live at `your-project.vercel.app` 🎉 — har `git push` pe auto-deploy
-
-## 📱 Phone pe
-
-Site khulne ke baad browser menu → **"Add to Home Screen"** — app icon ban jaayega.
-
-## 📁 Structure
-
-```
-├── index.html            # shell + sidebar navigation
-├── styles.css            # INFINYX theme (black + electric amber)
-├── app.js                # platform logic (16 pages)
-├── data.js               # plans, opportunities, templates (researched)
-├── sheetdata.js          # A2Z sheet — 455 problems + links
-├── sw.js + manifest      # PWA (offline support)
-├── icons/                # app icons
-└── INFINYX-App-offline.html  # single-file version (backup)
-```
-
-## 💾 Data
-
-Sab data browser ke **localStorage** mein save hota hai — login nahi chahiye.
-Backup/restore: **Settings → Backup download (JSON)**.
+**Live:** https://infinyx-endless.vercel.app · **Problem ye tha:** ek student ke goals 6 jagah bikhre hote hain (Notion, Excel, TUF, Google Calendar, LinkedIn drafts). Har tool ek slice deta hai — koi nahi bolta "aaj KYA karna hai".
 
 ---
 
-**INFINYX — Track · Cover · Niche.** Complete hona zaroori nahi, chalta rehna zaroori hai. ⚡
+## 🧠 Architecture & key decisions
+
+```
+┌────────────────────────────────────────────────────┐
+│  Browser (vanilla JS SPA — zero build, zero deps)  │
+│  ├─ app.js      ~4.5k lines · hash router · 16 pages│
+│  ├─ data.js     researched content + curriculum     │
+│  ├─ sheetdata.js 455 problems (A2Z)                 │
+│  └─ localStorage (key: mad-state-v2)                │
+├────────────────────────────────────────────────────┤
+│  GitHub Actions (cron 06:30 UTC daily)             │
+│  └─ live_check.py → livedata.json + contests.json   │
+│     (opportunity liveness + CF/LC/CC contests)      │
+├────────────────────────────────────────────────────┤
+│  Vercel (static + serverless function)              │
+│  └─ api/post-linkedin.js → LinkedIn Posts API       │
+└────────────────────────────────────────────────────┘
+```
+
+**1. Vanilla JS, zero build step.** Trade-off: no React ecosystem, but instant loads, no toolchain rot, and the app runs from a single HTML file offline. For a personal daily-use tool, dependency-free > trendy.
+
+**2. localStorage as the database.** Solo user, no auth needed, works offline (PWA). Trade-off: no cross-device sync — accepted consciously (cloud sync via GitHub Gist was built and deliberately left opt-in).
+
+**3. Backend logic on GitHub Actions cron, not a server.** Opportunity windows and contest schedules change daily — a cron job scraping with reader-proxy + public APIs commits JSON that the client merges. Cost: ₹0. Trade-off: up to 24h staleness — acceptable for deadlines, not for real-time.
+
+**4. Secrets stay server-side.** The LinkedIn posting path is a Vercel function holding `LINKEDIN_TOKEN` + a shared key; the client never sees tokens. LinkedIn's "little text" format is escaped server-side (reserved chars like `( ) { } @` would otherwise eat the post text).
+
+**5. Spaced repetition (SM-2 lite).** Ease factor per item (`EF' = EF + 0.1` on recall, `−0.2` on miss, floor 1.3), interval = `iv × EF` capped at 90 days. Research basis: without spaced review, ~70–80% of learned material fades within a month.
+
+## 📊 The analytics engine (interview favorite)
+
+- **Pace projection** — 14-day moving average of `solvedDate` events → linear ETA for "455 kab khatam". Miss a day and tomorrow's target auto-recalculates (milestone-driven: `perDay = ceil(remaining / daysLeft)`).
+- **Struggle radar** — per-step star-density + completion % → surfaces the topics where I'm actually stuck, and recommends easy-first practice.
+- **Weekly trend** — hand-rolled canvas chart (no chart library).
+
+## 🗺️ Features (16 pages)
+
+| Section | What it does |
+|---|---|
+| **HOME** | Smart daily dashboard — next problems (problem-level, not topic), custom todos, AI-path + build tasks with carry-over, deadline engine, "Aaj ka focus" with due alerts |
+| **SHEET (LOOP.)** | A2Z 455 · E/M/H · search · starred · tap-to-solve · interview sprint (random problem + timer + self-rating) |
+| **AI PATH** | 9-stage Agentic AI curriculum · 370 topics · notes · expandable how-to guides |
+| **CS CORE / SKILLS** | OS/DBMS/CN/OOP topics · skill tracker with proofs |
+| **PROJECTS (FORGE.)** | Pipeline with per-task build guides ("Kaise? ▼") |
+| **PLAN / REVIEW** | Sem overview · marks calculator (real uni grading) · exam tracker · insights (pace/trend/radar) · flashcards (45, SM-2) · contribution graph |
+| **APPLY / TRACKER** | Eligibility-filtered opportunities · live-status backend · application tracker · CTC→in-hand calculator (FY 2026-27 slabs) |
+| **INTERVIEW KIT** | Mock interview simulator (timed rounds + scored report) · ATS resume checker |
+| **CONTENT** | LinkedIn Post Studio — custom format templates, one-click publish via serverless backend |
+| **APEX** | Placement readiness score · badges · shareable progress card (canvas PNG) |
+
+## 🔑 Key flows
+
+1. **Morning:** open → "Aaj ka focus" (red alerts) → tick today's problems (syncs to sheet) → 25-min pomodoro.
+2. **Sunday:** review auto-due → week score → flashcard session → LinkedIn week post (auto-drafted).
+3. **Monthly:** milestone recalcs pace targets; token/deadline trackers warn early.
+
+## 🚀 Setup
+
+```bash
+git clone https://github.com/VanshikaVashisth-life/INFINYX && cd INFINYX
+python3 serve.py        # → http://localhost:4173
+```
+Deploy: push to GitHub → Vercel (Framework: Other). Optional env vars for LinkedIn posting: `LINKEDIN_TOKEN`, `INFINYX_POST_KEY`.
+
+## ⚠️ Known limitations / next
+
+- localStorage is per-device (opt-in Gist sync exists) — multi-device is the #1 follow-up.
+- Opportunity liveness is heuristic (page-signals), not official APIs — manual confirm loop exists for that reason.
+- Tests are smoke-level (vm-sandbox DOM stubs); a real CI test runner is on the roadmap.
+
+---
+
+**INFINYX — Endless by design.** Complete hona zaroori nahi, chalta rehna zaroori hai. ⚡

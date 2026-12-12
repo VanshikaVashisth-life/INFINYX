@@ -982,6 +982,127 @@
     return h + "</div>";
   }
 
+  /* ================================================================ FLAGSHIP ENGINE */
+  function solveHistory() {
+    var byDate = {};
+    Object.keys(state.dsa.solvedDate || {}).forEach(function (id) {
+      if (state.dsa.probs[id] && state.dsa.solvedDate[id]) byDate[state.dsa.solvedDate[id]] = (byDate[state.dsa.solvedDate[id]] || 0) + 1;
+    });
+    return byDate;
+  }
+  function paceStats() {
+    var byDate = solveHistory(), i, d;
+    var last14 = [];
+    for (i = 13; i >= 0; i--) { d = new Date(); d.setDate(d.getDate() - i); last14.push(byDate[keyOf(d)] || 0); }
+    var s14 = 0; last14.forEach(function (v) { s14 += v; });
+    var avg = s14 / 14;
+    var s7 = 0, p7 = 0;
+    last14.slice(7).forEach(function (v) { s7 += v; });
+    last14.slice(0, 7).forEach(function (v) { p7 += v; });
+    var trend = s7 > p7 + 1 ? "speeding up 🚀" : s7 + 1 < p7 ? "slowing down 🐢" : "steady 🎯";
+    var tot = totalSolved(), remaining = Math.max(0, 455 - tot);
+    var etaDays = avg > 0.05 ? Math.ceil(remaining / avg) : null;
+    var eta = null;
+    if (etaDays && etaDays < 2000) {
+      d = new Date(); d.setDate(d.getDate() + etaDays);
+      eta = d.getDate() + " " + MON[d.getMonth()] + " " + d.getFullYear();
+    }
+    var active30 = 0;
+    for (i = 0; i < 30; i++) { d = new Date(); d.setDate(d.getDate() - i); if ((byDate[keyOf(d)] || 0) > 0) active30++; }
+    return { avg: avg, s7: s7, p7: p7, trend: trend, remaining: remaining, etaDays: etaDays, eta: eta, consistency: Math.round(active30 / 30 * 100) };
+  }
+  function weekBuckets() {
+    var byDate = solveHistory(), out = [];
+    var now = new Date(); now.setHours(0, 0, 0, 0);
+    var dow = (now.getDay() + 6) % 7;
+    var mon = new Date(now); mon.setDate(mon.getDate() - dow);
+    for (var w = 7; w >= 0; w--) {
+      var start = new Date(mon); start.setDate(start.getDate() - w * 7);
+      var cnt = 0;
+      for (var j = 0; j < 7; j++) { var dd = new Date(start); dd.setDate(dd.getDate() + j); cnt += byDate[keyOf(dd)] || 0; }
+      out.push({ label: (start.getMonth() + 1) + "/" + start.getDate(), n: cnt });
+    }
+    return out;
+  }
+  function drawWeekChart() {
+    var cv = document.getElementById("weekChart");
+    if (!cv || !cv.getContext) return;
+    var ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+    var data = weekBuckets(), max = 5;
+    data.forEach(function (b) { if (b.n > max) max = b.n; });
+    ctx.clearRect(0, 0, W, H);
+    var pad = 28, bw = (W - pad * 2) / data.length;
+    data.forEach(function (b, i) {
+      var h2 = Math.round((H - pad * 2) * (b.n / max));
+      var x = pad + i * bw + bw * 0.18, y = H - pad - h2;
+      ctx.fillStyle = i === data.length - 1 ? "#8F5A00" : "#26395A";
+      ctx.fillRect(x, y, bw * 0.64, Math.max(2, h2));
+      ctx.fillStyle = "#26395A"; ctx.font = "10px monospace"; ctx.textAlign = "center";
+      ctx.fillText(String(b.n), x + bw * 0.32, y - 4);
+      ctx.fillStyle = "#8A6A1E";
+      ctx.fillText(b.label, x + bw * 0.32, H - 10);
+    });
+  }
+  function struggleRadar() {
+    var rows = [];
+    SHEET.forEach(function (s) {
+      var tot = 0, done = 0, star = 0;
+      s.subs.forEach(function (sub) {
+        sub.problems.forEach(function (p) {
+          tot++;
+          if (state.dsa.probs[p.id]) done++;
+          if ((state.dsa.stars || {})[p.id]) star++;
+        });
+      });
+      if (tot) rows.push({ name: s.title, step: s.step, pct: Math.round(done / tot * 100), star: star, tot: tot, done: done });
+    });
+    rows.sort(function (a, b) { return (b.star * 2 + (100 - b.pct)) - (a.star * 2 + (100 - a.pct)); });
+    return rows.slice(0, 4);
+  }
+  function progressCard() {
+    try {
+      var cv = document.createElement("canvas");
+      cv.width = 1000; cv.height = 1250;
+      var x = cv.getContext("2d");
+      var ps = paceStats(), mg = milestoneGoal();
+      x.fillStyle = "#22344E"; x.fillRect(0, 0, 1000, 1250);
+      x.strokeStyle = "#E9C87C"; x.lineWidth = 6; x.strokeRect(28, 28, 944, 1194);
+      x.fillStyle = "#E9C87C"; x.font = "bold 48px Georgia";
+      x.fillText("∞ INFINYX", 72, 132);
+      x.fillStyle = "#F0E4C8"; x.font = "22px monospace";
+      x.fillText("E N D L E S S   B Y   D E S I G N", 72, 172);
+      x.fillStyle = "#F0E4C8"; x.font = "bold 78px Georgia";
+      x.fillText("Day " + activeDays(), 72, 310);
+      x.fillStyle = "#E9C87C"; x.font = "28px monospace";
+      x.fillText("streak " + streak() + " din  ·  " + totalSolved() + "/455 problems", 72, 362);
+      x.fillStyle = "#3A4E6B"; x.fillRect(72, 400, 856, 32);
+      x.fillStyle = "#E9C87C"; x.fillRect(72, 400, 856 * Math.min(1, totalSolved() / 455), 32);
+      var cells = [["Week", String(planWeek())], ["Posts", String(state.mad.day)], ["Revisions", String(state.revDoneCount || 0)], ["Level", "L" + (Math.floor(journeyPoints() / 30) + 1)]];
+      cells.forEach(function (c2, i2) {
+        var cx = 72 + i2 * 214;
+        x.fillStyle = "#F0E4C8"; x.font = "bold 40px Georgia";
+        x.fillText(c2[1], cx, 530);
+        x.fillStyle = "#E9C87C"; x.font = "18px monospace";
+        x.fillText(c2[0].toUpperCase(), cx, 562);
+      });
+      x.fillStyle = "#F0E4C8"; x.font = "26px monospace";
+      if (mg) x.fillText("🎯 " + mg.target + " problems by " + mg.when + " — aaj " + mg.perDay + " chahiye", 72, 680);
+      if (ps.eta) x.fillText("📈 Is pace pe A2Z complete: " + ps.eta, 72, 730);
+      x.fillText("🔥 Trend: " + ps.trend + "  ·  consistency " + ps.consistency + "%", 72, 780);
+      x.fillStyle = "#E9C87C"; x.font = "italic 26px Georgia";
+      x.fillText("Complete hona zaroori nahi, chalta rehna zaroori hai.", 72, 1120);
+      x.fillStyle = "#F0E4C8"; x.font = "20px monospace";
+      x.fillText(new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) + "  ·  infinyx-endless.vercel.app", 72, 1165);
+      cv.toBlob(function (blob) {
+        var url = URL.createObjectURL(blob), link = document.createElement("a");
+        link.href = url; link.download = "infinyx-progress-" + todayKey() + ".png";
+        document.body.appendChild(link); link.click();
+        setTimeout(function () { URL.revokeObjectURL(url); if (link.remove) link.remove(); }, 600);
+      });
+      toast("Progress card download ho rhi hai 🖼️");
+    } catch (e) { toast("Card fail: " + (e && e.message ? e.message : "try again")); }
+  }
+
   /* ================================================================ HOME */
   var expTask = "";
   function nextProblems(n) {
@@ -1264,7 +1385,8 @@
     }
     revs.slice(0, 5).forEach(function (r2) {
       h += '<div class="item"><div class="grow"><div class="t">' + esc(r2.r.label) + '</div><div class="d">cycle ' + ((r2.r.idx || 0) + 1) + "/4 &#183; due " + esc(r2.r.due) + "</div></div>";
-      h += '<span class="btn small primary" data-action="revdone" data-key="' + esc(r2.key) + '">Revised &#10003;</span></div>';
+      h += '<span class="btn small primary" data-action="revdone" data-key="' + esc(r2.key) + '">Revised &#10003;</span>';
+      h += '<span class="btn small ghost" data-action="revforget" data-key="' + esc(r2.key) + '">Nahi yaad</span></div>';
     });
     if (revs.length > 5) h += '<div class="sub">+' + (revs.length - 5) + " aur — Review tab mein.</div>";
     h += "</div>";
@@ -1352,7 +1474,8 @@
     }
     h += taskRow(rec, "mad", "DRIFT.", "LOOP. post + 1 connect + 1 problem explain", "10 min · auto-draft neeche", null);
     h += '<div class="row" style="margin-top:10px"><button class="btn small primary" data-action="todaypost">Aaj ka post — auto draft [Copy]</button>';
-    h += '<button class="btn small ghost" data-action="post">Post done +1</button></div>';
+    h += '<button class="btn small ghost" data-action="post">Post done +1</button>';
+    h += '<button class="btn small ghost" data-action="progcard">🖼️ Progress card</button></div>';
     h += '<div class="grid2">';
     h += '<div class="field"><label>Study hours (aaj)</label><input data-path="daily.' + k + '.hours" value="' + esc(rec.hours || "") + '" placeholder="e.g. 2.5"></div>';
     h += '<div class="field"><label>Aaj ka 1% win</label><input data-path="daily.' + k + '.win" value="' + esc(rec.win) + '" placeholder="Aaj kya jeeta?"></div></div>';
@@ -1722,6 +1845,24 @@
 
     var h = head("drift. · sunday ritual", "Week <span class='accent'>review</span>.", "3 hisse: (1) numbers khud aa jayenge (2) app bataayegi kahan ho (3) tum 2 min mein apni baat likho. Bas.");
 
+    /* INSIGHTS — flagship analytics engine (pace projection + trend + weak radar) */
+    var ps = paceStats();
+    h += '<div class="card"><div class="card-title"><h2>Insights</h2><span class="tag">pace · trend · radar</span></div>';
+    h += '<div class="hero"><div class="big">' + ps.avg.toFixed(1) + ' <span class="accent">problems/day</span></div>';
+    h += '<div class="sub">14-day average · Trend: ' + ps.trend + " · last 7 din: <b>" + ps.s7 + "</b> vs pehle ke 7: <b>" + ps.p7 + "</b> · 30-din consistency: <b>" + ps.consistency + "%</b></div></div>";
+    h += '<div class="item"><div class="grow"><div class="t">📈 Pace projection (linear model)</div>';
+    h += '<div class="d">Abhi ke pace (' + ps.avg.toFixed(1) + "/din) pe baaki <b>" + ps.remaining + " problems</b> ≈ " + (ps.etaDays ? "<b>" + ps.etaDays + " din</b>" : "—") + (ps.eta ? " → A2Z complete: <b>" + ps.eta + "</b>" : " — pace zero hai, 1 problem se shuru karo") + "</div></div></div>";
+    h += '<div class="tgroup">WEEKLY TREND · problems per week (last 8)</div>';
+    h += '<canvas id="weekChart" width="640" height="180" style="width:100%;max-width:640px;background:#F7EDD6;border-radius:12px;margin-top:6px"></canvas>';
+    h += '<div class="tgroup">WEAK RADAR · yahan atak rahi ho (star density + pending)</div>';
+    struggleRadar().forEach(function (rw) {
+      h += '<div class="item"><div class="grow"><div class="t">' + esc(rw.name) + " — " + rw.pct + "% done</div>";
+      h += '<div class="d">' + rw.star + " starred (tricky) · " + rw.done + "/" + rw.tot + " solved — iske easy problems pehle karo</div></div>";
+      h += '<a class="btn small ghost" href="#/sheet">Practice</a></div>';
+    });
+    h += '<div class="sub" style="margin-top:8px">Engine: linear pace projection + star-density struggle radar + weekly trend. Research-backed: weak-area focus + spaced repetition = retention.</div>';
+    h += "</div>";
+
     /* Flashcards — active recall */
     h += '<div class="card"><div class="card-title"><h2>Flashcards</h2><span class="tag">active recall</span></div>';
     h += '<div class="sub">Interview ka asli weapon — pehle khud answer bolo, phir flip karo. "Aata hai" = spaced repeat (3/7/21/60 din).</div>';
@@ -1772,7 +1913,8 @@
     if (!revs2.length) h += '<div class="sub">Revision queue saaf hai — badhiya! Naye solve items auto-schedule hote hain.</div>';
     revs2.forEach(function (r2) {
       h += '<div class="item"><div class="grow"><div class="t">' + esc(r2.r.label) + '</div><div class="d">cycle ' + ((r2.r.idx || 0) + 1) + "/4 &#183; due " + esc(r2.r.due) + "</div></div>";
-      h += '<span class="btn small primary" data-action="revdone" data-key="' + esc(r2.key) + '">Revised &#10003;</span></div>';
+      h += '<span class="btn small primary" data-action="revdone" data-key="' + esc(r2.key) + '">Revised &#10003;</span>';
+      h += '<span class="btn small ghost" data-action="revforget" data-key="' + esc(r2.key) + '">Nahi yaad</span></div>';
     });
     h += "</div>";
 
@@ -1820,6 +1962,7 @@
     h += '<div class="sub">DRIFT. template tumhare data se bhara hai — copy karke LinkedIn pe daal do.</div></div>';
 
     document.getElementById("page-review").innerHTML = h;
+    drawWeekChart();
     save();
   }
 
@@ -2997,6 +3140,54 @@
       "Har opportunity ka poora sach: kaise hota hai, kya padhna hai, kya tips. Dashboard saaf — sab kuch yahan hai.");
     h += navChips("career", "prep");
 
+    /* Mock interview simulator */
+    h += '<div class="card"><div class="card-title"><h2>Mock Interview Simulator</h2><span class="tag">45 min · timed · report</span></div>';
+    if (!state.mock) {
+      h += '<div class="sub">Real interview jaisa pressure: intro + 2 random DSA problems + 3 rapid-fire CS/AI questions + self-eval report. Week mein 1-2 mocks = interview fear khatam.</div>';
+      h += '<div class="row" style="margin-top:10px"><button class="btn primary" data-action="mocknew">🎙️ Mock shuru karo (45 min)</button></div>';
+      if ((state.mockHistory || []).length) {
+        h += '<div class="tgroup">PAST MOCKS · progress</div>';
+        state.mockHistory.slice(0, 5).forEach(function (mh) {
+          h += '<div class="item"><div class="grow"><div class="d">' + esc(mh.date) + " · weak: " + esc(mh.weak || "—") + "</div></div>";
+          h += '<span class="badge ' + (mh.score >= 70 ? "green" : mh.score >= 40 ? "amber" : "red") + '">' + mh.score + "%</span></div>";
+        });
+      }
+    } else {
+      var mk = state.mock;
+      h += '<div class="tgroup">ROUND 1 · INTRO (5 min) — awaaz mein bolo!</div>';
+      h += '<div class="sub">Apna intro + best project ka 60-sec story bolo (khud ke saamne aloud). Phir rate karo.</div>';
+      h += '<div class="row">';
+      [["got", "Accha gaya ✓"], ["partial", "Theek-thak"], ["miss", "Rat gaya ✗"]].forEach(function (r6) {
+        h += '<button class="btn small ' + (mk.rated.i === r6[0] ? "primary" : "ghost") + '" data-action="mockrate" data-s="i" data-r="' + r6[0] + '">' + r6[1] + "</button>";
+      });
+      h += "</div>";
+      h += '<div class="tgroup">ROUND 2 · DSA (2 × 15 min) — timer on rakho</div>';
+      (mk.picks || []).forEach(function (p2, ix) {
+        h += '<div class="item"><div class="grow"><div class="m">PROBLEM ' + (ix + 1) + " · " + esc(p2.step) + "</div>";
+        h += '<div class="t">' + esc(p2.t) + (p2.d ? ' <span class="diff diff-' + esc(p2.d) + '">' + esc(p2.d) + "</span>" : "") + "</div></div></div>";
+        h += '<div class="row" style="margin-bottom:8px">';
+        [["got", "Solve ✓"], ["partial", "Approach mili"], ["miss", "Nahi hua"]].forEach(function (r7) {
+          h += '<button class="btn small ' + (mk.rated["d" + ix] === r7[0] ? "primary" : "ghost") + '" data-action="mockrate" data-s="d' + ix + '" data-r="' + r7[0] + '">' + r7[1] + "</button>";
+        });
+        h += "</div>";
+      });
+      h += '<div class="tgroup">ROUND 3 · RAPID FIRE (10 min) — flashcards jaisa</div>';
+      (mk.cards || []).forEach(function (cid, ix) {
+        var c2 = flashCard(cid);
+        if (!c2) return;
+        h += '<div class="item"><div class="grow"><div class="m">Q' + (ix + 1) + " · " + esc(c2.d) + "</div><div class=\"t\">" + esc(c2.q) + "</div></div></div>";
+        h += '<div class="row" style="margin-bottom:8px">';
+        [["got", "Aata ✓"], ["partial", "Adhoora"], ["miss", "Nahi aata"]].forEach(function (r8) {
+          h += '<button class="btn small ' + (mk.rated["q" + ix] === r8[0] ? "primary" : "ghost") + '" data-action="mockrate" data-s="q' + ix + '" data-r="' + r8[0] + '">' + r8[1] + "</button>";
+        });
+        h += "</div>";
+      });
+      h += '<div class="row" style="margin-top:10px">';
+      h += '<button class="btn primary" data-action="mockend">Finish → report 📊</button>';
+      h += '<button class="btn ghost" data-action="mockreset">Cancel</button></div>';
+    }
+    h += "</div>";
+
     /* ATS resume keyword check */
     h += '<div class="card"><div class="card-title"><h2>ATS Resume Checker</h2><span class="tag">JD keyword match</span></div>';
     h += '<div class="sub">Resume text + job description paste karo — ATS jaisa keyword match dikhega + missing keywords.</div>';
@@ -3120,6 +3311,7 @@
       h += '<span class="badge ' + (p[1] >= 70 ? "green" : p[1] >= 40 ? "amber" : "red") + '">' + p[1] + "%</span></div>";
     });
     h += '<div class="sub" style="margin-top:8px">Formula: DSA 30% · AI Path 15% · CS Core 15% · Projects 15% · Resume 15% · Applications 10%.</div>';
+    h += '<div class="row" style="margin-top:8px"><button class="btn small primary" data-action="progcard">🖼️ Progress card banao (PNG download)</button></div>';
     h += "</div>";
     h += '<div class="vgrid">';
     (DATA.badges || []).forEach(function (b) {
@@ -3345,6 +3537,43 @@
       var exk = t.getAttribute("data-key");
       expTask = (expTask === exk) ? "" : exk;
       renderHome();
+    } else if (a === "revforget") {
+      var rfk = t.getAttribute("data-key");
+      var ritem = (state.rev || {})[rfk];
+      if (ritem) {
+        ritem.ef = Math.max(1.3, (ritem.ef || 2.5) - 0.2);
+        ritem.iv = 1; ritem.idx = 0;
+        var dd4 = new Date(); dd4.setDate(dd4.getDate() + 1);
+        ritem.due = keyOf(dd4);
+        save(); route(); toast("Koi nahi — kal phir. Ease factor kam hui (SM-2).");
+      }
+    } else if (a === "mocknew") {
+      var picks2 = nextProblems(2).map(function (x) { return { id: x.id, t: x.p.t, step: x.sname, d: x.p.d }; });
+      var cards2 = flashIds("all").slice(0, 3);
+      state.mock = { at: todayKey(), picks: picks2, cards: cards2, rated: {} };
+      save(); renderPrep(); toast("Mock shuru! 45 min — all the best 🎙️");
+    } else if (a === "mockrate") {
+      if (state.mock) { state.mock.rated[t.getAttribute("data-s")] = t.getAttribute("data-r"); save(); renderPrep(); }
+    } else if (a === "mockend") {
+      if (!state.mock) return;
+      var pts6 = 0, tot6 = 0, weak6 = [];
+      Object.keys(state.mock.rated).forEach(function (sk) {
+        tot6++;
+        var rv = state.mock.rated[sk];
+        if (rv === "got") pts6 += 2;
+        else if (rv === "partial") { pts6 += 1; weak6.push(sk); }
+        else weak6.push(sk);
+      });
+      var score6 = tot6 ? Math.round(pts6 / (tot6 * 2) * 100) : 0;
+      var nm6 = { i: "intro", d0: "DSA 1", d1: "DSA 2", q0: "CS Q1", q1: "CS Q2", q2: "CS Q3" };
+      if (!state.mockHistory) state.mockHistory = [];
+      state.mockHistory.unshift({ date: todayKey(), score: score6, weak: weak6.map(function (w) { return nm6[w] || w; }).join(", ") });
+      state.mock = null; save(); renderPrep();
+      toast("Mock done! Score: " + score6 + "% — report upar hai 📊");
+    } else if (a === "mockreset") {
+      state.mock = null; save(); renderPrep();
+    } else if (a === "progcard") {
+      progressCard();
     } else if (a === "fixstreak") {
       var nS = prompt("Ab tak kitne din ki streak chal rahi hai? (jitne din post/kaam kiya)", "12");
       if (nS !== null && !isNaN(+nS) && +nS > 0) {
@@ -3424,9 +3653,11 @@
       var rk = t.getAttribute("data-key");
       var item = (state.rev || {})[rk];
       if (item) {
+        item.ef = Math.max(1.3, (item.ef || 2.5) + 0.1);
+        item.iv = Math.min(90, Math.max(2, Math.round((item.iv || 3) * item.ef)));
         item.idx = (item.idx || 0) + 1;
         if (item.idx >= REV_GAPS.length) { delete state.rev[rk]; }
-        else { var dd3 = new Date(); dd3.setDate(dd3.getDate() + REV_GAPS[item.idx]); item.due = keyOf(dd3); }
+        else { var dd3 = new Date(); dd3.setDate(dd3.getDate() + item.iv); item.due = keyOf(dd3); }
         state.revDoneCount = (state.revDoneCount || 0) + 1;
       }
       save(); route(); toast("Revision done! Agla cycle pe schedule ho gaya.");
