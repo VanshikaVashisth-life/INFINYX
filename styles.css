@@ -368,3 +368,57 @@ input.lita{font-family:inherit;font-size:12.5px}
 .nav-dot{width:8px;height:8px;border-radius:50%;background:#B34A4A;display:inline-block;margin-left:6px;vertical-align:middle;flex:none}
 .side-item .nav-dot{margin-left:auto}
 .taskexp{background:#E7D9B6;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.85;color:var(--ink2);margin:0 0 8px}
+
+/* ================= HUMAN FEEL — paper, ink, handwriting ================= */
+body{
+  background:
+    radial-gradient(1100px 520px at 85% -8%, rgba(233,200,124,.08), transparent 62%),
+    radial-gradient(880px 480px at -12% 108%, rgba(58,110,165,.12), transparent 60%),
+    var(--bg);
+}
+h1,h2,h3,.h1,.hero .big,.big-t,.ov-title,.card-title h2{
+  font-family:'Fraunces',Georgia,'Times New Roman',serif;letter-spacing:-.012em;
+}
+.card-title h2{font-style:italic;font-weight:600}
+.hero .big .accent{font-style:italic}
+.card{
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 42%),
+    repeating-linear-gradient(0deg, rgba(138,106,30,.022) 0 2px, transparent 2px 5px),
+    var(--paper);
+  border-radius:18px 24px 20px 16px;
+  box-shadow:0 1px 0 rgba(255,255,255,.28) inset, 0 12px 28px rgba(10,18,30,.17);
+}
+.card:nth-of-type(even){border-radius:24px 16px 22px 18px}
+.card:nth-of-type(3n){border-radius:16px 22px 18px 24px}
+.sticky-note{
+  background:linear-gradient(180deg,#F7E9A8,#F2DE93);
+  border:1px solid #E2CE7E;border-radius:5px;
+  transform:rotate(-1.1deg);position:relative;margin:14px 6px 18px;
+  box-shadow:0 14px 26px rgba(10,18,30,.24);
+}
+.sticky-note::before{
+  content:"";position:absolute;top:-11px;left:50%;width:92px;height:24px;
+  transform:translateX(-50%) rotate(1.6deg);
+  background:rgba(240,228,200,.82);border:1px solid rgba(205,187,148,.9);
+  box-shadow:0 3px 7px rgba(10,18,30,.14);
+}
+.hand-note{
+  font-family:'Caveat','Segoe Script',cursive;font-size:23px;line-height:1.5;
+  color:#5C4A14;padding:16px 18px;font-weight:700;
+}
+.win-input{font-family:'Caveat',cursive;font-size:19px;font-weight:700;color:#26395A}
+.win-input::placeholder{font-family:var(--sans);font-size:13px;font-weight:400;color:#9A8A66}
+.btn{border-radius:11px;transition:transform .08s ease,box-shadow .08s ease}
+.btn.primary{box-shadow:0 3px 0 #B3944F}
+.btn.primary:hover{transform:translateY(-1px);box-shadow:0 4px 0 #B3944F}
+.btn.primary:active{transform:translateY(2px);box-shadow:0 0 0 #B3944F}
+.btn.ghost:active{transform:translateY(1px)}
+details>summary{list-style:none;cursor:pointer}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:" ▾";opacity:.45;font-size:.78em}
+details[open]>summary::after{content:" ▴";opacity:.45}
+details>summary:hover{color:#8F5A00}
+.task .tagline{letter-spacing:.09em}
+.tag{font-family:var(--mono)}
+.m{color:#8A6A1E}

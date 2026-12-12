@@ -1331,18 +1331,26 @@
       h += "</div></div>";
     }
 
-    var pk = pickProblem();
-    if (pk) {
-      h += '<div class="card"><div class="card-title"><h2>Aaj ka problem</h2><button class="btn small ghost" data-action="reroll">Next &#8635;</button></div>';
-      h += '<div class="m">STEP ' + pk.step + " · " + esc(pk.sname) + "</div>";
-      h += '<div class="item" style="margin-top:8px"><div class="check" data-action="probcheck" data-id="' + esc(pk.p.id) + '"></div>';
-      h += '<div class="grow"><div class="t">' + esc(pk.p.t) + (pk.p.d ? ' <span class="diff diff-' + esc(pk.p.d) + '">' + esc(pk.p.d) + "</span>" : "") + "</div></div>";
-      h += '<div class="plinks">';
-      LINK_LABELS.forEach(function (L) {
-        if (pk.p[L[0]]) h += '<span class="lchip" data-action="openlink" data-url="' + esc(pk.p[L[0]]) + '">' + L[1] + "</span>";
-      });
-      h += "</div></div></div>";
-    }
+    var exAlerts = (state.exams || []).filter(function (ex) { return !ex.done && examDays(ex.date) >= 0 && examDays(ex.date) <= 3; });
+    exAlerts.forEach(function (ex) {
+      var ddx = examDays(ex.date);
+      h += '<div class="card tight deadline"><div class="row" style="justify-content:space-between"><div class="grow">';
+      h += '<div class="m">EXAM ALERT' + (ddx === 0 ? " · AAJ! 🔥" : " · " + ddx + " DIN BAAKI") + "</div>";
+      h += '<div class="t">' + esc(ex.name) + "</div>";
+      h += '<div class="d">' + esc(ex.syl || "syllabus Roadmap mein add karo") + "</div></div>";
+      h += '<a class="btn small primary" href="#/roadmap">Plan dekho</a></div></div>';
+    });
+    var HAND_NOTES = [
+      "Chhota kaam, roz karo — magic compound hota hai. ✍️",
+      "Aaj ka 1% hi kal ka 100% banta hai.",
+      "Compare sirf kal wali khud se karo.",
+      "Consistency > intensity — har baar, bina exception.",
+      "Jo tick ho gaya, wo tumhara hai. 🌱",
+      "Rest lena weakness nahi — strategy hai.",
+      "Interview mein tum apni story bologi, marks nahi.",
+      "Slow chalna theek hai, ruk jaana nahi."
+    ];
+    h += '<div class="card sticky-note"><div class="hand-note">' + HAND_NOTES[new Date().getDate() % HAND_NOTES.length] + "</div></div>";
 
     h += '<div class="card tight"><div class="row" style="justify-content:space-between"><div class="grow">';
     h += '<div class="m">FOCUS TIMER &#183; POMODORO</div>';
@@ -1365,7 +1373,7 @@
     var aiQ = aiDaily();
     var dsaQ = dsaDaily();
     var isSunday = new Date().getDay() === 0;
-    var totalN = dsaQ.length + bQueue.length + aiQ.length + confirmed.length + needsCheck.length + (rec.custom || []).length + 2 + (isSunday ? 1 : 0), doneN = 0;
+    var totalN = dsaQ.length + Math.min(2, bQueue.length) + Math.min(2, aiQ.length) + (rec.custom || []).length + 2 + (isSunday ? 1 : 0), doneN = 0;
     ["career", "mad"].forEach(function (key) { if (rec.auto[key]) doneN++; });
     dsaQ.forEach(function (q) { if (state.dsa.probs[q.id]) doneN++; });
     (rec.custom || []).forEach(function (ct) { if (ct.done) doneN++; });
@@ -1383,12 +1391,12 @@
     if (!revs.length) {
       h += '<div class="sub">Aaj koi revision due nahi. Naye solved items khud schedule hote hain: +3 din, +7 din, +21 din, +60 din (Anki formula!).</div>';
     }
-    revs.slice(0, 5).forEach(function (r2) {
+    revs.slice(0, 3).forEach(function (r2) {
       h += '<div class="item"><div class="grow"><div class="t">' + esc(r2.r.label) + '</div><div class="d">cycle ' + ((r2.r.idx || 0) + 1) + "/4 &#183; due " + esc(r2.r.due) + "</div></div>";
       h += '<span class="btn small primary" data-action="revdone" data-key="' + esc(r2.key) + '">Revised &#10003;</span>';
       h += '<span class="btn small ghost" data-action="revforget" data-key="' + esc(r2.key) + '">Nahi yaad</span></div>';
     });
-    if (revs.length > 5) h += '<div class="sub">+' + (revs.length - 5) + " aur — Review tab mein.</div>";
+    if (revs.length > 3) h += '<div class="sub">+' + (revs.length - 3) + " aur — Review tab mein (aaj sirf 3).</div>";
     h += "</div>";
 
     h += '<div class="card"><div class="card-title"><h2>Aaj ke tasks</h2><span class="tag">' + doneN + "/" + totalN + " done</span></div>";
@@ -1408,7 +1416,7 @@
     h += '<input data-path="dsa.dailyTarget" value="' + esc(state.dsa.dailyTarget || (mg ? mg.perDay : 2)) + '" placeholder="' + (mg ? mg.perDay : 2) + ' (auto — milestone se)" inputmode="numeric"></div></div>';
     if (aiQ.length) {
       h += '<div class="tgroup">AI PATH · daily topics — missed add up hote hain</div>';
-      aiQ.forEach(function (q) {
+      aiQ.slice(0, 2).forEach(function (q) {
         var carried2 = q.date !== todayKey();
         var exk2 = "exp-ai-" + q.key;
         h += '<div class="task' + (carried2 ? " pending" : "") + '" data-action="aitick" data-key="' + esc(q.key) + '">';
@@ -1420,12 +1428,13 @@
           h += '<div class="taskexp">' + esc(topicGuide(q.topic, q.where)) + '<br><b>✓ tick = AI PATH page mein bhi auto-tick + revision schedule ho jaata hai.</b></div>';
         }
       });
+      if (aiQ.length > 2) h += '<div class="sub">+' + (aiQ.length - 2) + " aur hain — aaj bas itna. Baaki queue mein safe hain, kal apne aap aayenge.</div>";
     }
     h += '<div class="tgroup">FORGE · daily build — ye tumhara APNA portfolio project hai (INFINYX app alag cheez hai!)</div>';
     if (!bQueue.length) {
       h += '<div class="item"><div class="grow"><div class="d">Aaj ke build tasks khatam — Projects tab mein pipeline dekho!</div></div></div>';
     }
-    bQueue.forEach(function (q) {
+    bQueue.slice(0, 2).forEach(function (q) {
       var carried = q.date !== todayKey();
       var exk3 = "exp-b-" + q.key;
       h += '<div class="task' + (carried ? " pending" : "") + '" data-action="buildtask" data-key="' + esc(q.key) + '">';
@@ -1437,6 +1446,7 @@
         h += '<div class="taskexp">' + buildHow(q.task) + "</div>";
       }
     });
+    if (bQueue.length > 2) h += '<div class="sub">+' + (bQueue.length - 2) + " aur build tasks pending — kal ke liye chhoda hai (chipak ke baithne se kuch nahi hota 😉)</div>";
     h += '<div class="tgroup">CUSTOM · apne tasks add karo</div>';
     (rec.custom || []).forEach(function (ct, ci2) {
       h += '<div class="task' + (ct.done ? " done" : "") + '" data-action="ctask" data-i="' + ci2 + '">';
@@ -1451,26 +1461,30 @@
     if (isSunday) {
       h += taskRow(rec, "sunday", "SUNDAY BATCH", "GitHub weekly push + Review tab + INFINYX content plan", "1 ghanta · sirf Sunday ko dikhta hai", null);
     }
-    if (confirmed.length) {
-      h += '<div class="tgroup">DEADLINE WALE KAAM — tick = permanently done</div>';
-      confirmed.forEach(function (rr) {
-        h += '<div class="task" data-action="remdone" data-id="' + esc(rr.id) + '">';
-        h += '<div class="box"></div>';
-        h += '<div class="txt"><b class="tagline">' + esc(rr.type) + "</b>" + esc(rr.task) + "<small>by " + esc(rr.to) + "</small></div>";
-        if (rr.link) h += '<span class="btn small primary" data-action="openlink" data-url="' + esc(rr.link) + '">Open &#8599;</span>';
-        h += "</div>";
-      });
-    }
-    var expected = needsCheck.concat(notLive);
-    if (expected.length) {
-      h += '<div class="tgroup">EXPECTED — auto-check daily chal raha hai (backend)</div>';
-      expected.forEach(function (rr) {
-        h += '<div class="task" style="opacity:.6" data-action="remdone" data-id="' + esc(rr.id) + '">';
-        h += '<div class="box"></div>';
-        h += '<div class="txt"><b class="tagline">' + esc(rr.type) + " · ABHI LIVE NAHI</b>" + esc(rr.task) + "<small>expected: " + esc(rr.from) + " · live hote hi upar aa jaayegi (khud se)</small></div>";
-        if (rr.link) h += '<span class="btn small ghost" data-action="openlink" data-url="' + esc(rr.link) + '">Dekho &#8599;</span>';
-        h += "</div>";
-      });
+    if (confirmed.length || needsCheck.length || notLive.length) {
+      h += '<details><summary class="tgroup" style="cursor:pointer">OPPORTUNITIES &amp; DEADLINES · ' + (confirmed.length + needsCheck.length + notLive.length) + " (click kholo — aaj ka kaam upar kaafi hai)</summary><div class='details-body'>";
+      if (confirmed.length) {
+        h += '<div class="tgroup">DEADLINE WALE KAAM — tick = permanently done</div>';
+        confirmed.forEach(function (rr) {
+          h += '<div class="task" data-action="remdone" data-id="' + esc(rr.id) + '">';
+          h += '<div class="box"></div>';
+          h += '<div class="txt"><b class="tagline">' + esc(rr.type) + "</b>" + esc(rr.task) + "<small>by " + esc(rr.to) + "</small></div>";
+          if (rr.link) h += '<span class="btn small primary" data-action="openlink" data-url="' + esc(rr.link) + '">Open &#8599;</span>';
+          h += "</div>";
+        });
+      }
+      var expected = needsCheck.concat(notLive);
+      if (expected.length) {
+        h += '<div class="tgroup">EXPECTED — auto-check daily chal raha hai (backend)</div>';
+        expected.forEach(function (rr) {
+          h += '<div class="task" style="opacity:.6" data-action="remdone" data-id="' + esc(rr.id) + '">';
+          h += '<div class="box"></div>';
+          h += '<div class="txt"><b class="tagline">' + esc(rr.type) + " · ABHI LIVE NAHI</b>" + esc(rr.task) + "<small>expected: " + esc(rr.from) + " · live hote hi upar aa jaayegi (khud se)</small></div>";
+          if (rr.link) h += '<span class="btn small ghost" data-action="openlink" data-url="' + esc(rr.link) + '">Dekho &#8599;</span>';
+          h += "</div>";
+        });
+      }
+      h += "</div></details>";
     }
     h += taskRow(rec, "mad", "DRIFT.", "LOOP. post + 1 connect + 1 problem explain", "10 min · auto-draft neeche", null);
     h += '<div class="row" style="margin-top:10px"><button class="btn small primary" data-action="todaypost">Aaj ka post — auto draft [Copy]</button>';
@@ -1478,7 +1492,7 @@
     h += '<button class="btn small ghost" data-action="progcard">🖼️ Progress card</button></div>';
     h += '<div class="grid2">';
     h += '<div class="field"><label>Study hours (aaj)</label><input data-path="daily.' + k + '.hours" value="' + esc(rec.hours || "") + '" placeholder="e.g. 2.5"></div>';
-    h += '<div class="field"><label>Aaj ka 1% win</label><input data-path="daily.' + k + '.win" value="' + esc(rec.win) + '" placeholder="Aaj kya jeeta?"></div></div>';
+    h += '<div class="field"><label>Aaj ka 1% win ✍️</label><input class="win-input" data-path="daily.' + k + '.win" value="' + esc(rec.win) + '" placeholder="Aaj kya jeeta?"></div></div>';
     h += '<div class="row" style="margin-top:8px">';
     h += '<button class="btn small ghost" data-action="prob" data-d="1">+1 problem</button>';
     h += '<button class="btn small ghost" data-action="prob" data-d="-1">undo</button>';
