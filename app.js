@@ -373,31 +373,77 @@
   }
 
   /* ---------- ATS resume keyword check ---------- */
+  var ATS_ROLES = {
+    aiml: {
+      name: "AI/ML role",
+      trig: ["aiml", "ai/ml", "ai-ml", "ai ml", "machine learning", "deep learning", "genai", "generative", " ml ", "nlp", "computer vision"],
+      kw: ["python", "machine learning", "deep learning", "numpy", "pandas", "matplotlib", "scikit-learn", "pytorch", "tensorflow", "sql", "statistics", "probability", "data analysis", "data preprocessing", "feature engineering", "nlp", "computer vision", "transformers", "llm", "generative ai", "rag", "git", "docker", "linux", "communication"]
+    },
+    sde: {
+      name: "SDE / Software role",
+      trig: ["software", "sde", "developer", "full stack", "backend", "frontend", "web dev", "coding", "programming"],
+      kw: ["data structures", "algorithms", "c++", "java", "python", "oop", "object oriented", "operating system", "dbms", "sql", "git", "github", "problem solving", "system design", "javascript", "react", "node", "api", "testing", "projects", "communication", "teamwork"]
+    },
+    data: {
+      name: "Data Analyst / DS role",
+      trig: ["data analyst", "data science", "data scientist", "analytics", "power bi", "tableau", "business intelligence"],
+      kw: ["python", "sql", "statistics", "probability", "machine learning", "pandas", "excel", "power bi", "tableau", "data visualization", "data cleaning", "regression", "classification", "clustering", "storytelling", "analytics", "communication", "problem solving"]
+    },
+    frontend: {
+      name: "Frontend role",
+      trig: ["frontend", "front-end", "front end", "react developer", "web designer", "ui developer"],
+      kw: ["html", "css", "javascript", "react", "typescript", "responsive", "git", "figma", "redux", "accessibility", "testing", "communication", "frontend"]
+    }
+  };
+  function normAts(s) {
+    return " " + String(s).toLowerCase().replace(/[^a-z0-9+#]+/g, " ").replace(/\s+/g, " ") + " ";
+  }
+  function atsRoleChips() {    var h = '<div class="row" style="margin-top:8px"><span class="sub">Ya role se check karo:</span>';
+    [["aiml", "AI/ML"], ["sde", "SDE"], ["data", "Data"], ["frontend", "Frontend"]].forEach(function (r) {
+      h += '<button class="chip" data-action="atsrole" data-r="' + r[0] + '">' + r[1] + "</button>";
+    });
+    return h + "</div>";
+  }
   function atsCheck() {
     var res = (((document.getElementById("atsResume") || {}).value) || "").toLowerCase();
     var jd = ((document.getElementById("atsJD") || {}).value) || "";
     var out = document.getElementById("atsOut");
     if (!out) return;
-    if (!res || !jd) { out.innerHTML = '<div class="sub">Dono boxes bharo — resume text + job description.</div>'; return; }
-    var STOP = { the: 1, and: 1, for: 1, you: 1, are: 1, with: 1, our: 1, will: 1, can: 1, have: 1, this: 1, that: 1, from: 1, your: 1, who: 1, not: 1, but: 1, all: 1, any: 1, per: 1, its: 1, into: 1, more: 1, when: 1, what: 1, how: 1, why: 1, which: 1, their: 1, they: 1, them: 1, has: 1, had: 1, was: 1, were: 1, been: 1, will: 1, would: 1, should: 1, could: 1, about: 1, over: 1, under: 1, between: 1, through: 1, during: 1, before: 1, after: 1, above: 1, below: 1, each: 1, every: 1, both: 1, few: 1, most: 1, other: 1, some: 1, such: 1, than: 1, too: 1, very: 1, just: 1, also: 1, only: 1, own: 1, same: 1, then: 1, now: 1, here: 1, there: 1, out: 1, off: 1, once: 1, only: 1, get: 1, got: 1, may: 1, might: 1, must: 1, shall: 1, does: 1, did: 1, doing: 1, done: 1, being: 1, use: 1, used: 1, using: 1, work: 1, working: 1, team: 1, teams: 1, role: 1, roles: 1, job: 1, jobs: 1, position: 1, company: 1, candidates: 1, candidate: 1, experience: 1, years: 1, year: 1, skills: 1, skill: 1, required: 1, requirements: 1, requirement: 1, preferred: 1, strong: 1, good: 1, great: 1, excellent: 1, ability: 1, able: 1, ensure: 1, provide: 1, including: 1, include: 1, includes: 1, based: 1, new: 1, plus: 1, well: 1, least: 1, must: 1, looking: 1, join: 1, help: 1, make: 1, build: 1, building: 1, develop: 1, development: 1, support: 1, create: 1, within: 1, across: 1, various: 1, etc: 1, via: 1, per: 1 };
-    var freq = {};
-    jd.toLowerCase().replace(/[^a-z0-9+#. ]/g, " ").split(/\s+/).forEach(function (w) {
-      if (w.length < 3 || STOP[w]) return;
-      freq[w] = (freq[w] || 0) + 1;
-    });
-    var keys = Object.keys(freq).sort(function (a, b) { return freq[b] - freq[a]; }).slice(0, 25);
-    var missing = keys.filter(function (w) { return res.indexOf(w) < 0; });
-    var matched = keys.filter(function (w) { return res.indexOf(w) >= 0; });
+    if (!res || !jd) { out.innerHTML = '<div class="sub">Dono boxes bharo — resume text + job description (ya role).</div>'; return; }
+    var roleNote = "", keys = [];
+    if (jd.trim().split(/\s+/).length < 25) {
+      var jl = (" " + jd.toLowerCase() + " ").replace(/[^a-z0-9/+#. ]/g, " ");
+      var roleKey = null;
+      Object.keys(ATS_ROLES).forEach(function (rk) {
+        if (!roleKey && ATS_ROLES[rk].trig.some(function (tr) { return jl.indexOf(tr) >= 0; })) roleKey = rk;
+      });
+      if (!roleKey) {
+        out.innerHTML = '<div class="sub">JD bahut chhoti hai — bas "' + esc(jd.trim().slice(0, 30)) + '". Ya toh POORI job description paste karo (LinkedIn/naukri posting se copy), ya neeche role button dabao:</div>' + atsRoleChips();
+        return;
+      }
+      keys = ATS_ROLES[roleKey].kw.slice(0, 25);
+      roleNote = "<b>Role-based check (" + ATS_ROLES[roleKey].name + ")</b> — real ATS jaisa exact match chahiye toh poori JD paste karo.";
+    } else {
+      var STOP = { the: 1, and: 1, for: 1, you: 1, are: 1, with: 1, our: 1, will: 1, can: 1, have: 1, this: 1, that: 1, from: 1, your: 1, who: 1, not: 1, but: 1, all: 1, any: 1, per: 1, its: 1, into: 1, more: 1, when: 1, what: 1, how: 1, why: 1, which: 1, their: 1, they: 1, them: 1, has: 1, had: 1, was: 1, were: 1, been: 1, would: 1, should: 1, could: 1, about: 1, over: 1, under: 1, between: 1, through: 1, during: 1, before: 1, after: 1, above: 1, below: 1, each: 1, every: 1, both: 1, few: 1, most: 1, other: 1, some: 1, such: 1, than: 1, too: 1, very: 1, just: 1, also: 1, only: 1, own: 1, same: 1, then: 1, now: 1, here: 1, there: 1, out: 1, off: 1, once: 1, get: 1, got: 1, may: 1, might: 1, must: 1, shall: 1, does: 1, did: 1, doing: 1, done: 1, being: 1, use: 1, used: 1, using: 1, work: 1, working: 1, team: 1, teams: 1, role: 1, roles: 1, job: 1, jobs: 1, position: 1, company: 1, candidates: 1, candidate: 1, experience: 1, years: 1, year: 1, skills: 1, skill: 1, required: 1, requirements: 1, requirement: 1, preferred: 1, strong: 1, good: 1, great: 1, excellent: 1, ability: 1, able: 1, ensure: 1, provide: 1, including: 1, include: 1, includes: 1, based: 1, new: 1, plus: 1, well: 1, least: 1, looking: 1, join: 1, help: 1, make: 1, build: 1, building: 1, develop: 1, development: 1, support: 1, create: 1, within: 1, across: 1, various: 1, etc: 1, via: 1 };
+      var freq = {};
+      jd.toLowerCase().replace(/[^a-z0-9+#. ]/g, " ").split(/\s+/).forEach(function (w) {
+        if (w.length < 3 || STOP[w]) return;
+        freq[w] = (freq[w] || 0) + 1;
+      });
+      keys = Object.keys(freq).sort(function (a, b) { return freq[b] - freq[a]; }).slice(0, 25);
+    }
+    var missing = keys.filter(function (w) { return normAts(res).indexOf(normAts(w)) < 0; });
+    var matched = keys.filter(function (w) { return normAts(res).indexOf(normAts(w)) >= 0; });
     var score = Math.round(matched.length / Math.max(1, keys.length) * 100);
     function chips(arr, cls) {
       return arr.map(function (w) { return '<span class="badge ' + cls + '">' + esc(w) + "</span>"; }).join(" ");
     }
     out.innerHTML =
       '<div class="hero"><div class="big">ATS match: <span class="accent">' + score + "%</span></div>" +
-      '<div class="sub">' + matched.length + "/" + keys.length + " keywords mile resume mein. " + (score >= 70 ? "Solid! Bas formatting check kar lo." : score >= 40 ? "Theek hai — missing keywords add karo (sirf genuinely jo aata ho)." : "Weak — JD ke keywords resume mein mirror karo.") + "</div></div>" +
+      '<div class="sub">' + matched.length + "/" + keys.length + " keywords mile resume mein. " + (score >= 70 ? "Solid! Bas formatting check kar lo." : score >= 40 ? "Theek hai — missing keywords add karo (sirf genuinely jo aata ho)." : "Weak — keywords resume mein mirror karo.") + (roleNote ? "<br>" + roleNote : "") + "</div></div>" +
       '<div class="tgroup">MISSING — ye add karo (agar sach mein aata hai)</div><div style="margin-top:6px">' + (missing.length ? chips(missing, "red") : "— sab match! 🎉") + "</div>" +
       '<div class="tgroup" style="margin-top:10px">MATCHED</div><div style="margin-top:6px">' + (matched.length ? chips(matched, "green") : "—") + "</div>" +
-      '<div class="sub" style="margin-top:8px">Tip: ATS simple text parse karta hai — fancy columns/graphics mat rakho. Keywords exact form mein daalo (JD mein "Python" hai toh "Python" likho).</div>';
+      '<div class="sub" style="margin-top:8px">Tip: ATS simple text parse karta hai — fancy columns/graphics mat rakho. Keywords exact form mein daalo (JD mein "Python" hai toh "Python" likho). Missing skills pehle SEEKHO, phir resume mein daalo — warna interview mein pakde jaate.</div>';
   }
 
   /* ---------- contests (live, backend se) ---------- */
@@ -2807,7 +2853,12 @@
     h += '<div class="card"><div class="card-title"><h2>ATS Resume Checker</h2><span class="tag">JD keyword match</span></div>';
     h += '<div class="sub">Resume text + job description paste karo — ATS jaisa keyword match dikhega + missing keywords.</div>';
     h += '<div class="field" style="margin-top:10px"><label>Resume text (copy-paste)</label><textarea class="lita" id="atsResume" rows="5" placeholder="Apna resume ka poora text yahan paste karo..."></textarea></div>';
-    h += '<div class="field"><label>Job description (JD)</label><textarea class="lita" id="atsJD" rows="5" placeholder="Job description paste karo..."></textarea></div>';
+    h += '<div class="field"><label>Job description (JD) — poori posting paste karo, ya sirf role likho (jaise "aiml intern")</label><textarea class="lita" id="atsJD" rows="5" placeholder="LinkedIn/naukri ki job description paste karo... ya role name likho"></textarea></div>';
+    h += '<div class="row" style="margin-top:6px"><span class="sub">Quick roles:</span>';
+    [["aiml", "AI/ML"], ["sde", "SDE"], ["data", "Data"], ["frontend", "Frontend"]].forEach(function (r) {
+      h += '<button class="chip" data-action="atsrole" data-r="' + r[0] + '">' + r[1] + "</button>";
+    });
+    h += "</div>";
     h += '<div class="row" style="margin-top:8px"><button class="btn primary" data-action="atscheck">Check ATS match &#128269;</button></div>';
     h += '<div id="atsOut" style="margin-top:8px"></div>';
     h += "</div>";
@@ -3512,6 +3563,13 @@
       });
     } else if (a === "atscheck") {
       atsCheck();
+    } else if (a === "atsrole") {
+      var rk2 = t.getAttribute("data-r");
+      if (ATS_ROLES[rk2]) {
+        var jbox = document.getElementById("atsJD");
+        if (jbox) jbox.value = ATS_ROLES[rk2].name + " — " + ATS_ROLES[rk2].trig.slice(0, 3).join(", ");
+        atsCheck();
+      }
     } else if (a === "export") {
       var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       var url = URL.createObjectURL(blob), link = document.createElement("a");
