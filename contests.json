@@ -1,0 +1,75 @@
+{
+  "generated": "2026-12-12",
+  "contests": [
+    {
+      "name": "Weekly Contest 532",
+      "platform": "LeetCode",
+      "start": 1797129130,
+      "dur": 5400,
+      "url": "https://leetcode.com/contest/weekly-contest-532/"
+    },
+    {
+      "name": "2026-2027 ICPC, NERC, Northern Eurasia Finals (Unrated, Online Mirror, ICPC Rules, Teams Preferred)",
+      "platform": "Codeforces",
+      "start": 1797149100,
+      "dur": 18000,
+      "url": "https://codeforces.com/contest/2296"
+    },
+    {
+      "name": "Monday Munch - DSA Challenge 033 (Rated)",
+      "platform": "CodeChef",
+      "start": 1797255000,
+      "dur": 0,
+      "url": "https://www.codechef.com/DSAMONDAY033"
+    },
+    {
+      "name": "Educational Codeforces Round 197 (Rated for Div. 2)",
+      "platform": "Codeforces",
+      "start": 1797258900,
+      "dur": 7200,
+      "url": "https://codeforces.com/contest/2293"
+    },
+    {
+      "name": "Codeforces Round (Div. 2)",
+      "platform": "Codeforces",
+      "start": 1797345300,
+      "dur": 7200,
+      "url": "https://codeforces.com/contest/2297"
+    },
+    {
+      "name": "Starters 269",
+      "platform": "CodeChef",
+      "start": 1797431400,
+      "dur": 0,
+      "url": "https://www.codechef.com/START269"
+    },
+    {
+      "name": "Biweekly Contest 198",
+      "platform": "LeetCode",
+      "start": 1797690730,
+      "dur": 5400,
+      "url": "https://leetcode.com/contest/biweekly-contest-198/"
+    },
+    {
+      "name": "Starters 270",
+      "platform": "CodeChef",
+      "start": 1798036200,
+      "dur": 0,
+      "url": "https://www.codechef.com/START270"
+    },
+    {
+      "name": "Starters 271",
+      "platform": "CodeChef",
+      "start": 1798641000,
+      "dur": 0,
+      "url": "https://www.codechef.com/START271"
+    },
+    {
+      "name": "Starters 272",
+      "platform": "CodeChef",
+      "start": 1799245800,
+      "dur": 0,
+      "url": "https://www.codechef.com/START272"
+    }
+  ]
+}

@@ -52,6 +52,8 @@
       checks: { resume: {}, edge: {}, skills: {}, skillsTime: {}, build: {}, tracks: {} },
       profile: { year: 2, gradYear: 2029, women: true, cgpaBand: "8" },
       doneRem: {},
+      freezes: {},
+      sprint: { cur: null, n: 0, got: 0, miss: 0 },
       li: {
         active: "daily",
         templates: [{ id: "daily", name: "Daily LOOP.", body: LI_TPL_DEFAULT }],
@@ -77,6 +79,8 @@
   if (!state.revDoneCount) state.revDoneCount = 0;
   if (!state.liveRem) state.liveRem = {};
   if (!state.li) state.li = {};
+  if (!state.freezes) state.freezes = {};
+  if (!state.sprint) state.sprint = { cur: null, n: 0, got: 0, miss: 0 };
   if (!state.li.templates || !state.li.templates.length) state.li.templates = [{ id: "daily", name: "Daily LOOP.", body: LI_TPL_DEFAULT }];
   if (!state.li.setup) state.li.setup = {};
   if (!state.li.posts) state.li.posts = [];
@@ -104,15 +108,88 @@
     return state.daily[k];
   }
   function dsaDone(r) { return !!((r && r.auto && r.auto.dsa) || (r && r.tasks && r.tasks[0])); }
+  function dayFrozen(k) { return !!(state.freezes && state.freezes[k]); }
   function streak() {
     var s = 0, d = new Date(), k = keyOf(d), r = state.daily[k];
-    if (!dsaDone(r)) d.setDate(d.getDate() - 1);
+    if (!dsaDone(r) && !dayFrozen(k)) d.setDate(d.getDate() - 1);
     for (var i = 0; i < 500; i++) {
       k = keyOf(d); r = state.daily[k];
-      if (dsaDone(r)) s++; else break;
+      if (dsaDone(r)) s++;
+      else if (dayFrozen(k)) { /* rest day — streak bana rehta hai, extend nahi hota */ }
+      else break;
       d.setDate(d.getDate() - 1);
     }
     return s;
+  }
+
+  /* ---------- interview sprint ---------- */
+  var sprintTick = null, sprintSecs = 0;
+  function sprintProblem(id) {
+    var out = null;
+    SHEET.forEach(function (s) {
+      s.subs.forEach(function (sub) {
+        sub.problems.forEach(function (p) { if (p.id === id) out = { p: p, step: s.title }; });
+      });
+    });
+    return out;
+  }
+  function sprintPick() {
+    var pool = [];
+    SHEET.forEach(function (s) {
+      s.subs.forEach(function (sub) {
+        sub.problems.forEach(function (p) { if (!state.dsa.probs[p.id]) pool.push(p); });
+      });
+    });
+    if (!pool.length) return null;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  /* ---------- contests (live, backend se) ---------- */
+  var LIVE_CONTESTS = { generated: "", contests: [] };
+  function fmtCountdown(secs) {
+    if (secs <= 0) return "shuru ho gaya";
+    if (secs < 3600) return "in " + Math.round(secs / 60) + " min";
+    if (secs < 86400) return "in " + Math.floor(secs / 3600) + "h " + Math.round((secs % 3600) / 60) + "m";
+    return "in " + Math.floor(secs / 86400) + " din " + Math.floor((secs % 86400) / 3600) + "h";
+  }
+
+  /* ---------- CTC -> in-hand (FY 2026-27, new regime) ---------- */
+  function ctcCalc() {
+    var lpa = parseFloat((document.getElementById("ctcLPA") || {}).value) || 0;
+    var basicPct = (parseFloat((document.getElementById("ctcBasic") || {}).value) || 40) / 100;
+    var pfPct = (parseFloat((document.getElementById("ctcPF") || {}).value) || 12) / 100;
+    var out = document.getElementById("ctcOut");
+    if (!out) return;
+    if (!lpa) { out.innerHTML = '<div class="sub">Pehle CTC daalo (LPA mein)</div>'; return; }
+    var ctc = lpa * 100000;
+    var basic = ctc * basicPct;
+    var erPF = basic * 0.12, grat = basic * 0.0481;
+    var gross = ctc - erPF - grat;
+    var eePF = basic * pfPct;
+    var taxable = Math.max(0, gross - 75000);
+    var tax = 0;
+    var slabs = [[400000, 800000, 0.05], [800000, 1200000, 0.10], [1200000, 1600000, 0.15], [1600000, 2000000, 0.20], [2000000, 2400000, 0.25], [2400000, Infinity, 0.30]];
+    slabs.forEach(function (s2) {
+      if (taxable > s2[0]) tax += (Math.min(taxable, s2[1]) - s2[0]) * s2[2];
+    });
+    if (taxable <= 1200000) tax = 0;
+    else tax = Math.min(tax, taxable - 1200000); /* 87A/156 rebate + marginal relief */
+    if (taxable > 5000000) tax *= 1.10; /* surcharge 10% */
+    tax = Math.round(tax * 1.04); /* 4% cess */
+    var pt = 2400;
+    var annual = gross - eePF - tax - pt;
+    var monthly = annual / 12;
+    function r2(n) { return "&#8377;" + Math.round(n).toLocaleString("en-IN"); }
+    out.innerHTML =
+      '<div class="item"><div class="grow"><div class="d">CTC</div></div><div class="t">' + r2(ctc) + "</div></div>" +
+      '<div class="item"><div class="grow"><div class="d">− Employer PF (12% basic) · Gratuity (4.81%)</div></div><div class="t">' + r2(erPF + grat) + "</div></div>" +
+      '<div class="item"><div class="grow"><div class="d">= Gross salary</div></div><div class="t">' + r2(gross) + "</div></div>" +
+      '<div class="item"><div class="grow"><div class="d">− Employee PF (' + Math.round(pfPct * 100) + "% basic)</div></div><div class=\"t\">" + r2(eePF) + "</div></div>" +
+      '<div class="item"><div class="grow"><div class="d">− Income tax (new regime · on taxable ' + r2(taxable) + ")</div></div><div class=\"t\">" + r2(tax) + "</div></div>" +
+      '<div class="item"><div class="grow"><div class="d">− Professional tax (approx)</div></div><div class="t">' + r2(pt) + "</div></div>" +
+      '<div class="item"><div class="grow"><div class="t">Annual take-home</div></div><div class="t">' + r2(annual) + "</div></div>" +
+      '<div class="item"><div class="grow"><div class="t">Monthly in-hand ≈</div></div><div class="t" style="color:#2E7D5B;font-size:16px">' + r2(monthly) + "</div></div>" +
+      '<div class="sub" style="margin-top:8px">FY 2026-27 new regime: slabs 0-4L nil · 4-8L 5% · 8-12L 10% · 12-16L 15% · 16-20L 20% · 20-24L 25% · 24L+ 30% · std deduction &#8377;75k · &#8377;12L tak zero tax. Assumptions: basic = ' + Math.round(basicPct * 100) + "% of CTC, employer PF 12%, gratuity 4.81%. Bonus/RSU alag se add karo.</div>";
   }
 
   /* ---------- time ---------- */
@@ -700,6 +777,11 @@
     h += '<div class="stat" data-action="fixposts" style="cursor:pointer"><div class="n">' + state.mad.day + '</div><div class="l">Posts · tap=fix</div></div>';
     h += '<div class="stat"><div class="n">L' + (Math.floor(journeyPoints() / 30) + 1) + '</div><div class="l">Level</div></div>';
     h += "</div>";
+    if (!dsaDone(rec) && (sk > 0 || dayFrozen(k))) {
+      h += '<div class="row" style="margin-top:8px">';
+      h += '<button class="btn small ' + (dayFrozen(k) ? "primary" : "ghost") + '" data-action="freeze">' + (dayFrozen(k) ? "😴 Rest day ON — hatane ke liye tap" : "😴 Aaj rest day? Streak freeze lagao") + "</button>";
+      h += '<span class="sub">Freezes used: ' + Object.keys(state.freezes).length + "</span></div>";
+    }
 
     var dl = nextDeadline();
     if (dl && isEligible(dl.r.id)) {
@@ -858,6 +940,26 @@
     var dc = diffCounts();
 
     var h = head("logic. · a2z", "Sheet <span class='accent'>455</span>.", "Tumhari apni sheet — TUF style. Tap problem = done. B/Y/LC/G/C/TUF chips = links.");
+
+    /* Interview Sprint */
+    h += '<div class="card"><div class="card-title"><h2>Interview Sprint</h2><span class="tag">random · timer · self-rate</span></div>';
+    h += '<div class="sub">Ek random problem · 15 min timer · khud rate karo. "Got it" = sheet mein tick + revision auto-schedule.</div>';
+    var sp = state.sprint, spP = sp.cur ? sprintProblem(sp.cur) : null;
+    if (spP) {
+      var lvl = spP.p.d === "H" ? "Hard" : spP.p.d === "M" ? "Medium" : "Easy";
+      h += '<div class="item" style="margin-top:8px"><div class="grow"><div class="m">' + esc(spP.step) + " · " + lvl + "</div>";
+      h += '<div class="t">' + esc(spP.p.t) + "</div></div>";
+      h += '<span class="badge amber" id="sprintClock">15:00</span></div>';
+      h += '<div class="row" style="margin-top:8px">';
+      h += '<button class="btn small primary" data-action="sprintstart">Timer start / pause</button>';
+      h += '<button class="btn small ghost" data-action="sprintreset">Reset</button>';
+      h += '<button class="btn small primary" data-action="sprintrate" data-r="got">Got it ✓</button>';
+      h += '<button class="btn small ghost" data-action="sprintrate" data-r="miss">Missed ✗</button></div>';
+    } else {
+      h += '<div class="row" style="margin-top:8px"><button class="btn small primary" data-action="sprintpick">🎲 Naya sprint problem</button></div>';
+    }
+    h += '<div class="sub" style="margin-top:8px">Sprints: ' + (sp.n || 0) + " · Got: " + (sp.got || 0) + " · Missed: " + (sp.miss || 0) + " · Success rate: " + (sp.n ? Math.round((sp.got / sp.n) * 100) : 0) + "%</div>";
+    h += "</div>";
 
     h += '<div class="hero"><div class="big">' + solved + ' <span class="accent">/ ' + tot + "</span></div>";
     h += '<div class="bar" style="margin-top:12px"><i style="width:' + Math.round((solved / Math.max(1, tot)) * 100) + '%"></i></div>';
@@ -1335,6 +1437,17 @@
     h += '<div class="stat"><div class="n">' + counts.Applied + '</div><div class="l">Applied</div></div>';
     h += '<div class="stat"><div class="n">' + counts.Offer + '</div><div class="l">Offers</div></div></div>';
 
+    /* CTC -> in-hand calculator */
+    h += '<div class="card"><div class="card-title"><h2>CTC → In-hand Calculator</h2><span class="tag">FY 2026-27 · new regime</span></div>';
+    h += '<div class="sub">Offer aaye toh actual salary kitni haath mein aayegi — pehle hi calculate kar lo.</div>';
+    h += '<div class="grid2" style="margin-top:10px">';
+    h += '<div class="field"><label>CTC (LPA)</label><input id="ctcLPA" placeholder="8" inputmode="decimal"></div>';
+    h += '<div class="field"><label>Basic (% of CTC)</label><input id="ctcBasic" placeholder="40" inputmode="decimal"></div>';
+    h += '<div class="field"><label>Employee PF (% of basic)</label><input id="ctcPF" placeholder="12" inputmode="decimal"></div>';
+    h += '<div class="field" style="justify-content:flex-end"><button class="btn primary" data-action="ctccalc">Calculate</button></div></div>';
+    h += '<div id="ctcOut" style="margin-top:8px"><div class="sub">CTC daalo aur Calculate dabao — full breakdown yahan dikhega.</div></div>';
+    h += "</div>";
+
     h += '<details' + (state.apps.length ? "" : " open") + "><summary>Add application</summary><div class='details-body'>";
     h += '<div class="grid2"><div class="field"><label>Company / Program</label><input id="fCompany" placeholder="Microsoft"></div>';
     h += '<div class="field"><label>Role</label><input id="fRole" placeholder="SWE Intern 2028"></div></div>';
@@ -1364,6 +1477,24 @@
   /* ================================================================ HACKATHONS */
   function renderHackathons() {
     var h = head("arena. · events", "Hackathons <span class='accent'>calendar</span>.", "Saal mein 2-3 well-chosen > 10 random. Links ke saath — tap = kholo.");
+
+    /* Live contests (backend se daily auto-update) */
+    h += '<div class="card"><div class="card-title"><h2>Live contests</h2><span class="tag">' + (LIVE_CONTESTS.contests.length ? "auto-updated" : "loading...") + "</span></div>";
+    if (!LIVE_CONTESTS.contests.length) {
+      h += '<div class="sub">Contests backend se load ho rahe hain (Codeforces · LeetCode · CodeChef) — page refresh karke dekho.</div>';
+    } else {
+      LIVE_CONTESTS.contests.slice(0, 8).forEach(function (c) {
+        var secs = c.start - Math.floor(Date.now() / 1000);
+        var live = secs <= 0 && c.dur && secs + c.dur > 0;
+        var w = new Date(c.start * 1000);
+        var whenStr = w.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }) + " · " + w.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+        h += '<div class="item"><div class="grow"><div class="m">' + esc(c.platform) + " · " + esc(whenStr) + (live ? " · LIVE NOW" : " · " + fmtCountdown(secs)) + "</div>";
+        h += '<div class="t">' + esc(c.name) + "</div></div>";
+        h += '<span class="btn small ' + (secs < 3 * 86400 ? "primary" : "ghost") + '" data-action="openlink" data-url="' + esc(c.url) + '">Contest &#8599;</span></div>';
+      });
+    }
+    h += '<div class="sub" style="margin-top:8px">Pro tip: contest se 2-3 din pehle template practice karo (sliding window, binary search, graph BFS/DFS). Contest ke baad HAR question upsolve karo — real learning wahin hai.</div>';
+    h += "</div>";
 
     DATA.hackathons.forEach(function (hk) {
       h += '<div class="item"><div class="grow"><div class="m">' + esc(hk.when) + "</div>";
@@ -2915,6 +3046,61 @@
           toast("Fail: " + (res.j.error || res.s) + " — setup steps check karo");
         }
       }).catch(function (e) { toast("Network error: " + (e && e.message ? e.message : "try again")); });
+    } else if (a === "freeze") {
+      var fk = todayKey();
+      if (state.freezes[fk]) delete state.freezes[fk];
+      else state.freezes[fk] = true;
+      save(); renderHome();
+      toast(state.freezes[fk] ? "Rest day ON — streak safe 😴 (healthy breaks research-backed hain)" : "Freeze hataya");
+    } else if (a === "sprintpick") {
+      var pick = sprintPick();
+      if (!pick) { toast("Saare problems solve ho gaye — kya baat hai! 🎉"); return; }
+      state.sprint.cur = pick.id;
+      sprintSecs = 15 * 60;
+      if (sprintTick) { clearInterval(sprintTick); sprintTick = null; }
+      save(); renderSheet();
+    } else if (a === "sprintstart") {
+      if (sprintTick) { clearInterval(sprintTick); sprintTick = null; toast("Timer paused"); return; }
+      if (!sprintSecs) sprintSecs = 15 * 60;
+      sprintTick = setInterval(function () {
+        sprintSecs--;
+        var c2 = document.getElementById("sprintClock");
+        if (c2) c2.textContent = ("0" + Math.floor(Math.max(0, sprintSecs) / 60)).slice(-2) + ":" + ("0" + (Math.max(0, sprintSecs) % 60)).slice(-2);
+        if (sprintSecs <= 0) {
+          clearInterval(sprintTick); sprintTick = null;
+          var c4 = document.getElementById("sprintClock");
+          if (c4) c4.textContent = "TIME OVER";
+          toast("Time over! Ab rate karo — Got it ya Missed.");
+        }
+      }, 1000);
+    } else if (a === "sprintreset") {
+      if (sprintTick) { clearInterval(sprintTick); sprintTick = null; }
+      sprintSecs = 15 * 60;
+      var c3 = document.getElementById("sprintClock");
+      if (c3) c3.textContent = "15:00";
+    } else if (a === "sprintrate") {
+      var r5 = t.getAttribute("data-r"), cid = state.sprint.cur;
+      state.sprint.n = (state.sprint.n || 0) + 1;
+      if (r5 === "got") {
+        state.sprint.got = (state.sprint.got || 0) + 1;
+        if (cid) {
+          state.dsa.probs[cid] = true;
+          if (!state.dsa.solvedDate) state.dsa.solvedDate = {};
+          state.dsa.solvedDate[cid] = todayKey();
+          var spInf = sprintProblem(cid);
+          scheduleRev("p:" + cid, "Problem: " + ((spInf && spInf.p) ? spInf.p.t : cid));
+        }
+        toast("Shabaash! Sheet mein tick + revision scheduled ✓");
+      } else {
+        state.sprint.miss = (state.sprint.miss || 0) + 1;
+        toast("Koi nahi — kal phir try karna. Pattern dobara dekho.");
+      }
+      state.sprint.cur = null;
+      if (sprintTick) { clearInterval(sprintTick); sprintTick = null; }
+      sprintSecs = 0;
+      save(); renderSheet();
+    } else if (a === "ctccalc") {
+      ctcCalc();
     } else if (a === "export") {
       var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       var url = URL.createObjectURL(blob), link = document.createElement("a");
@@ -3026,6 +3212,12 @@
         }
       });
       if (changed) { save(); route(); }
+    }).catch(function () {});
+    fetch("contests.json?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).then(function (cj) {
+      if (cj && cj.contests) {
+        LIVE_CONTESTS = cj;
+        if ((location.hash || "").indexOf("hackathons") >= 0) renderHackathons();
+      }
     }).catch(function () {});
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js").catch(function () {});
