@@ -134,6 +134,7 @@
   if (!state.flash) state.flash = { deck: "all", queue: [], pos: 0, flipped: false };
   if (!state.exams) state.exams = [];
   if (!state.sprint) state.sprint = { cur: null, n: 0, got: 0, miss: 0 };
+  if (state.dsa.dailyTarget === undefined) state.dsa.dailyTarget = 0;
   if (!state.li.templates || !state.li.templates.length) state.li.templates = [{ id: "daily", name: "Daily LOOP.", body: LI_TPL_DEFAULT }];
   if (!state.li.setup) state.li.setup = {};
   if (!state.li.posts) state.li.posts = [];
@@ -156,8 +157,9 @@
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
   function dayRec(k) {
-    if (!state.daily[k]) state.daily[k] = { tasks: [false, false, false], auto: {}, win: "", probs: 0 };
+    if (!state.daily[k]) state.daily[k] = { tasks: [false, false, false], auto: {}, win: "", probs: 0, custom: [] };
     if (!state.daily[k].auto) state.daily[k].auto = {};
+    if (!state.daily[k].custom) state.daily[k].custom = [];
     return state.daily[k];
   }
   function dsaDone(r) { return !!((r && r.auto && r.auto.dsa) || (r && r.tasks && r.tasks[0])); }
@@ -981,6 +983,108 @@
   }
 
   /* ================================================================ HOME */
+  var expTask = "";
+  function nextProblems(n) {
+    var out = [], cur = currentStepInfo().step.step;
+    var rest = [];
+    SHEET.forEach(function (s) {
+      s.subs.forEach(function (sub) {
+        sub.problems.forEach(function (p) {
+          if (state.dsa.probs[p.id]) return;
+          var item = { p: p, step: s.step, sname: s.title };
+          if (s.step === cur) out.push(item); else rest.push(item);
+        });
+      });
+    });
+    return out.concat(rest).slice(0, Math.max(1, n));
+  }
+  function dsaDaily() {
+    var k = todayKey();
+    if (!state.dsaAssign) state.dsaAssign = { last: "", queue: [] };
+    if (state.dsaAssign.last !== k) state.dsaAssign = { last: k, queue: [] };
+    var mg = milestoneGoal();
+    var want = parseInt(state.dsa.dailyTarget, 10) || (mg ? mg.perDay : 0) || 2;
+    var have = {};
+    state.dsaAssign.queue.forEach(function (q) { have[q.id] = true; });
+    if (state.dsaAssign.queue.length < want) {
+      var cur = currentStepInfo().step.step, rest = [], pool = [];
+      SHEET.forEach(function (s) {
+        s.subs.forEach(function (sub) {
+          sub.problems.forEach(function (p) {
+            if (have[p.id]) return;
+            var item = { id: p.id, p: p, step: s.step, sname: s.title };
+            if (state.dsa.probs[p.id]) return;
+            if (s.step === cur) pool.push(item); else rest.push(item);
+          });
+        });
+      });
+      pool = pool.concat(rest);
+      var n = 0;
+      while (state.dsaAssign.queue.length < want && n < pool.length) {
+        state.dsaAssign.queue.push(pool[n]);
+        have[pool[n].id] = true;
+        n++;
+      }
+    }
+    return state.dsaAssign.queue;
+  }
+  function milestoneGoal() {
+    var tot = totalSolved(), MONN = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
+    var best = null;
+    (DATA.milestones || []).forEach(function (m) {
+      if (best || (m.dsa || 0) <= tot) return;
+      var parts = String(m.when || "").split(" ");
+      var dt = new Date(+parts[2], MONN[parts[1]] !== undefined ? MONN[parts[1]] : 0, +parts[0] || 28);
+      if (isNaN(dt.getTime())) return;
+      var daysLeft = Math.max(1, Math.ceil((dt.getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000));
+      if (daysLeft > 400) return;
+      best = { target: m.dsa, when: m.when, date: dt, daysLeft: daysLeft, remaining: Math.max(0, m.dsa - tot), perDay: Math.ceil(Math.max(0, m.dsa - tot) / daysLeft) };
+    });
+    return best;
+  }
+  function navAlerts() {
+    var a = {};
+    var revs = dueRevisions();
+    var g = milestoneGoal();
+    if (new Date().getDay() === 0) a.review = "Sunday review due";
+    if (revs.length) a.review = (a.review ? a.review + " · " : "") + revs.length + " revisions due";
+    var dl = nextDeadline();
+    if (dl && dl.days <= 3 && isEligible(dl.r.id)) a.apply = "deadline in " + dl.days + " din";
+    var liveN = activeReminders().filter(function (r) { return isEligible(r.id) && !state.doneRem[r.id] && state.liveRem[r.id] !== false; }).length;
+    if (liveN) a.apply = (a.apply ? a.apply + " · " : "") + liveN + " opportunities";
+    (state.exams || []).forEach(function (ex) {
+      var dd = examDays(ex.date);
+      if (!ex.done && dd >= 0 && dd <= 3) a.roadmap = "EXAM in " + dd + " din!";
+    });
+    if (g && g.perDay > 0 && g.daysLeft <= 30) a.sheet = "aaj " + g.perDay + " problems chahiye";
+    (aiDaily() || []).forEach(function (q) { if (q.date !== todayKey()) { a.aipath = "pending topics"; return; } });
+    (buildDaily() || []).forEach(function (q) { if (q.date !== todayKey()) { a.projects = "build task pending"; return; } });
+    return a;
+  }
+  function buildHow(task) {
+    var HOW = {
+      "GitHub repo + Vercel pe hello page deploy": "Kya karna hai: (1) github.com pe naya repo banao — naam 'a2z-tracker' (2) ek index.html file banao: sirf &lt;h1&gt;My A2Z Tracker&lt;/h1&gt; (3) Vercel.com → Add New → Project → ye repo import → Deploy (4) Live URL copy karo → repo ke About mein paste. DONE jab: browser mein URL kholo aur heading dikhe. ⏱ 30 min.",
+      "HTML/CSS skeleton: header, steps grid, footer (dark theme)": "⚠️ CONFUSION CLEAR: ye task tumhara APNA tracker banaana hai — INFINYX app ko samajhna NAHI hai! Ye alag portfolio project hai (repo: a2z-tracker). Kya karna hai: (1) index.html: header (title + 1-line tagline), beech mein 18 khali step cards ka grid, footer (2) style.css: dark background, light cards (3) phone mein kholo — teeno sections dikhne chahiye. ⏱ 45 min.",
+      "Data model: 18 steps + problem counts (JSON file)": "Kya karna hai: (1) data.js banao — 18 objects: {step: 1, name: 'Learn the basics', total: 31} (Striver A2Z ke steps) (2) app.js mein se console.log(data) karo (3) DevTools (F12) → Console mein 18 objects dikhne chahiye. DONE jab: console mein data dikhe. ⏱ 30 min.",
+      "Step cards with progress bars (done/total per step)": "Kya karna hai: (1) app.js: data se cards RENDER karo (2) har card mein progress bar: done ÷ total (3) done count localStorage se padho. DONE jab: refresh ke baad bars dikhein. ⏱ 45 min.",
+      "Add-problem form + localStorage save": "Kya karna hai: (1) input box + 'Add' button (2) click pe done count +1 aur localStorage.setItem(...) (3) page refresh karo — count wahi rehna chahiye. DONE jab: refresh ke baad count same rahe. ⏱ 30 min.",
+      "Overall progress hero + weekly streak counter": "Kya karna hai: (1) upar hero: total done / 455 + big % (2) streak: aaj tick kiya toh +1, miss toh reset — localStorage mein lastDate store karo. DONE jab: kal kholke streak badhe/reset ho. ⏱ 45 min.",
+      "Mobile responsive + filters (all/unsolved/solved)": "Kya karna hai: (1) CSS media query: screen &lt; 600px pe grid 1 column (2) 3 filter buttons: All / Unsolved / Solved. DONE jab: phone mein sahi dikhe + filters chalein. ⏱ 45 min.",
+      "README with screenshots + live link": "Kya karna hai: (1) README.md: project kya hai, live link, 2 screenshots (2) screenshot lo (Win+Shift+S) → repo mein drag. DONE jab: repo page pe README sahi dikhe. ⏱ 20 min.",
+      "'Share progress' card (copy text for LinkedIn)": "Kya karna hai: (1) ek 'Share' button — click pe summary text copy (2) text: progress % + streak + link. DONE jab: copy karke paste kar sako. ⏱ 20 min.",
+      "FORGE. post: 'I built my own DSA tracker'": "Kya karna hai: INFINYX app → Content → LinkedIn Post Studio → naya format ya ye line add karo: 'I built my own DSA tracker from scratch! 🔗 link'. Ek click mein post. DONE jab: LinkedIn pe live ho. ⏱ 15 min."
+    };
+    if (HOW[task]) return HOW[task];
+    return "Is task ka chhota plan: (1) 1 line mein likho ki exact output kya dikhega (2) 25 min ka timer lagao aur shuru karo (3) VISUALLY check kiye bina done mat marko (4) atak gaye toh task ke exact words YouTube pe search karo — 90% baar koi chhota tutorial mil jaata hai. ⏱ 30-45 min.";
+  }
+  function topicGuide(topic, where) {
+    var t = (topic || "").toLowerCase();
+    if (t.indexOf("linux") >= 0 || t.indexOf("terminal") >= 0) return "45-min plan: (1) 15 min — Linux kyun: open source, servers, dev tools sab isi pe (2) 15 min — terminal kholo (Mac: Terminal, Windows: WSL ya Git Bash) aur ye commands chalao: ls, cd, mkdir, rm, pwd, touch, cat, grep, | (pipe) (3) 10 min — chmod + file permissions samjho (4) 5 min — ek line likho: 'terminal = computer se text mein baat karna'. DONE jab: ye commands bina dekhe chalao. Resource: 'Linux for Beginners' (YouTube, any 1-hour video).";
+    if (t.indexOf("vs code") >= 0 || t.indexOf("vscode") >= 0) return "45-min plan: (1) 10 min — VS Code install karo + extensions: C/C++, Python (2) 20 min — ye shortcuts yaad karo: Ctrl+P (file), Ctrl+D (next select), Ctrl+/ (comment), F5 (debug), Ctrl+` (terminal) (3) 15 min — debugger: breakpoint lagao, F5 dabao, step over (F10) — variable values dekho. DONE jab: ek program pe breakpoint + step-through khud kar lo.";
+    if (t.indexOf("git") >= 0) return "45-min plan: (1) 15 min — git kya hai: version control = undo ka time machine (2) 20 min — ye flow chalao: git init → add → commit → (GitHub pe repo banao) → push (3) 10 min — git status / git log padhna seekho. DONE jab: khud ka repo GitHub pe push kar do. Commands: git init, git add ., git commit -m 'msg', git remote add origin URL, git push -u origin main.";
+    return "45-min plan: (1) 15 min — ye topic KYA hai: ek achhi article/video dekho (2) 15 min — ek chhota example KHUD run/write karo (copy nahi, type karo) (3) 10 min — 2 interview questions practice: 'ye kya hai?' + 'kab use karte ho?' (4) 5 min — 1-para notes yahin likho (neeche notes box hai). DONE jab: bina notes ke 2 line mein samjha sako. Stage ke resources neeche links mein hain.";
+  }
+
   function buildDaily() {
     var k = todayKey();
     if (!state.buildAssign) state.buildAssign = { last: "", queue: [] };
@@ -1084,6 +1188,17 @@
       h += '<button class="btn small ' + (dayFrozen(k) ? "primary" : "ghost") + '" data-action="freeze">' + (dayFrozen(k) ? "😴 Rest day ON — hatane ke liye tap" : "😴 Aaj rest day? Streak freeze lagao") + "</button>";
       h += '<span class="sub">Freezes used: ' + Object.keys(state.freezes).length + "</span></div>";
     }
+    var navA = navAlerts();
+    if (Object.keys(navA).length) {
+      var focusMap = { review: "#/review", apply: "#/apply", roadmap: "#/roadmap", sheet: "#/sheet", aipath: "#/aipath", projects: "#/projects", home: "#/home" };
+      var firstKey = Object.keys(navA)[0];
+      h += '<div class="card tight deadline"><div class="row" style="justify-content:space-between"><div class="grow">';
+      h += '<div class="m">AAJ KA FOCUS &#183; ye karna hai</div>';
+      Object.keys(navA).forEach(function (kk) {
+        h += '<div class="t" style="color:#B34A4A;font-size:13px">● ' + esc(navA[kk]) + "</div>";
+      });
+      h += '</div><a class="btn small primary" href="' + (focusMap[firstKey] || "#/home") + '">Kholo &#8599;</a></div></div>';
+    }
 
     var dl = nextDeadline();
     if (dl && isEligible(dl.r.id)) {
@@ -1127,11 +1242,12 @@
     });
     var bQueue = buildDaily();
     var aiQ = aiDaily();
-    var totalN = 3 + bQueue.length + aiQ.length + confirmed.length + needsCheck.length, doneN = 0;
-    ["dsa", "career", "mad"].forEach(function (key) { if (rec.auto[key]) doneN++; });
-    var ci = currentStepInfo();
+    var dsaQ = dsaDaily();
     var isSunday = new Date().getDay() === 0;
-    totalN += isSunday ? 1 : 0;
+    var totalN = dsaQ.length + bQueue.length + aiQ.length + confirmed.length + needsCheck.length + (rec.custom || []).length + 2 + (isSunday ? 1 : 0), doneN = 0;
+    ["career", "mad"].forEach(function (key) { if (rec.auto[key]) doneN++; });
+    dsaQ.forEach(function (q) { if (state.dsa.probs[q.id]) doneN++; });
+    (rec.custom || []).forEach(function (ct) { if (ct.done) doneN++; });
 
     /* BUILD — daily rotating tasks with carry-over (buildDaily se) */
 
@@ -1154,29 +1270,61 @@
     h += "</div>";
 
     h += '<div class="card"><div class="card-title"><h2>Aaj ke tasks</h2><span class="tag">' + doneN + "/" + totalN + " done</span></div>";
-    h += '<div class="bar green"><i style="width:' + Math.round((doneN / totalN) * 100) + '%"></i></div>';
-    h += taskRow(rec, "dsa", "LOOP.", "Step " + ci.step.step + ": " + ci.step.name + " — " + ci.remaining + " problems baaki", "2-3 aaj · target " + (state.week.snap.target || "-") + " is hafte", null);
+    h += '<div class="bar green"><i style="width:' + Math.round((doneN / Math.max(1, totalN)) * 100) + '%"></i></div>';
+    var mg = milestoneGoal();
+    if (mg) {
+      h += '<div class="m" style="margin:8px 0 4px">🎯 MILESTONE: ' + mg.target + " problems by " + esc(mg.when) + " — " + mg.remaining + " bache · " + mg.daysLeft + " din → <b>aaj " + mg.perDay + " chahiye</b> (miss kiya toh kal auto-recalc ho kar zyada aayega)</div>";
+    }
+    h += '<div class="tgroup">LOOP. · aaj ke problems — tick = SHEET mein bhi tick ho jaata hai</div>';
+    dsaQ.forEach(function (tp) {
+      var on2 = !!state.dsa.probs[tp.id];
+      h += '<div class="task' + (on2 ? " done" : "") + '" data-action="probcheck" data-id="' + esc(tp.id) + '">';
+      h += '<div class="box">' + (on2 ? "&#10003;" : "") + "</div>";
+      h += '<div class="txt"><b class="tagline">PROBLEM · STEP ' + tp.step + "</b>" + esc(tp.p.t) + "<small>" + esc(tp.sname) + (tp.p.d ? " · " + esc(tp.p.d) : "") + "</small></div></div>";
+    });
+    h += '<div class="row" style="margin-top:8px"><div class="field" style="flex:1"><label>Aaj kitni problems solve karni hain? (badal sakti ho)</label>';
+    h += '<input data-path="dsa.dailyTarget" value="' + esc(state.dsa.dailyTarget || (mg ? mg.perDay : 2)) + '" placeholder="' + (mg ? mg.perDay : 2) + ' (auto — milestone se)" inputmode="numeric"></div></div>';
     if (aiQ.length) {
       h += '<div class="tgroup">AI PATH · daily topics — missed add up hote hain</div>';
       aiQ.forEach(function (q) {
         var carried2 = q.date !== todayKey();
-        h += '<div class="task" data-action="aitick" data-key="' + esc(q.key) + '">';
+        var exk2 = "exp-ai-" + q.key;
+        h += '<div class="task' + (carried2 ? " pending" : "") + '" data-action="aitick" data-key="' + esc(q.key) + '">';
         h += '<div class="box"></div>';
-        h += '<div class="txt"><b class="tagline">AI PATH' + (carried2 ? " · PENDING" : " · AAJ KA") + "</b>" + esc(q.topic) + "<small>" + esc(q.where) + "</small></div>";
+        h += '<div class="txt"><b class="tagline">AI PATH' + (carried2 ? " · PENDING (carried)" : " · AAJ KA") + "</b>" + esc(q.topic) + "<small>" + esc(q.where) + "</small></div>";
+        h += '<span class="btn small ghost" data-action="taskexp" data-key="' + exk2 + '">' + (expTask === exk2 ? "Band karo ▲" : "Kaise? ▼") + "</span>";
         h += "</div>";
+        if (expTask === exk2) {
+          h += '<div class="taskexp">' + esc(topicGuide(q.topic, q.where)) + '<br><b>✓ tick = AI PATH page mein bhi auto-tick + revision schedule ho jaata hai.</b></div>';
+        }
       });
     }
-    h += '<div class="tgroup">FORGE · daily build — missed tasks add up hoke aate hain</div>';
+    h += '<div class="tgroup">FORGE · daily build — ye tumhara APNA portfolio project hai (INFINYX app alag cheez hai!)</div>';
     if (!bQueue.length) {
       h += '<div class="item"><div class="grow"><div class="d">Aaj ke build tasks khatam — Projects tab mein pipeline dekho!</div></div></div>';
     }
     bQueue.forEach(function (q) {
       var carried = q.date !== todayKey();
-      h += '<div class="task" data-action="buildtask" data-key="' + esc(q.key) + '">';
+      var exk3 = "exp-b-" + q.key;
+      h += '<div class="task' + (carried ? " pending" : "") + '" data-action="buildtask" data-key="' + esc(q.key) + '">';
       h += '<div class="box"></div>';
-      h += '<div class="txt"><b class="tagline">FORGE. · ' + (carried ? "PENDING (carry-over)" : "AAJ KA TASK") + "</b>" + esc(q.task) + "<small>" + esc(q.name) + "</small></div>";
+      h += '<div class="txt"><b class="tagline">FORGE. · ' + (carried ? "PENDING (carried)" : "AAJ KA TASK") + "</b>" + esc(q.task) + "<small>" + esc(q.name) + "</small></div>";
+      h += '<span class="btn small ghost" data-action="taskexp" data-key="' + exk3 + '">' + (expTask === exk3 ? "Band karo ▲" : "Kaise? ▼") + "</span>";
       h += "</div>";
+      if (expTask === exk3) {
+        h += '<div class="taskexp">' + buildHow(q.task) + "</div>";
+      }
     });
+    h += '<div class="tgroup">CUSTOM · apne tasks add karo</div>';
+    (rec.custom || []).forEach(function (ct, ci2) {
+      h += '<div class="task' + (ct.done ? " done" : "") + '" data-action="ctask" data-i="' + ci2 + '">';
+      h += '<div class="box">' + (ct.done ? "&#10003;" : "") + "</div>";
+      h += '<div class="txt"><b class="tagline">MY TASK</b>' + esc(ct.text) + "</div>";
+      h += '<span class="btn small ghost" data-action="deltask" data-i="' + ci2 + '">&#10005;</span></div>';
+    });
+    h += '<div class="row" style="margin-top:8px">';
+    h += '<input id="newTask" class="lita" style="flex:1" placeholder="Naya task... (jaise: resume update karna)">';
+    h += '<button class="btn small primary" data-action="addtask">+ Add task</button></div>';
     h += taskRow(rec, "career", "CAREER.", cText, cSub, null);
     if (isSunday) {
       h += taskRow(rec, "sunday", "SUNDAY BATCH", "GitHub weekly push + Review tab + INFINYX content plan", "1 ghanta · sirf Sunday ko dikhta hai", null);
@@ -3057,21 +3205,24 @@
   function renderSideNav(activeKey) {
     var el = document.getElementById("sideNav");
     if (!el) return;
+    var alerts = navAlerts();
+    var dot = function (key) { return alerts[key] ? '<span class="nav-dot" title="' + esc(alerts[key]) + '"></span>' : ""; };
     var h = "";
     NAV_TREE.forEach(function (item, gi) {
       if (item.group) { h += '<div class="side-group">' + esc(item.group) + "</div>"; return; }
       if (!item.children) {
-        h += '<a class="side-item' + (activeKey === item.key ? " active" : "") + '" href="' + item.href + '"><i>' + item.icon + "</i>" + esc(item.label) + "</a>";
+        h += '<a class="side-item' + (activeKey === item.key ? " active" : "") + '" href="' + item.href + '"><i>' + item.icon + "</i>" + esc(item.label) + dot(item.key) + "</a>";
         return;
       }
       var hasActive = item.children.some(function (c) { return c.key === activeKey; });
+      var childDot = item.children.some(function (c) { return alerts[c.key]; });
       var open = navOpen[gi] === undefined ? hasActive : navOpen[gi];
       h += '<div class="side-parent' + (hasActive ? " active-parent" : "") + '" data-action="navtoggle" data-g="' + gi + '">';
-      h += "<i>" + item.icon + "</i>" + esc(item.label) + '<span class="chev2">' + (open ? "&#9652;" : "&#9662;") + "</span></div>";
+      h += "<i>" + item.icon + "</i>" + esc(item.label) + (childDot ? '<span class="nav-dot"></span>' : "") + '<span class="chev2">' + (open ? "&#9652;" : "&#9662;") + "</span></div>";
       if (open) {
         h += '<div class="side-children">';
         item.children.forEach(function (c) {
-          h += '<a class="side-item child' + (activeKey === c.key ? " active" : "") + '" href="' + c.href + '">' + esc(c.label) + "</a>";
+          h += '<a class="side-item child' + (activeKey === c.key ? " active" : "") + '" href="' + c.href + '">' + esc(c.label) + dot(c.key) + "</a>";
         });
         h += "</div>";
       }
@@ -3175,6 +3326,25 @@
       state.checks.build[bk] = true;
       if (state.buildAssign) state.buildAssign.queue = state.buildAssign.queue.filter(function (q) { return q.key !== bk; });
       save(); route(); toast("Build task done! Kal naya chhota task aa jaayega.");
+    } else if (a === "addtask") {
+      var ntk = ((document.getElementById("newTask") || {}).value) || "";
+      ntk = ntk.trim();
+      if (!ntk) { toast("Pehle task likho"); return; }
+      rec = dayRec(k); rec.custom.push({ text: ntk, done: false });
+      save(); renderHome(); toast("Task added ✓");
+    } else if (a === "ctask") {
+      rec = dayRec(k);
+      var cix = +t.getAttribute("data-i");
+      if (rec.custom[cix]) rec.custom[cix].done = !rec.custom[cix].done;
+      save(); renderHome();
+    } else if (a === "deltask") {
+      rec = dayRec(k);
+      rec.custom.splice(+t.getAttribute("data-i"), 1);
+      save(); renderHome();
+    } else if (a === "taskexp") {
+      var exk = t.getAttribute("data-key");
+      expTask = (expTask === exk) ? "" : exk;
+      renderHome();
     } else if (a === "fixstreak") {
       var nS = prompt("Ab tak kitne din ki streak chal rahi hai? (jitne din post/kaam kiya)", "12");
       if (nS !== null && !isNaN(+nS) && +nS > 0) {
