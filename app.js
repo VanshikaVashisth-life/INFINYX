@@ -29,6 +29,53 @@
 
   /* ---------- state ---------- */
   var LI_TPL_DEFAULT = "Day {day} 🚀 — {date}\n\nAaj ka grind:\n{problems}\n\n✅ Solved today: {count} | Total: {total}\n🔥 Streak: {streak} din | 📚 Focus: {step}\n\n{hashtags}";
+  var FLASH = [
+    ["OS", "Deadlock kya hai? Conditions?", "Jab processes ek-doosre ka resource wait karein bina aage badhe. 4 conditions: Mutual exclusion, Hold & wait, No preemption, Circular wait. Prevention: koi bhi condition tod do (jaise resource ordering se circular wait)."],
+    ["OS", "Semaphore vs mutex?", "Mutex = sirf lock/unlock, owner hota hai, binary. Semaphore = counter (counting bhi hota hai), koi owner nahi — signalling ke liye. Mutex = mutual exclusion, semaphore = synchronisation + resource counting."],
+    ["OS", "Process vs thread?", "Process = alag address space, heavy. Thread = same process ke andar shared memory, light. Thread switch fast, process switch mehenga (TLB/cache flush). Ek thread crash → process crash; ek process crash → doosre safe."],
+    ["OS", "Paging vs segmentation?", "Paging: fixed-size pages, physical memory ke fragments (frames) — external fragmentation nahi, internal ho sakti. Segmentation: variable-size logical units (code/data/stack) — external fragmentation. Modern OS: paged segmentation."],
+    ["OS", "Virtual memory + thrashing?", "Virtual memory: process ko lagta hai poora address space hai, actually pages disk (swap) pe rehte hain. Thrashing: pages baar-baar swap hote hain, CPU utilisation gir jaata hai — kyunki working set RAM mein fit nahi. Fix: working set model, fewer processes."],
+    ["OS", "Context switch kya hota hai, cost?", "Ek process ka state (PCB) save karna + doosre ka load. Cost: direct (save/restore time) + indirect (TLB/cache flush → memory access slow). Isliye threads ka switch sasta."],
+    ["OS", "CPU scheduling algorithms?", "FCFS (convoy), SJF (optimal average, par pata nahi), SRTF (preemptive SJF), Round Robin (time quantum — response time best), Priority (starvation → aging), Multilevel feedback queue (real OS wala)."],
+    ["OS", "Belady's anomaly?", "FIFO page replacement mein pages badhane par page faults BADH sakte hain. LRU/stack algorithms mein nahi hota. Isliye FIFO practical mein bekar."],
+    ["DBMS", "ACID?", "Atomicity (all-or-nothing), Consistency (constraints valid), Isolation (concurrent transactions interfere na karein), Durability (commit = crash ke baad bhi safe). Inhe enforce karta hai: WAL + locking + buffer manager."],
+    ["DBMS", "Normalization — 1NF, 2NF, 3NF, BCNF?", "1NF: atomic values, no repeating groups. 2NF: 1NF + no partial dependency (composite key ke hisse pe). 3NF: 2NF + no transitive dependency (non-key → non-key nahi). BCNF: har determinant candidate key ho. Practical: 3NF tak karo, read-heavy mein denormalize."],
+    ["DBMS", "Indexing kya hai, B+ tree kyun?", "Index = sorted structure se lookup fast (O(log n)). B+ tree: balanced, disk-friendly (blocks/leaf nodes linked), range queries fast. Clustered index = data isi order mein (1 per table), non-clustered = alag pointer structure (multiple)."],
+    ["DBMS", "Transaction isolation levels + anomalies?", "Read Uncommitted → dirty read. Read Committed → non-repeatable read. Repeatable Read → phantom. Serializable → sab safe, slow. Anomalies: dirty (uncommitted padh liya), non-repeatable (do baar alag value), phantom (row set badla)."],
+    ["DBMS", "SQL vs NoSQL?", "SQL: structured, ACID, joins, schema fixed — banking, transactions. NoSQL: flexible schema, horizontal scale — document (Mongo), key-value (Redis), column (Cassandra), graph (Neo4j). CAP theorem: consistency vs availability tradeoff."],
+    ["DBMS", "Clustered vs non-clustered index?", "Clustered = table ka data isi index ki order mein store hota hai — sirf EK per table (usually PK). Non-clustered = alag structure mein keys + pointer — multiple allowed. Clustered range scan fast; non-clustered mein lookup extra step."],
+    ["DBMS", "JOIN types?", "INNER (match dono), LEFT (left sab + right match), RIGHT, FULL OUTER (dono sab), CROSS (cartesian), SELF (table khud se). Interview trap: LEFT JOIN ke baad WHERE vs ON ka farq — WHERE left rows bhi filter kar sakta hai."],
+    ["DBMS", "WAL (Write-Ahead Logging)?", "Commit se PEHLE log disk pe likhna padta hai (redo/undo ke liye). Crash ke baad log se recovery: committed-but-not-written → redo; uncommitted → undo. Durability isi se aati hai."],
+    ["CN", "OSI vs TCP/IP model?", "OSI 7 layers: Physical, Data Link, Network, Transport, Session, Presentation, Application. TCP/IP 4: Link, Internet, Transport, Application. OSI = theoretical reference, TCP/IP = jo actually chalta hai."],
+    ["CN", "TCP vs UDP?", "TCP: connection-oriented, reliable, ordered, flow + congestion control, 3-way handshake — web, email, files. UDP: connectionless, fast, no guarantee — video calls, gaming, DNS. QUIC = UDP pe TCP jaisi reliability."],
+    ["CN", "3-way handshake kyun zaroori?", "SYN → SYN-ACK → ACK: dono sides sequence numbers exchange karein + connection agree ho. 2-way mein purane duplicate packets se ghost connections ban sakti hain. Teardown: 4-way (FIN/ACK dono taraf)."],
+    ["CN", "DNS resolution kaise hoti hai?", "Browser cache → OS cache → recursive resolver → root server → TLD (.com) → authoritative nameserver → IP milta hai. Phir TCP connect (port 80/443). TTL control karta hai caching."],
+    ["CN", "HTTP vs HTTPS?", "HTTPS = HTTP + TLS. TLS: certificate se server verify (public/private key), phir symmetric session key negotiate (handshake) — data encrypted. HTTP = plaintext. Port 80 vs 443."],
+    ["CN", "Browser mein URL type kiya — kya hota hai? (classic!)", "DNS lookup → TCP handshake → TLS handshake (HTTPS) → HTTP request → server process → response (HTML) → browser parse → CSS/JS/images ke liye aur requests → render tree → layout → paint. Interview mein steps bolna, depth mat ghuso."],
+    ["CN", "Congestion control basics?", "TCP ka goal: network overload se bachao. Slow start (exponential growth) → congestion avoidance (linear) → loss pe multiplicative decrease. Tahoe/Reno/NewReno/CUBIC variants. Flow control (receiver) vs congestion control (network) alag cheez."],
+    ["OOP", "OOP ke 4 pillars?", "Abstraction (sirf essential dikhao), Encapsulation (data + methods + hiding), Inheritance (reuse), Polymorphism (ek interface, many forms — compile-time overloading, runtime overriding)."],
+    ["OOP", "Abstraction vs encapsulation?", "Abstraction = WHAT dikhana (design level, interface). Encapsulation = Kaise chhupana (implementation level, private + getters). Abstract class/interface = abstraction tool; private fields = encapsulation tool."],
+    ["OOP", "Overloading vs overriding?", "Overloading: same method name, alag parameters — compile time (static). Overriding: child parent ka method redefine karta hai — runtime (dynamic dispatch, vtable). Overriding mein access modifier zyada restrictive nahi ho sakta."],
+    ["OOP", "Diamond problem?", "Do parent classes ek hi grandparent se inherit, child dono se inherit → ambiguity (do copies). C++ mein virtual inheritance se solve (ek shared base). Java mein multiple class inheritance allowed hi nahi — interfaces se solve."],
+    ["OOP", "SOLID principles?", "Single responsibility (ek class, ek kaam), Open-closed (extend open, modify closed), Liskov substitution (child parent ki jagah chale), Interface segregation (chhote focused interfaces), Dependency inversion (abstractions pe depend karo, concretions pe nahi)."],
+    ["ML", "Bias-variance tradeoff?", "Bias = underfitting (model simple, assumptions strong). Variance = overfitting (noise bhi learn). Total error = bias² + variance + irreducible noise. Sweet spot beech mein — regularization, cross-validation se dhundo."],
+    ["ML", "Overfitting ke fixes?", "More data, regularization (L1/L2), dropout, early stopping, cross-validation, simpler model, data augmentation, pruning (trees), ensemble (bagging reduces variance)."],
+    ["ML", "L1 vs L2 regularization?", "L1 (Lasso): |w| add karta hai — sparse weights, feature selection hota hai. L2 (Ridge): w² add — weights chhote but zero nahi. Elastic Net = dono. Intuition: L1 ke diamond constraint se corners pe zero weights."],
+    ["ML", "Gradient descent variants?", "Batch (poora data, stable slow), Stochastic (ek sample, noisy fast), Mini-batch (practical). Speedups: Momentum, RMSProp, Adam (momentum + adaptive LR — default choice). Learning rate sabse important hyperparameter."],
+    ["ML", "Precision vs recall vs F1?", "Precision = TP/(TP+FP) — kitne predicted positive sahi. Recall = TP/(TP+FN) — kitne actual positive pakde. F1 = harmonic mean. Imbalanced data mein accuracy bekar — F1/PR-AUC use karo. Spam mein precision important (galat na jaaye), cancer mein recall (miss na ho)."],
+    ["ML", "K-fold cross validation kyun?", "Data ko K parts, har baar ek test aur baaki train — K results ka average. Variance kam, data efficient. K=5 ya 10 standard. Time series mein NAIVE nahi — time-based split (past train, future test)."],
+    ["ML", "Random Forest vs XGBoost?", "RF: parallel bagging of deep trees — variance reduce, overfitting kam. XGBoost: sequential boosting (errors pe focus) + regularization + shrinkage — usually zyada accurate, par tuning zyada. Tabular data pe boosting king."],
+    ["ML", "CNN vs RNN vs Transformer — kab kya?", "CNN: images/spatial (local patterns, translation invariance). RNN/LSTM: sequences (par long dependencies weak, slow). Transformer: attention se long-range parallel — NLP + ab vision (ViT) bhi. Time series mein bhi transformer aa rahe."],
+    ["GenAI", "RAG kya hai, kyun?", "Retrieval-Augmented Generation: pehle relevant docs retrieve (vector search), phir LLM ko context deke answer generate. Fyun: hallucination kam, up-to-date facts, private data, citations. Fine-tuning se zyada practical for knowledge."],
+    ["GenAI", "Embeddings + vector DB?", "Embedding = text ka dense vector (semantic meaning). Similar = vector distance (cosine) chhoti. Vector DB (Pinecone/Weaviate/Chroma/FAISS) = ANN index se fast similarity search. Pipeline: text → chunks → embeddings → index → query → top-k → LLM."],
+    ["GenAI", "Chunking strategies?", "Fixed size (simple, boundaries toot-ti), semantic (topic-wise best), recursive (headers/paragraphs respect), parent-child (small chunk retrieve, big chunk context). Size tradeoff: chhota = precise retrieval, bada = zyada context. Overlap rakho (10-20%)."],
+    ["GenAI", "Fine-tuning vs RAG vs prompt engineering?", "Prompt eng: zero cost, pehle yahi try. RAG: knowledge chahiye, facts update hote hon. Fine-tuning: style/format/task-specific behaviour, domain language. Combo best: RAG + light fine-tune. Fine-tune se facts NAHI aate — wo RAG ka kaam."],
+    ["GenAI", "ReAct agent loop?", "Reason + Act: Thought → Action (tool call) → Observation → repeat → Answer. LLM khud decide karta hai kya karna hai. LangGraph/LangChain agents isi pe bane. Guardrails chahiye: max steps, tool validation, cost limits."],
+    ["GenAI", "Function calling / tools kaise kaam karte?", "LLM ko tools ka schema do (name, params, description) → model JSON decide karta hai → tum code execute karo → result wapas model ko → final answer. Model khud execute NAHI karta — sirf call suggest karta hai. Descriptions clear rakho."],
+    ["GenAI", "Agent memory ke types?", "Short-term = current conversation (context window). Long-term = vector store mein past experiences/preferences. Working memory = scratchpad (current plan state). Episodic (past events), semantic (facts). Context window bharne pe summarization karo."],
+    ["GenAI", "Hallucination kam kaise karo?", "RAG (grounded context), citations maango, temperature low, chain-of-thought, 'nahi pata' bolna sikhao, structured output, fact-checking step (LLM-as-judge), confidence scores. 100% eliminate nahi hota — isliye human-in-the-loop zaroori."],
+    ["GenAI", "LLM evaluation kaise karte?", "Golden set (hand-labeled examples), LLM-as-judge (bada model rate kare), human eval sample, automated metrics (exact match, BLEU/ROUGE for text). Har prompt change pe regression run karo. Vibes pe ship mat karo!"]
+  ];
   function seed() {
     return {
       version: 3,
@@ -53,6 +100,9 @@
       profile: { year: 2, gradYear: 2029, women: true, cgpaBand: "8" },
       doneRem: {},
       freezes: {},
+      cards: {},
+      flash: { deck: "all", queue: [], pos: 0, flipped: false },
+      exams: [],
       sprint: { cur: null, n: 0, got: 0, miss: 0 },
       li: {
         active: "daily",
@@ -80,6 +130,9 @@
   if (!state.liveRem) state.liveRem = {};
   if (!state.li) state.li = {};
   if (!state.freezes) state.freezes = {};
+  if (!state.cards) state.cards = {};
+  if (!state.flash) state.flash = { deck: "all", queue: [], pos: 0, flipped: false };
+  if (!state.exams) state.exams = [];
   if (!state.sprint) state.sprint = { cur: null, n: 0, got: 0, miss: 0 };
   if (!state.li.templates || !state.li.templates.length) state.li.templates = [{ id: "daily", name: "Daily LOOP.", body: LI_TPL_DEFAULT }];
   if (!state.li.setup) state.li.setup = {};
@@ -142,6 +195,74 @@
     });
     if (!pool.length) return null;
     return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  /* ---------- flashcards ---------- */
+  function flashIds(deck) {
+    var t = todayKey(), out = [];
+    FLASH.forEach(function (c, i) {
+      if (deck !== "all" && c[0] !== deck) return;
+      var s = state.cards["fc" + i];
+      if (!s || !s.due || s.due <= t) out.push("fc" + i);
+    });
+    return out;
+  }
+  function flashCard(id) {
+    var i = +String(id).slice(2), c = FLASH[i];
+    return c ? { d: c[0], q: c[1], a: c[2] } : null;
+  }
+  function flashShuffle(arr) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+    }
+    return arr;
+  }
+  function flashEnsure() {
+    if (!state.flash) state.flash = { deck: "all", queue: [], pos: 0, flipped: false };
+    if (!state.flash.queue.length || state.flash.pos >= state.flash.queue.length) {
+      state.flash.queue = flashShuffle(flashIds(state.flash.deck).slice());
+      state.flash.pos = 0;
+      state.flash.flipped = false;
+    }
+    return state.flash;
+  }
+
+  /* ---------- exam tracker ---------- */
+  function examDays(d) {
+    var dt = new Date(d + "T00:00:00");
+    return Math.round((dt.getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000);
+  }
+
+  /* ---------- placement readiness ---------- */
+  function readiness() {
+    var dsaTot = 0;
+    SHEET.forEach(function (s) { s.subs.forEach(function (sub) { dsaTot += sub.problems.length; }); });
+    var dsa = Math.round(totalSolved() / Math.max(1, dsaTot) * 100);
+    var aiTot = 0, aiDone = 0;
+    DATA.aipath.forEach(function (st, si) { st.groups.forEach(function (g, gi) {
+      aiTot += g.topics.length;
+      g.topics.forEach(function (tt, ti) { if (state.checks.tracks["ap-" + si + "-" + gi + "-" + ti]) aiDone++; });
+    }); });
+    var ai = Math.round(aiDone / Math.max(1, aiTot) * 100);
+    var csTot = 0, csDone = 0;
+    DATA.cs.forEach(function (s, si) {
+      csTot += s.topics.length;
+      s.topics.forEach(function (t, ti) { if (state.checks.cs["s" + si + "-" + ti]) csDone++; });
+    });
+    var cs = Math.round(csDone / Math.max(1, csTot) * 100);
+    var projTot = 0, projDone = 0;
+    DATA.pipeline.forEach(function (f) { var s2 = projStats(f); projTot += s2.total; projDone += s2.done; });
+    var proj = Math.round(projDone / Math.max(1, projTot) * 100);
+    var rTot = DATA.resume.length, rDone = 0;
+    DATA.resume.forEach(function (r, i) { if (state.checks.resume[i]) rDone++; });
+    var resume = Math.round(rDone / Math.max(1, rTot) * 100);
+    var apps = Math.min(100, Math.round((state.apps.length || 0) / 10 * 100));
+    var score = Math.round(dsa * 0.30 + ai * 0.15 + cs * 0.15 + proj * 0.15 + resume * 0.15 + apps * 0.10);
+    var parts = [["DSA · A2Z sheet", dsa], ["AI Path", ai], ["CS Core", cs], ["Projects (FORGE)", proj], ["Resume", resume], ["Applications", apps]];
+    var low = parts[0];
+    parts.forEach(function (p) { if (p[1] < low[1]) low = p; });
+    return { score: score, parts: parts, low: low };
   }
 
   /* ---------- contests (live, backend se) ---------- */
@@ -1272,6 +1393,39 @@
 
     var h = head("drift. · sunday ritual", "Week <span class='accent'>review</span>.", "3 hisse: (1) numbers khud aa jayenge (2) app bataayegi kahan ho (3) tum 2 min mein apni baat likho. Bas.");
 
+    /* Flashcards — active recall */
+    h += '<div class="card"><div class="card-title"><h2>Flashcards</h2><span class="tag">active recall</span></div>';
+    h += '<div class="sub">Interview ka asli weapon — pehle khud answer bolo, phir flip karo. "Aata hai" = spaced repeat (3/7/21/60 din).</div>';
+    h += '<div class="row" style="margin-top:8px">';
+    ["all", "OS", "DBMS", "CN", "OOP", "ML", "GenAI"].forEach(function (d2) {
+      h += '<button class="chip' + (state.flash.deck === d2 ? " on" : "") + '" data-action="flashdeck" data-d="' + d2 + '">' + (d2 === "all" ? "All" : d2) + "</button>";
+    });
+    h += "</div>";
+    var fs2 = flashEnsure();
+    var cur = fs2.queue.length && fs2.pos < fs2.queue.length ? flashCard(fs2.queue[fs2.pos]) : null;
+    if (cur) {
+      h += '<div class="item" style="margin-top:10px"><div class="grow">';
+      h += '<div class="m">' + esc(cur.d) + " · card " + (fs2.pos + 1) + "/" + fs2.queue.length + "</div>";
+      h += '<div class="t">' + esc(cur.q) + "</div>";
+      if (fs2.flipped) h += '<div class="d" style="margin-top:8px;white-space:pre-wrap">' + esc(cur.a) + "</div>";
+      h += "</div></div>";
+      h += '<div class="row" style="margin-top:8px">';
+      if (!fs2.flipped) {
+        h += '<button class="btn primary" data-action="flashflip">Answer dikhao 👀</button>';
+      } else {
+        h += '<button class="btn small primary" data-action="flashrate" data-r="know">Aata hai ✓</button>';
+        h += '<button class="btn small ghost" data-action="flashrate" data-r="nope">Nahi aaya ✗</button>';
+        h += '<button class="btn small ghost" data-action="flashrate" data-r="tomorrow">Kal phir</button>';
+      }
+      h += "</div>";
+    } else {
+      h += '<div class="item" style="margin-top:10px"><div class="grow"><div class="t">Aaj ka session complete! 🎉</div>';
+      h += '<div class="d">Kal phir aana — spaced repetition isi liye hai.</div></div></div>';
+    }
+    var fcToday = Object.keys(state.cards).filter(function (id) { return state.cards[id].last === todayKey(); }).length;
+    h += '<div class="sub" style="margin-top:8px">Aaj review kiye: ' + fcToday + " · " + FLASH.length + " cards · decks: OS, DBMS, CN, OOP, ML, GenAI</div>";
+    h += "</div>";
+
     h += '<div class="hero"><div class="big">Week score: <span class="accent">' + score + "/100</span></div>";
     h += '<div class="sub" style="margin-top:8px"><b>' + esc(grade) + "</b> — pichhle 7 din ke tasks + problems + posts + applications se.</div></div>";
 
@@ -1823,6 +1977,26 @@
     var c = curYM();
     var h = head("plan · sem overview", "Sem-wise <span class='accent'>overview</span>.",
       "Har semester ka POORA snapshot — targets + deadlines + projects + hackathons + women-only opportunities + skills. Sab data se auto-judta hai.");
+
+    /* Exam tracker */
+    var exams = (state.exams || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    h += '<div class="card"><div class="card-title"><h2>Exam tracker</h2><span class="tag">countdown + syllabus</span></div>';
+    h += '<div class="sub">Har exam ka date + syllabus daalo — countdown dikhega. Marks target neeche calculator se jodo.</div>';
+    exams.forEach(function (ex) {
+      var dd = examDays(ex.date), over = dd < 0;
+      h += '<div class="item' + (ex.done ? " done" : "") + '">';
+      h += '<div class="check' + (ex.done ? " on" : "") + '" data-action="examdone" data-id="' + esc(ex.id) + '">' + (ex.done ? "&#10003;" : "") + "</div>";
+      h += '<div class="grow"><div class="t' + (ex.done ? " done" : "") + '">' + esc(ex.name) + "</div>";
+      h += '<div class="d">' + esc(ex.date) + (ex.syl ? " · " + esc(ex.syl) : "") + "</div></div>";
+      h += '<span class="badge ' + (over ? "green" : dd <= 3 ? "red" : dd <= 10 ? "amber" : "") + '">' + (over ? "ho gaya" : dd === 0 ? "AAJ!" : "in " + dd + " din") + "</span>";
+      h += '<span class="btn small ghost" data-action="delexam" data-id="' + esc(ex.id) + '">&#10005;</span></div>';
+    });
+    h += '<div class="row" style="margin-top:10px">';
+    h += '<input id="exName" class="lita" style="flex:2" placeholder="Exam (jaise DBMS mid-sem)">';
+    h += '<input id="exDate" class="lita" style="flex:1" type="date">';
+    h += '<input id="exSyl" class="lita" style="flex:2" placeholder="Syllabus (units)">';
+    h += '<button class="btn small primary" data-action="addexam">Add exam</button></div>';
+    h += "</div>";
     var curIdx = -1;
     SEM_RANGES.forEach(function (r, i) { if (r[0] <= c && c <= r[1]) curIdx = i; });
 
@@ -2580,6 +2754,20 @@
     h += '<div class="hero"><div class="big">Unlocked: <span class="accent">' + unlocked + "/" + (DATA.badges || []).length + "</span></div>";
     h += '<div class="bar" style="margin-top:12px"><i style="width:' + Math.round((unlocked / Math.max(1, DATA.badges.length)) * 100) + '%"></i></div>';
     h += '<div class="sub">Har badge real progress se unlock hota hai — problems, streaks, posts, topics, revisions, hours.</div></div>';
+
+    /* Placement readiness score */
+    var rd = readiness();
+    h += '<div class="card"><div class="card-title"><h2>Placement readiness</h2><span class="tag">live score</span></div>';
+    h += '<div class="hero"><div class="big">' + rd.score + ' <span class="accent">/ 100</span></div>';
+    h += '<div class="bar" style="margin-top:12px"><i style="width:' + rd.score + '%"></i></div>';
+    h += '<div class="sub">Sab kuch tumhare real data se. Abhi ka sabse bada blocker: <b>' + esc(rd.low[0]) + " (" + rd.low[1] + "%)</b> — ispe pehle focus karo.</div></div>";
+    rd.parts.forEach(function (p) {
+      h += '<div class="item"><div class="grow"><div class="d">' + esc(p[0]) + "</div>";
+      h += '<div class="bar" style="margin-top:6px"><i style="width:' + p[1] + '%"></i></div></div>';
+      h += '<span class="badge ' + (p[1] >= 70 ? "green" : p[1] >= 40 ? "amber" : "red") + '">' + p[1] + "%</span></div>";
+    });
+    h += '<div class="sub" style="margin-top:8px">Formula: DSA 30% · AI Path 15% · CS Core 15% · Projects 15% · Resume 15% · Applications 10%.</div>';
+    h += "</div>";
     h += '<div class="vgrid">';
     (DATA.badges || []).forEach(function (b) {
       var ok = (st2[b.type] || 0) >= b.n;
@@ -3101,6 +3289,46 @@
       save(); renderSheet();
     } else if (a === "ctccalc") {
       ctcCalc();
+    } else if (a === "flashdeck") {
+      state.flash.deck = t.getAttribute("data-d");
+      state.flash.queue = []; state.flash.pos = 0; state.flash.flipped = false;
+      save(); renderReview();
+    } else if (a === "flashflip") {
+      state.flash.flipped = true; save(); renderReview();
+    } else if (a === "flashrate") {
+      var rr = t.getAttribute("data-r"), fid = state.flash.queue[state.flash.pos];
+      if (fid) {
+        var cs6 = state.cards[fid] || { gap: 0 };
+        cs6.last = todayKey();
+        if (rr === "know") {
+          cs6.gap = Math.min((cs6.gap || 0) + 1, 3);
+          var dnx = new Date(); dnx.setDate(dnx.getDate() + REV_GAPS[cs6.gap]);
+          cs6.due = keyOf(dnx);
+        } else if (rr === "tomorrow") {
+          var dnx2 = new Date(); dnx2.setDate(dnx2.getDate() + 1);
+          cs6.due = keyOf(dnx2);
+        } else {
+          cs6.gap = 0; cs6.due = todayKey();
+          state.flash.queue.push(fid);
+        }
+        state.cards[fid] = cs6;
+      }
+      state.flash.pos++;
+      state.flash.flipped = false;
+      save(); renderReview();
+    } else if (a === "addexam") {
+      var en = ((document.getElementById("exName") || {}).value || "").trim();
+      var ed = ((document.getElementById("exDate") || {}).value || "").trim();
+      if (!en || !ed) { toast("Exam naam + date dono chahiye"); return; }
+      state.exams.push({ id: "ex" + Date.now(), name: en, date: ed, syl: ((document.getElementById("exSyl") || {}).value || "").trim(), done: false });
+      save(); renderRoadmap(); toast("Exam added — countdown shuru!");
+    } else if (a === "delexam") {
+      state.exams = state.exams.filter(function (x) { return x.id !== t.getAttribute("data-id"); });
+      save(); renderRoadmap();
+    } else if (a === "examdone") {
+      var eid = t.getAttribute("data-id");
+      state.exams.forEach(function (x) { if (x.id === eid) x.done = !x.done; });
+      save(); renderRoadmap();
     } else if (a === "export") {
       var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       var url = URL.createObjectURL(blob), link = document.createElement("a");
