@@ -244,7 +244,7 @@
     var tb = TYPE_BADGE[d.type] || "";
     var h = '<div class="item"><div class="grow">';
     h += '<div class="m">' + esc(d.type || "PLAN") + " · by " + esc(d.to) + " · " + (days < 0 ? "window passed" : days === 0 ? "ABHI" : "in " + days + " days") + "</div>";
-    h += '<div class="t"' + (urgent ? ' style="color:#FFC531"' : "") + ">" + esc(d.title) + "</div></div>";
+    h += '<div class="t"' + (urgent ? ' style="color:#8F5A00"' : "") + ">" + esc(d.title) + "</div></div>";
     if (d.link) h += '<span class="btn small ' + (urgent ? "primary" : "ghost") + '" data-action="openlink" data-url="' + esc(d.link) + '">Open &#8599;</span>';
     return h + "</div>";
   }
@@ -1954,7 +1954,7 @@
   function setGhToken(t) { try { localStorage.setItem("mad-gh-token", t); } catch (e) {} }
   function syncStatus(msg, good) {
     var el = document.getElementById("syncStatus");
-    if (el) { el.textContent = msg; el.style.color = good ? "#FFC531" : ""; }
+    if (el) { el.textContent = msg; el.style.color = good ? "#2E7D5B" : ""; }
   }
   function ghHeaders(token) {
     return { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" };
